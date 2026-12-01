@@ -617,12 +617,35 @@ export function Reports({ me, onOpen }: { me: Me; onOpen: (id: string, start?: S
         {!onEveryone && <Archived refresh={refresh} busy={busy} onAct={(x, a) => void act(x, a)} />}
 
         {me.user.role === 'admin' && (
-          <details className="sh-access" onToggle={(e) => { if (e.currentTarget.open) trackScreen('access'); }}>
-            <summary>Access · admins only</summary>
+          <AccessFold>
             <Access me={me} reports={sorted} />
-          </details>
+          </AccessFold>
         )}
       </main>
     </>
+  );
+}
+
+/**
+ * The Access panel's fold. The Studio dashboard links here with ?access=1 (its Admin tab and the account
+ * menu; Kimani, 2026-12-01: access shouldn't be buried in the comp report): then it opens and scrolls into
+ * view, and the parameter is taken off the address so a reload doesn't do it again.
+ */
+function AccessFold({ children }: { children: React.ReactNode }) {
+  const fold = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('access') === null || !fold.current) return;
+    params.delete('access');
+    const rest = params.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+    fold.current.open = true;
+    fold.current.scrollIntoView({ block: 'start' });
+  }, []);
+  return (
+    <details ref={fold} id="access" className="sh-access" onToggle={(e) => { if (e.currentTarget.open) trackScreen('access'); }}>
+      <summary>Access · admins only</summary>
+      {children}
+    </details>
   );
 }
