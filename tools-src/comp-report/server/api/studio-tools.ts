@@ -29,6 +29,7 @@ export const STUDIO_TOOLS: readonly StudioTool[] = [
   { key: 'incontract', name: 'In contract', default: 'everyone', floor: 'everyone' },
   { key: 'watermarker', name: 'Watermarker', default: 'everyone', floor: 'everyone' },
   { key: 'bizcard', name: 'Business card', default: 'everyone', floor: 'everyone' },
+  { key: 'emailsig', name: 'Email signature', default: 'team', floor: 'everyone' },
   { key: 'guide', name: 'Ordering guide', default: 'everyone', floor: 'everyone' },
   { key: 'propertysign', name: 'Property sign', default: 'team', floor: 'everyone' },
   { key: 'profilepic', name: 'Profile pic', default: 'team', floor: 'team' },
