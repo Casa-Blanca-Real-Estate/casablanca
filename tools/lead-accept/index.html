@@ -215,6 +215,12 @@
   .msgs .mmeta{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
   .msgs .mtext{white-space:pre-wrap;overflow-wrap:anywhere;max-width:80ch}
   .msgs a.ref{align-self:flex-start;font-size:11px}
+  .sesw{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}
+  .msgs .shots{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .msgs .shots figure{margin:0;max-width:100%}
+  .msgs .shots img{max-width:min(100%,520px);border:1px solid var(--line);border-radius:8px;display:block}
+  .msgs .shots figcaption{font-size:11px;color:var(--muted)}
+  #p-se .msgs{max-width:900px}
 
   /* ===== The Dec 1 layout (design canvas A): masthead, health, tabs, tour ===== */
   h2{font-size:18px;font-weight:800;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:0}
@@ -360,6 +366,7 @@
   <nav class="tabs" role="tablist" aria-label="Sections" id="tablist">
     <button type="button" role="tab" id="t-runs" data-tab="runs" aria-controls="p-runs" aria-selected="true">Runs and agents</button>
     <button type="button" role="tab" id="t-msgs" data-tab="msgs" aria-controls="p-msgs" aria-selected="false" tabindex="-1">Client messages <span class="count" id="msgCount" hidden></span></button>
+    <button type="button" role="tab" id="t-se" data-tab="se" aria-controls="p-se" aria-selected="false" tabindex="-1">StreetEasy statuses <span class="count" id="seCount" hidden></span></button>
     <button type="button" role="tab" id="t-settings" data-tab="settings" aria-controls="p-settings" aria-selected="false" tabindex="-1">Settings</button>
     <button type="button" role="tab" id="t-guide" data-tab="guide" aria-controls="p-guide" aria-selected="false" tabindex="-1">How it works</button>
   </nav>
@@ -419,6 +426,11 @@
     <ul class="msgs" id="msgs"><li class="empty">Loading…</li></ul>
   </section>
 
+  <section id="p-se" role="tabpanel" aria-labelledby="t-se" hidden>
+    <p class="small muted" style="max-width:80ch;margin:0 0 10px">When an agent changes a lead’s role or status in FileMaker, FileMaker sends it here, and the service sets it on the agent’s StreetEasy: Buyer or Seller first, then the status, then reloads to check it held. Renter, Agent and Spam cards are locked on StreetEasy, so those are stored but skipped. Newest first.</p>
+    <div class="sesw" id="seSwitch"></div>
+    <ul class="msgs" id="seList"><li class="empty">Loading…</li></ul>
+  </section>
   <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
     <div class="sgrid">
       <section class="card scard" aria-labelledby="sAlerts">
@@ -1123,6 +1135,75 @@
     }).then(renderInbox);
   }
 
+
+  /* ---------- StreetEasy statuses: FileMaker's role and status updates, and what happened on StreetEasy ---------- */
+  var seRows=null, seErr='', seOpen={};
+  var SE_STATE={applied:['Changed','ok'],already:['Already matched',''],skipped:['Skipped','warn'],failed:['Failed','bad'],stored:['Stored only','']};
+  function seWhen(t){return t?String(t).replace(/^Last updated /,'').replace(/\.$/,''):'';}
+  function renderSeSwitch(){
+    var box=$('seSwitch'); box.innerHTML='';
+    var on=!(state.status&&state.status.applyStatus===false), known=!!(state.status&&'applyStatus' in state.status);
+    box.appendChild(el('span','pill '+(on?'ok':'warn'),on?'On':'Off'));
+    box.appendChild(el('span','small',known?(on?'FileMaker’s updates are set on StreetEasy as they arrive.':'FileMaker’s updates are stored, not set on StreetEasy.'):'Waiting for the service to say whether this is on.'));
+    if(!known||isGuest()) return;
+    var b=el('button','btn',on?'Turn off':'Turn on'); b.type='button';
+    b.addEventListener('click',function(){
+      if(!confirm(on?'Stop setting FileMaker’s updates on StreetEasy? They’ll still be stored here.':'Start setting FileMaker’s updates on StreetEasy again?')) return;
+      b.disabled=true;
+      api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({applyStatus:!on})})
+        .then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'The service refused it.');return j;});})
+        .then(function(j){state.status.applyStatus=j.applyStatus!==false;renderSeSwitch();},function(e){showNotice(e.message);b.disabled=false;});
+    });
+    box.appendChild(b);
+  }
+  function renderSe(){
+    renderSeSwitch();
+    var ul=$('seList'); ul.innerHTML='';
+    if(!seRows){ul.appendChild(el('li','empty',seErr||'Loading…'));return;}
+    var failed=seRows.filter(function(u){return u.apply&&u.apply.state==='failed';}).length, c=$('seCount');
+    c.hidden=!failed; c.textContent=String(failed); c.setAttribute('aria-label',failed+' failed');
+    if(!seRows.length){ul.appendChild(el('li','empty','No updates from FileMaker yet.'));return;}
+    seRows.forEach(function(u){
+      var a=u.apply||null, st=a?SE_STATE[a.state]||[a.state,'']:['Waiting','observe'];
+      var li=el('li',a&&a.state==='failed'?'need':null), top=el('div','mtop');
+      top.appendChild(el('span','pill '+st[1],st[0]));
+      if(u.source&&u.source!=='filemaker') top.appendChild(el('span','pill','Test'));
+      top.appendChild(el('b',null,(u.known&&u.known.client)||u.clientName||u.clientEmail||('Enquiry '+u.enquiryId)));
+      li.appendChild(top);
+      li.appendChild(el('div','mmeta',[ny(u.receivedAt),agentLabel((u.known&&u.known.agent)||u.agentEmail||(a&&a.agent)),u.enquiryId?'Enquiry '+u.enquiryId:'',u.changedAt?'changed in FileMaker '+ny(u.changedAt):''].filter(Boolean).join(' · ')));
+      li.appendChild(el('div',null,'FileMaker: '+[u.role,u.status].filter(Boolean).join(' · ')));
+      if(a){
+        var lines=[];
+        if(a.role&&a.role.from) lines.push('Role '+a.role.from+(a.role.now&&a.role.now!==a.role.from?' → '+a.role.now:''));
+        if(a.from) lines.push('Status '+a.from+(a.now&&a.now!==a.from?' → '+a.now:a.state==='already'?' (already)':''));
+        var upd=[a.lastUpdatedBefore&&'before: '+seWhen(a.lastUpdatedBefore),a.lastUpdatedAfter&&'after: '+seWhen(a.lastUpdatedAfter)].filter(Boolean).join(', ');
+        if(lines.length) li.appendChild(el('div',null,'StreetEasy: '+lines.join(' · ')));
+        if(upd) li.appendChild(el('div','mmeta','StreetEasy’s “Last updated”, '+upd));
+        if(a.reason) li.appendChild(el('div','mmeta',a.reason));
+        var caps=(a.captures||[]).filter(function(n){return /status-(before|dropdown|reloaded|nocard)|role-(before|after)|error/.test(n);});
+        if(caps.length){
+          var det=el('details'); det.appendChild(el('summary','small','Screenshots ('+caps.length+')'));
+          var wrap=el('div','shots'); det.appendChild(wrap);
+          det.addEventListener('toggle',function(){
+            seOpen[u.id]=det.open;
+            if(!det.open||wrap.childNodes.length) return;
+            caps.forEach(function(n){
+              var fig=el('figure'), img=el('img'); img.alt=n.replace(/^.*_/,'').replace(/-/g,' '); fig.appendChild(img); fig.appendChild(el('figcaption',null,img.alt)); wrap.appendChild(fig);
+              loadShot(n).then(function(url){img.src=url;},function(){fig.replaceChild(el('span','small muted','Screenshot no longer kept.'),img);});
+            });
+          });
+          if(seOpen[u.id]){det.open=true;}
+          li.appendChild(det);
+        }
+      }
+      ul.appendChild(li);
+    });
+  }
+  function loadSe(){
+    return getJson('?view=status-updates&limit=150').then(function(b){seRows=Array.isArray(b)?b:[];seErr='';},function(e){
+      seRows=null; seErr=/404|Cannot GET/.test(e.message)?'This version of the service doesn’t take status updates yet.':e.message;
+    }).then(renderSe);
+  }
   /* ---------- how it works (the editable guide) ---------- */
   var guide=null;
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1391,7 +1472,7 @@
   }
 
   /* ---------- tabs ---------- */
-  var TABS=['runs','msgs','settings','guide'];
+  var TABS=['runs','msgs','se','settings','guide'];
   function showTab(name,focus){
     TABS.forEach(function(t){var on=t===name, b=$('t-'+t); b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; $('p-'+t).hidden=!on;});
     try{localStorage.setItem('cb.leadAccept.tab',name);}catch(e){}
@@ -1468,22 +1549,22 @@
     $('refresh').disabled=true;
     return Promise.all([getJson('?view=status'),getJson('?view=runs&limit=300'),getJson('?view=agents')])
       .then(function(x){
-        state.status=x[0]; state.runs=Array.isArray(x[1])?x[1]:[]; state.agents=Array.isArray(x[2])?x[2]:[];
+        state.status=x[0]; state.runs=Array.isArray(x[1])?x[1]:[]; state.agents=Array.isArray(x[2])?x[2]:[]; renderSeSwitch();
         if(state.selected){state.selected=state.runs.filter(function(r){return r.at===state.selected.at&&r.subject===state.selected.subject;})[0]||null;}
         if(!state.selected&&!wantRun&&state.runs.length) state.selected=state.runs[0];   // the newest run, open, so the detail is never empty
         showNotice('');
       },function(e){state.status=null;showNotice(e.message);})
       .then(function(){renderStatus();renderAgentFilter();renderRuns();renderDetail();renderAgents();renderRecipients();renderFileMaker();renderInbox();focusLinkedRun();$('refresh').disabled=false;});
   }
-  $('refresh').addEventListener('click',function(){load();loadMake();loadInbox();});
+  $('refresh').addEventListener('click',function(){load();loadMake();loadInbox();loadSe();});
 
   window.CBStudio.ready.then(function(user){
     if(!user) return;
     load().then(maybeFirstTour);
     loadMake();
-    loadInbox();
+    loadInbox(); loadSe();
     loadGuide();
-    setInterval(function(){if(!document.hidden&&$('confirm').hidden){load();loadInbox();}if(!document.hidden&&makeAsk===null)loadMake();},60000);
+    setInterval(function(){if(!document.hidden&&$('confirm').hidden){load();loadInbox();loadSe();}if(!document.hidden&&makeAsk===null)loadMake();},60000);
   });
 })();
 </script>

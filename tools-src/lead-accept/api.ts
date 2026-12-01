@@ -23,6 +23,8 @@
 //   POST {fileMakerTestPush: {runId}} send that run's real lead into FileMaker, now, whether the push is on or off
 //   GET  ?view=filemaker-check          can the service reach FileMaker Server (address only, no password)?
 //   GET  ?view=filemaker-log&limit=N   FileMaker's requests to the service, newest first (N up to 500)
+//   GET  ?view=status-updates&limit=N  role and status updates (from FileMaker, or tests) and what happened on StreetEasy
+//   POST {applyStatus: bool}  set those updates on StreetEasy (true), or only store them (false)
 //   GET  ?view=inbox&limit=N&kind=lead|sign-in-code|other  the emails Make posted, newest first (N up to 500);
 //        kind=other carries StreetEasy's client messages, parsed. Client details pass through, never logged.
 //
@@ -156,6 +158,10 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 50));
         return json(await (await call(`/admin/filemaker-log?limit=${limit}`)).json());
       }
+      if (view === 'status-updates') {
+        const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 100));
+        return json(await (await call(`/admin/status-updates?limit=${limit}`)).json());
+      }
       if (view === 'inbox') {
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 50));
         const kind = url.searchParams.get('kind');
@@ -171,7 +177,17 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
       if (user.guest) throw new LeadAcceptError(403, 'guest', 'A preview guest can look but not change anything.');
       const body = await req.json().catch(() => null) as { observeMode?: unknown; agentPassword?: { email?: unknown; password?: unknown };
         addAgent?: { email?: unknown; name?: unknown; password?: unknown };
-        recipients?: Record<string, unknown>; fileMaker?: unknown; fileMakerTestPush?: unknown } | null;
+        recipients?: Record<string, unknown>; fileMaker?: unknown; fileMakerTestPush?: unknown; applyStatus?: unknown } | null;
+
+      // FileMaker's role and status updates: set them on StreetEasy, or only store them.
+      if (body?.applyStatus !== undefined) {
+        if (typeof body.applyStatus !== 'boolean') throw new LeadAcceptError(400, 'bad_apply_status', 'applyStatus is true or false.');
+        const res = await call('/admin/settings', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ applyStatus: body.applyStatus }),
+        });
+        console.log(`lead-accept: StreetEasy status updates ${body.applyStatus ? 'on' : 'off'} by ${user.email}`);
+        return json(await res.json());
+      }
 
       // One invented record into FileMaker, to check the push end to end; or, with a run id, that run's real lead.
       if (body?.fileMakerTestPush !== undefined) {

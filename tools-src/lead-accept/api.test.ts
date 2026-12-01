@@ -466,3 +466,14 @@ test('filemaker-check passes through to the service', async () => {
   assert.equal((await res.json()).ok, true);
   assert.equal(seen[0], 'https://svc.test/admin/filemaker/check');
 });
+
+test('status updates: the list passes through; the StreetEasy switch is team-only and takes a boolean', async () => {
+  const { d, seen } = deps(KIMANI, () => Response.json([{ id: 'a1', status: 'Appointment Set' }]));
+  assert.equal((await handleLeadAccept(get('?view=status-updates&limit=9999'), d)).status, 200);
+  assert.equal(seen[0]?.url, `${BASE}/admin/status-updates?limit=500`);
+  assert.equal((await handleLeadAccept(post({ applyStatus: false }), d)).status, 200);
+  assert.equal(seen[1]?.url, `${BASE}/admin/settings`);
+  assert.equal(seen[1]?.body, JSON.stringify({ applyStatus: false }));
+  assert.equal((await handleLeadAccept(post({ applyStatus: 'off' }), d)).status, 400);
+  assert.equal((await handleLeadAccept(post({ applyStatus: true }), deps(GUEST).d)).status, 403);
+});
