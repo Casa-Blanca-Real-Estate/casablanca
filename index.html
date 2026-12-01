@@ -1005,7 +1005,7 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     $('crCard').hidden=!on;
     /* The dev notebook: for its developers (docs/dev-notebook/README.md). The page itself signs in with Google.
        Not on the team, nothing of it shows, notebook session or not (Kimani's notebook, 2026-10-22). */
-    var dev=on && (dnSignedIn() || currentEmail()==='creative@email.casa-blanca.com');
+    var dev=on && (dnSignedIn() || currentEmail()==='creative@email.casa-blanca.com' || currentEmail()==='creative@casa-blanca.com');
     $('dnCard').hidden=!dev;
     showBuild(dev);
     /* Every tool in this tab is team-only — signed out it would render an empty tab. */

@@ -123,7 +123,7 @@ export function describeOpen(notes: { tags: readonly string[] }[]): string {
  * Each must also be able to sign in to the site's Identity at all, which the
  * comp report's rule decides (CR_ADMIN_EMAILS, tools-src/comp-report/server/access.ts).
  */
-export const DEFAULT_DEV_EMAILS = ['casacalliste@gmail.com', 'creative@email.casa-blanca.com'];
+export const DEFAULT_DEV_EMAILS = ['casacalliste@gmail.com', 'creative@email.casa-blanca.com', 'creative@casa-blanca.com'];
 
 export function devEmails(env: Record<string, string | undefined>): string[] {
   const listed = (env.DEV_NOTEBOOK_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);

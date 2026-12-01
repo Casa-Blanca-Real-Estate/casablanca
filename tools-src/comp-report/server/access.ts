@@ -31,7 +31,7 @@ export const DEFAULT_DOMAINS = ['casa-blanca.com'];
  * (comp_report.allowlist.studio_team), which needs no PR.
  */
 export const STUDIO_TEAM: readonly string[] = [
-  'creative@email.casa-blanca.com', 'derek@casa-blanca.com', 'd.prestly@casa-blanca.com', 'emma@casa-blanca.com', 'erez@casa-blanca.com',
+  'creative@email.casa-blanca.com', 'creative@casa-blanca.com', 'derek@casa-blanca.com', 'd.prestly@casa-blanca.com', 'emma@casa-blanca.com', 'erez@casa-blanca.com',
 ];
 
 /** On the Studio's team: an admin, a preview's guest, the built-in list, or a team grant. */
