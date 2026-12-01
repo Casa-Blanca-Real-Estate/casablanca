@@ -438,6 +438,11 @@ input[type="range"]{
 .agent-tab .tab-close:hover{ opacity: 1; }
 
 /* ── Footer note ── */
+.sig-link{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px;padding:18px 20px;border:1px solid var(--cb-border);border-radius:8px;background:var(--cb-surface,#fff);color:inherit;text-decoration:none}
+.sig-link:hover{border-color:var(--cb-black,#0f0f0f)}
+.sig-link .section-label{display:block;margin-bottom:4px}
+.sig-link-sub{font-size:13px;line-height:1.45;color:var(--cb-mid,#6f6d68)}
+.sig-link-go{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
 .footer-note{
   font-size: var(--text-small);
   color: var(--cb-mid);
@@ -926,6 +931,12 @@ main.roster-mode > :not(.view-tabs):not(#rosterView):not(#lightbox){ display: no
   </div>
 </div>
 
+  <!-- The next stop for a saved headshot: the agent's Gmail signature (tools/email-signature/, Kimani 2026-12-01). -->
+  <a class="sig-link" href="../email-signature/">
+    <span><span class="section-label">Next: the Gmail signature</span>
+    <span class="sig-link-sub">Make the agent's email signature with their saved headshot, copy it, paste it into Gmail.</span></span>
+    <span class="sig-link-go">Email signature &rarr;</span>
+  </a>
 </main>
 
 <div class="toast" id="toast"></div>

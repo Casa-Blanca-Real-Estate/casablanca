@@ -3,6 +3,8 @@
 <head>
 <!-- The Studio sign-in (assets/studio-auth.js): first, so the page stays hidden until the server says who this is. -->
 <script src="/assets/studio-auth.js" data-require="team" data-tool="agentcms"></script>
+<!-- The house Gmail signature (Dispatch 12 phase 3): the Email signature section below. -->
+<script src="/assets/email-sig/signature.js" defer></script>
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -217,6 +219,10 @@
   .hb-txt{display:flex;flex-direction:column;gap:6px;min-width:0}
 
   /* Photos from the profile pic generator: .face's tile at gallery scale. */
+  .sig-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .sig-prev{background:#fff;color:#000;border:1px solid var(--line);border-radius:6px;padding:22px 18px;min-height:120px}
+  .sig-side{display:flex;flex-direction:column;gap:12px}
+  .sig-acts{display:flex;gap:8px;flex-wrap:wrap}
   .pic-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .pic-facts{font-size:12.5px;color:var(--body);line-height:1.5}
   .pic-facts .sep{color:var(--wireline);padding:0 6px}
@@ -777,6 +783,7 @@ var S={view:'roster',slug:'',record:null,draft:null,roster:[],buildHook:false,
         filter:'all',q:'',saving:false,dirty:false,saveTimer:null,lastFlags:{},preview:null};
 
 function markDirty(){
+  repaintSig();
   S.dirty=true; paintSave('Unsaved changes');
   clearTimeout(S.saveTimer); S.saveTimer=setTimeout(saveDraft,2000);
 }
@@ -1067,7 +1074,7 @@ function renderAgent(){
   head.appendChild(el('div','count','/'+S.record.slug));
   c.appendChild(head);
 
-  SECTIONS.forEach(function(s){ c.appendChild(sectionEl(s)); if(s.hero)c.appendChild(photosEl()); });
+  SECTIONS.forEach(function(s){ c.appendChild(sectionEl(s)); if(s.hero){ c.appendChild(photosEl()); c.appendChild(sigEl()); } });
   c.appendChild(el('div','footline','Draft saves automatically. Nothing reaches the public site until you publish.'));
   c.scrollTop=keepScroll;
   paintSave(S.dirty?'Unsaved changes':'');
@@ -1222,6 +1229,71 @@ function photosEl(){
   sec.appendChild(bd);
   return sec;
 }
+
+/* ───────── the agent's Gmail signature (Kimani, 2026-12-01) ─────────
+   Built from this page's name, title, email and phone (as typed, saved or not) and the headshot from the
+   generator, in the house template (assets/email-sig/signature.js), copied for Gmail, and saved on the agent
+   through /api/email-signatures (the Studio sign-in; one saved signature per agent, the latest wins). */
+function sigEl(){
+  var slug=S.record.slug;
+  var sec=el('section','sect'); sec.id='sect-sig';
+  var hd=el('div','sect-hd'), hl=el('div');
+  hl.appendChild(el('div','eyebrow','For Gmail'));
+  hl.appendChild(el('h3',null,'Email signature'));
+  hd.appendChild(hl);
+  hd.appendChild(el('div','sect-note','The house signature from the fields above and the generator’s headshot. Copy it into the agent’s Gmail settings, or save it here.'));
+  sec.appendChild(hd);
+  var bd=el('div','sect-bd');
+  var box=el('div','sig-box'), prev=el('div','sig-prev'); box.appendChild(prev);
+  var side=el('div','sig-side');
+  var line=el('div','pic-facts'); side.appendChild(line);
+  var acts=el('div','sig-acts');
+  var copyB=el('button','btn btn--go','Copy signature'); copyB.type='button';
+  var saveB=el('button','btn','Save on this agent'); saveB.type='button';
+  var open=el('a','btn','Open in the signature tool'); open.href='../email-signature/?agent='+encodeURIComponent(slug); open.target='_blank'; open.rel='noopener';
+  acts.appendChild(copyB); acts.appendChild(saveB); acts.appendChild(open); side.appendChild(acts);
+  var note=el('div','sect-note'); side.appendChild(note);
+  box.appendChild(side); bd.appendChild(box); sec.appendChild(bd);
+
+  var st={photo:null,busy:true,saved:null};
+  function f(){ return {name:get(S.draft,'identity.name')||'',title:get(S.draft,'identity.title')||'Licensed Real Estate Agent',
+    email:get(S.draft,'contact.email')||'',phone:get(S.draft,'contact.phone')||'',photo:st.photo}; }
+  function facts(){
+    line.textContent='';
+    var bits=[st.saved?'Saved '+ago(st.saved.at)+(st.saved.by?' by '+st.saved.by:''):'Not saved yet', st.photo?'Headshot ready':(st.busy?'Preparing the headshot…':'No headshot')];
+    bits.forEach(function(b,i){ if(i)line.appendChild(el('span','sep','/')); line.appendChild(el('span',null,b)); });
+  }
+  function paint(){
+    var v=f(), sig=window.CBSignature;
+    if(!sig){ prev.textContent='Loading…'; return; }
+    prev.innerHTML=v.name?sig.html(v):'<p class="sect-note">Add the agent’s name above to see their signature.</p>';
+    copyB.disabled=saveB.disabled=!v.name||st.busy;
+    facts();
+  }
+  sec.__paint=paint;
+  copyB.onclick=function(){ window.CBSignature.copy(f()).then(function(){toast('Signature copied. Paste it into Gmail → Settings → Signature.');},function(e){toast('Couldn’t copy: '+e.message,true);}); };
+  saveB.onclick=function(){
+    var v=f(); saveB.disabled=true;
+    window.CBSignature.api('?slug='+encodeURIComponent(slug)+'&save=1',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(Object.assign({},v,{html:window.CBSignature.html(v)}))})
+      .then(function(r){return r.json();})
+      .then(function(d){ st.saved=d.saved; toast('Signature saved on '+v.name+'.'); },function(e){ toast('Couldn’t save: '+e.message,true); })
+      .then(paint);
+  };
+  note.textContent='Opens in Gmail as the same signature. Name, title, email and phone come from this page, saved or not.';
+  function load(){
+    if(!window.CBSignature){ setTimeout(load,100); return; }
+    paint();
+    window.CBSignature.api('?slug='+encodeURIComponent(slug)).then(function(r){return r.json();}).then(function(d){
+      st.saved=d.saved||null;
+      return window.CBSignature.photo(slug);
+    }).then(function(u){ st.photo=u; },function(e){ note.textContent='The headshot couldn’t be prepared ('+e.message+'). The signature copies without it.'; })
+      .then(function(){ st.busy=false; if(S.record&&S.record.slug===slug)paint(); });
+  }
+  load();
+  return sec;
+}
+function repaintSig(){ var s=$('sect-sig'); if(s&&s.__paint)s.__paint(); }
 
 function heroBand(){
   var b=el('div','heroband');

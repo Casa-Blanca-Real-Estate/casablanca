@@ -11,6 +11,9 @@
 //                          `source` says the roster has a headshot to make one from when there's no copy yet.
 //   GET ?slug=&source=1    the roster headshot's bytes, for the page to cut down to the signature's size
 //   POST ?slug=<slug>      body: that cut-down JPEG → {photo: <absolute URL>}
+//   POST ?slug=&save=1     body: {name, title, email, phone, photo, html} → {saved}: the signature kept on the
+//                          agent (Kimani, 2026-12-01: generated and stored on their CMS page). One per agent,
+//                          the latest wins; GET ?slug= returns it, and the list says who has one.
 //
 // The photo is kept once per headshot in the comp report's public email-photo store
 // (server/email-photos.ts: a long random key, served `immutable` from /api/comp-report/email-photo),
@@ -33,11 +36,25 @@ export interface Roster {
   files: FileBlobs;
 }
 
+/** The part of a Blobs store the saved signatures use (`cb-email-signatures`). */
+export interface SavedBlobs {
+  get(key: string, opts: { type: 'text' }): Promise<string | null>;
+  set(key: string, value: string): Promise<unknown>;
+}
+export const SAVED_STORE = 'cb-email-signatures';
+
+/** A signature kept on an agent: the fields it was made from, its photo link and the HTML as copied. */
+export interface SavedSig {
+  name: string; title: string; email: string; phone: string; photo: string | null; html: string;
+  at: string; by: string;
+}
+
 export interface SigDeps {
   /** The signed-in user; throws a SigError(401/403/503) or HttpError when there's none. */
   user(req: Request): Promise<SignUser>;
   roster: Roster;
   photos: EmailPhotoStore;
+  saved: SavedBlobs;
   now: () => number;
 }
 
@@ -136,6 +153,27 @@ async function keptKey(photos: EmailPhotoStore, a: SigAgent): Promise<string | n
   return keepCopy(photos, owner(a.slug), source(a), async () => ({ ok: false as const, reason: 'peek' })).catch(() => null);
 }
 
+export const MAX_SAVE = 32 * 1024;
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
+
+async function readSaved(store: SavedBlobs, slug: string): Promise<SavedSig | null> {
+  const raw = await store.get(`s/${slug}`, { type: 'text' }).catch(() => null);
+  try { return raw ? JSON.parse(raw) as SavedSig : null; } catch { return null; }
+}
+async function readSavedIndex(store: SavedBlobs): Promise<Record<string, { at: string; by: string }>> {
+  const raw = await store.get('index', { type: 'text' }).catch(() => null);
+  try { const v = raw ? JSON.parse(raw) as unknown : {}; return isObject(v) ? v as Record<string, { at: string; by: string }> : {}; } catch { return {}; }
+}
+
+/** The photo link a saved signature may carry: this site's own email-photo route, nothing else. */
+function ownPhoto(v: unknown, origin: string): string | null {
+  if (typeof v !== 'string') return null;
+  try {
+    const u = new URL(v);
+    return u.origin === origin && u.pathname === '/api/comp-report/email-photo' && /^[A-Za-z0-9_-]{43}$/.test(u.searchParams.get('k') ?? '') ? u.href : null;
+  } catch { return null; }
+}
+
 const isJpeg = (b: ArrayBuffer) => {
   const u = new Uint8Array(b);
   return u.length > 3 && u[0] === 0xff && u[1] === 0xd8 && u[2] === 0xff;
@@ -154,9 +192,13 @@ export async function handleSignatures(req: Request, deps: SigDeps): Promise<Res
 
     if (slug === null) {
       if (req.method !== 'GET') throw new SigError(405, 'method_not_allowed');
+      const index = await readSavedIndex(deps.saved);
       return json({
         team,
-        agents: visible.map((a) => ({ slug: a.slug, name: a.name, title: a.title, email: a.email, phone: a.phone, photo: Boolean(a.headshot) })),
+        agents: visible.map((a) => ({
+          slug: a.slug, name: a.name, title: a.title, email: a.email, phone: a.phone, photo: Boolean(a.headshot),
+          saved: isObject(index[a.slug]) ? index[a.slug] : null,
+        })),
       });
     }
 
@@ -170,8 +212,29 @@ export async function handleSignatures(req: Request, deps: SigDeps): Promise<Res
         if (!data) throw new SigError(404, 'no_photo');
         return new Response(data, { headers: { 'Content-Type': agent.headshot.type, 'Cache-Control': 'private, no-store' } });
       }
-      const key = agent.headshot ? await keptKey(deps.photos, agent) : null;
-      return json({ photo: key ? origin + photoPath(key) : null, source: Boolean(agent.headshot) });
+      const [key, saved] = await Promise.all([agent.headshot ? keptKey(deps.photos, agent) : null, readSaved(deps.saved, agent.slug)]);
+      return json({ photo: key ? origin + photoPath(key) : null, source: Boolean(agent.headshot), saved });
+    }
+
+    if (req.method === 'POST' && url.searchParams.get('save') !== null) {
+      if (!SLUG_RE.test(agent.slug)) throw new SigError(400, 'bad_slug');
+      const raw = await req.text();
+      if (raw.length > MAX_SAVE) throw new SigError(413, 'too_large');
+      let b: unknown;
+      try { b = JSON.parse(raw || '{}'); } catch { throw new SigError(400, 'invalid_json'); }
+      if (!isObject(b)) throw new SigError(400, 'invalid_body');
+      const sig: SavedSig = {
+        name: text(b.name, 80), title: text(b.title, 80), email: text(b.email, 120).toLowerCase(), phone: formatPhone(text(b.phone, 20)),
+        photo: ownPhoto(b.photo, origin),
+        html: typeof b.html === 'string' ? b.html.slice(0, 16_000) : '',
+        at: new Date(deps.now()).toISOString(), by: user.email.trim().toLowerCase(),
+      };
+      if (!sig.name) throw new SigError(400, 'no_name', 'A signature needs a name.');
+      await deps.saved.set(`s/${agent.slug}`, JSON.stringify(sig));
+      const index = await readSavedIndex(deps.saved);
+      index[agent.slug] = { at: sig.at, by: sig.by };
+      await deps.saved.set('index', JSON.stringify(index));
+      return json({ saved: sig });
     }
 
     if (req.method === 'POST') {
