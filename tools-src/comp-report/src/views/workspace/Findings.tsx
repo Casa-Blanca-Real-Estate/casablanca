@@ -278,6 +278,8 @@ function Accordions({ ws, o, kind, both, take }: { ws: Workspace; o: EngineOutpu
   const [open, setOpen] = useState<Record<string, boolean>>({ cc: true });
   const outById = useMemo(() => new Map<string, CompOut>(o.comps.map((c) => [c.id, c])), [o]);
   const counted = ws.comps.filter((c) => outById.get(c.id)?.per_result[kind].included);
+  // The design board's Context: the 2nd tier, shown for where the market is, never counted.
+  const context = ws.comps.filter((c) => c.judgment?.tier === 'secondary');
   const target = ws.target?.price.value ?? null;
   const area = ws.intake.areaSqft?.value ?? null;
   const ask = ws.intake.askingPrice?.value ?? null;
@@ -290,6 +292,11 @@ function Accordions({ ws, o, kind, both, take }: { ws: Workspace; o: EngineOutpu
     {
       key: 'cc', title: 'The comps that set the range', sub: `${counted.length} · 1st tier`, body: <CountingComps ws={ws} outById={outById} kind={kind} counted={counted} />,
       info: 'The comps the numbers use: your 1st tier. Change a tier on Sort and this list follows.',
+    },
+    {
+      key: 'cx', title: 'Context', sub: `${context.length} · 2nd tier, not in the range`,
+      body: <CompList ws={ws} outById={outById} comps={context} lead="Your 2nd-tier comps. They show where the market is and never move the range." empty="Nothing in the 2nd tier. Tier a comp 2nd on Sort to show it here without counting it." />,
+      info: 'Your 2nd-tier comps: context for you and the client, left out of every figure. Change a tier on Sort and this list follows.',
     },
     {
       key: 'take', title: 'Hubert’s take', sub: 'after your number', body: <TakeSection ws={ws} take={take} />,
@@ -426,12 +433,20 @@ function Calculator({ ws, area }: { ws: Workspace; area: number }) {
 }
 
 /** The comps that count, with their notes: the lists the email uses. */
-function CountingComps({ ws, outById, kind, counted }: { ws: Workspace; outById: Map<string, CompOut>; kind: ResultKind; counted: Workspace['comps'] }) {
-  if (!counted.length) return <p className="fi-quiet">No comp counts yet: tier the closest sales 1st on Sort.</p>;
-  const ordered = STATUS_ORDER.flatMap((s: ListingStatus) => counted.filter((c) => compStatus(c) === s));
+function CountingComps({ ws, outById, counted }: { ws: Workspace; outById: Map<string, CompOut>; kind: ResultKind; counted: Workspace['comps'] }) {
+  return <CompList ws={ws} outById={outById} comps={counted} lead="Your 1st-tier comps. Only the sales set the range; the asks show where the market is." empty="No comp counts yet: tier the closest sales 1st on Sort." />;
+}
+
+/** A list of comps by status, with their notes and tags: the 1st tier that counts, or the 2nd tier as context. */
+function CompList({ ws, outById, comps, lead, empty }: { ws: Workspace; outById: Map<string, CompOut>; comps: Workspace['comps']; lead: string; empty: string }) {
+  if (!comps.length) return <p className="fi-quiet">{empty}</p>;
+  const ordered = [
+    ...STATUS_ORDER.flatMap((s: ListingStatus) => comps.filter((c) => compStatus(c) === s)),
+    ...comps.filter((c) => !STATUS_ORDER.includes(compStatus(c) as ListingStatus)),
+  ];
   return (
     <div className="fi-cc">
-      <p className="fi-cc-lead">Your 1st-tier comps. Only the sales set the range; the asks show where the market is.</p>
+      <p className="fi-cc-lead">{lead}</p>
       {ordered.map((c) => {
         const status = compStatus(c);
         const url = listingUrl(c);
