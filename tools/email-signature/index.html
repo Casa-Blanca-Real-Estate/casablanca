@@ -113,6 +113,9 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
         <button class="btn primary" id="copyBtn" type="button" disabled>Copy signature</button>
         <button class="btn ghost" id="copyHtmlBtn" type="button" disabled>Copy HTML code</button>
       </div>
+      <div class="actions">
+        <button class="btn ghost" id="saveBtn" type="button" disabled>Save on the agent’s CMS page</button>
+      </div>
       <div class="status" id="status" role="status" aria-live="polite"></div>
       <ol class="steps">
         <li>In Gmail, open <b>Settings</b> (the gear) → <b>See all settings</b> → <b>General</b>.</li>
@@ -124,81 +127,28 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
   </div>
 </main>
 
+<script src="/assets/email-sig/signature.js"></script>
 <script>
 (function(){
   'use strict';
-  /* The house template, from the "@ All Email Sigs" doc (Dispatch 12, phase 3): Arial 11pt; the name bold 13pt;
-     Casa Blanca Real Estate; a blank line; title; email; phone at 10pt; a blank line; the headshot at 87pt (116px);
-     a blank line; then Instagram, casa-blanca.com and LinkedIn, 20pt (27px) icons. The icons and the headshot
-     are https links, never data: (Gmail drops those from a pasted signature). */
-  var LIVE = location.origin;   // the icons are this site's own files (assets/email-sig/)
-  var ICONS = [
-    { href:'https://www.instagram.com/casablancaliving/', src:LIVE + '/assets/email-sig/instagram.png', alt:'Instagram' },
-    { href:'https://casa-blanca.com', src:LIVE + '/assets/email-sig/web.png', alt:'casa-blanca.com' },
-    { href:'https://www.linkedin.com/company/casablancaapp/', src:LIVE + '/assets/email-sig/linkedin.png', alt:'LinkedIn' }
-  ];
-  var PHOTO_PX = 116, PHOTO_CUT = 232, ICON_PX = 27;
+  var SIG = window.CBSignature;
   var $ = function(id){ return document.getElementById(id); };
+  var esc = SIG.esc;
   var S = { agents:[], team:false, slug:null, photo:null, photoBusy:false };
-  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
 
-  function phone(v){
-    var d = String(v || '').replace(/\D/g, '');
-    if (d.length === 11 && d[0] === '1') d = d.slice(1);
-    return d.length === 10 ? d.slice(0,3) + '.' + d.slice(3,6) + '.' + d.slice(6) : String(v || '').trim();
-  }
   function fields(){
-    return { name:$('fName').value.trim(), title:$('fTitle').value.trim(), email:$('fEmail').value.trim(), phone:phone($('fPhone').value),
+    return { name:$('fName').value.trim(), title:$('fTitle').value.trim(), email:$('fEmail').value.trim(), phone:SIG.phone($('fPhone').value),
       photo: $('fPhoto').checked ? S.photo : null };
   }
-
-  /* The signature's HTML: inline styles only, which is what survives Gmail's signature box. */
-  function sigHtml(f){
-    var font = 'font-family:Arial,Helvetica,sans-serif;';
-    var line = function(html, extra){ return '<div style="' + font + 'font-size:11pt;line-height:1.35;color:#000000;' + (extra || '') + '">' + html + '</div>'; };
-    var gap = line('<br>');
-    var out = '';
-    out += line(esc(f.name), 'font-size:13pt;font-weight:bold;');
-    out += line('Casa Blanca Real Estate');
-    out += gap;
-    if (f.title) out += line(esc(f.title));
-    if (f.email) out += line('<a href="mailto:' + esc(f.email) + '" style="color:#000000;text-decoration:none;">' + esc(f.email) + '</a>');
-    if (f.phone) out += line(esc(f.phone), 'font-size:10pt;');
-    if (f.photo) {
-      out += gap;
-      out += '<div><img src="' + esc(f.photo) + '" width="' + PHOTO_PX + '" height="' + PHOTO_PX + '" alt="' + esc(f.name) + '" style="display:block;width:' + PHOTO_PX + 'px;height:' + PHOTO_PX + 'px;border:0;"></div>';
-    }
-    out += gap;
-    out += '<div>' + ICONS.map(function(i){
-      return '<a href="' + i.href + '" style="text-decoration:none;"><img src="' + i.src + '" width="' + ICON_PX + '" height="' + ICON_PX + '" alt="' + i.alt + '" style="width:' + ICON_PX + 'px;height:' + ICON_PX + 'px;border:0;vertical-align:middle;"></a>';
-    }).join('&nbsp;&nbsp;') + '</div>';
-    return '<div style="' + font + 'color:#000000;">' + out + '</div>';
-  }
-  function sigText(f){
-    return [f.name, 'Casa Blanca Real Estate', '', f.title, f.email, f.phone, '', 'instagram.com/casablancaliving · casa-blanca.com']
-      .filter(function(l, i, a){ return l !== undefined && !(l === '' && a[i - 1] === ''); }).join('\n');
-  }
-
   function render(){
-    var f = fields();
-    var ready = Boolean(f.name);
-    $('sig').innerHTML = ready ? sigHtml(f) : '<p class="hint">Pick an agent to see their signature.</p>';
+    var f = fields(), ready = Boolean(f.name);
+    $('sig').innerHTML = ready ? SIG.html(f) : '<p class="hint">Pick an agent to see their signature.</p>';
     $('copyBtn').disabled = !ready || S.photoBusy;
     $('copyHtmlBtn').disabled = !ready || S.photoBusy;
+    $('saveBtn').disabled = !ready || S.photoBusy || !S.slug;
   }
   function status(msg, ok){ var s = $('status'); s.textContent = msg || ''; s.className = 'status' + (ok ? ' ok' : ''); }
-
-  /* ---- The roster, through /api/email-signatures (the team sees everyone; anyone else only themselves) ---- */
-  async function call(qs, init){
-    var t = await window.CBStudio.token();
-    if (!t) throw new Error('Sign in to the Studio first.');
-    init = init || {};
-    // X-Studio-Token, never Authorization: a large Identity token in Authorization makes Netlify answer 500.
-    init.headers = Object.assign({ 'X-Studio-Token': t }, init.headers || {});
-    var r = await fetch('/api/email-signatures' + qs, init);
-    if (!r.ok) { var m = ''; try { m = (await r.json()).message; } catch (e) {} throw new Error(m || ('HTTP ' + r.status)); }
-    return r;
-  }
+  function when(iso){ try { return new Date(iso).toLocaleDateString(undefined, { month:'short', day:'numeric' }); } catch (e) { return ''; } }
 
   function renderList(){
     var q = $('q').value.trim().toLowerCase();
@@ -206,39 +156,22 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
     var list = $('list');
     if (!shown.length) { list.innerHTML = '<div class="empty">' + (S.agents.length ? 'No agents match.' : (S.team ? 'The roster is empty.' : 'Your email isn’t in Casa’s roster yet. Ask the studio to add you, or fill in the details by hand.')) + '</div>'; return; }
     list.innerHTML = shown.map(function(a){
+      var tag = !a.photo ? 'No headshot' : (a.saved ? 'Saved ' + when(a.saved.at) : '');
       return '<button type="button" class="row' + (a.slug === S.slug ? ' on' : '') + '" role="option" aria-selected="' + (a.slug === S.slug) + '" data-slug="' + esc(a.slug) + '">'
         + '<span><div class="row-name">' + esc(a.name) + '</div><div class="row-sub">' + esc(a.title) + (a.email ? ' · ' + esc(a.email) : '') + '</div></span>'
-        + (a.photo ? '' : '<span class="row-tag">No headshot</span>') + '</button>';
+        + (tag ? '<span class="row-tag">' + esc(tag) + '</span>' : '') + '</button>';
     }).join('');
   }
 
-  /* The headshot at the signature's size: the kept copy when there is one; else the roster's headshot, cut to
-     232 × 232 here and kept on the server, once per headshot, at a public https link. */
-  async function cutPhoto(blob){
-    var img = await createImageBitmap(blob);
-    var c = document.createElement('canvas'); c.width = c.height = PHOTO_CUT;
-    var x = c.getContext('2d');
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, PHOTO_CUT, PHOTO_CUT);
-    var side = Math.min(img.width, img.height);
-    x.imageSmoothingQuality = 'high';
-    x.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, PHOTO_CUT, PHOTO_CUT);
-    return new Promise(function(res){ c.toBlob(res, 'image/jpeg', 0.9); });
-  }
   async function loadPhoto(a){
     S.photo = null; $('photoNote').hidden = true;
     if (!a.photo) { $('photoNote').textContent = 'No headshot in the roster for ' + a.name + ' yet. Make one in Profile pic and save it to their record, or copy without one.'; $('photoNote').hidden = false; return; }
-    S.photoBusy = true; render(); status('Preparing the headshot…');
+    S.photoBusy = true; render();
     var slug = a.slug;
     try {
-      var got = await (await call('?slug=' + encodeURIComponent(slug))).json();
-      if (!got.photo && got.source) {
-        var src = await (await call('?slug=' + encodeURIComponent(slug) + '&source=1')).blob();
-        var small = await cutPhoto(src);
-        got = await (await call('?slug=' + encodeURIComponent(slug), { method:'POST', headers:{ 'Content-Type':'image/jpeg' }, body:small })).json();
-      }
+      var url = await SIG.photo(slug, status);
       if (S.slug !== slug) return;
-      S.photo = got.photo || null;
-      status('');
+      S.photo = url; status('');
     } catch (e) {
       if (S.slug !== slug) return;
       $('photoNote').textContent = 'The headshot couldn’t be prepared (' + e.message + '). Copy without it, or try again.'; $('photoNote').hidden = false;
@@ -258,28 +191,28 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
   $('q').addEventListener('input', renderList);
   ['fName','fTitle','fEmail','fPhone','fPhoto'].forEach(function(id){ $(id).addEventListener('input', render); });
 
-  /* ---- Copy: rich HTML for Gmail's box (plain text beside it), or the HTML code itself ---- */
-  async function copyRich(){
-    var f = fields(), html = sigHtml(f), text = sigText(f);
-    try {
-      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/html': new Blob([html], { type:'text/html' }), 'text/plain': new Blob([text], { type:'text/plain' })
-        })]);
-      } else {
-        var r = document.createRange(); r.selectNodeContents($('sig'));
-        var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-        document.execCommand('copy'); sel.removeAllRanges();
-      }
-      status('Copied. Paste it into Gmail’s signature box.', true);
-    } catch (e) { status('Couldn’t copy: ' + e.message); }
-  }
-  async function copyCode(){
-    try { await navigator.clipboard.writeText(sigHtml(fields())); status('HTML code copied.', true); }
+  $('copyBtn').addEventListener('click', async function(){
+    try { await SIG.copy(fields()); status('Copied. Paste it into Gmail’s signature box.', true); }
     catch (e) { status('Couldn’t copy: ' + e.message); }
-  }
-  $('copyBtn').addEventListener('click', copyRich);
-  $('copyHtmlBtn').addEventListener('click', copyCode);
+  });
+  $('copyHtmlBtn').addEventListener('click', async function(){
+    try { await navigator.clipboard.writeText(SIG.html(fields())); status('HTML code copied.', true); }
+    catch (e) { status('Couldn’t copy: ' + e.message); }
+  });
+  /* Saved on the agent: the same signature their CMS page shows and copies. */
+  $('saveBtn').addEventListener('click', async function(){
+    var f = fields(), slug = S.slug;
+    $('saveBtn').disabled = true;
+    try {
+      var r = await SIG.api('?slug=' + encodeURIComponent(slug) + '&save=1', { method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify(Object.assign({}, f, { html: SIG.html(f) })) });
+      var saved = (await r.json()).saved;
+      var a = S.agents.find(function(x){ return x.slug === slug; });
+      if (a) a.saved = { at: saved.at, by: saved.by };
+      renderList(); status('Saved on ' + f.name + '’s CMS page.', true);
+    } catch (e) { status('Couldn’t save: ' + e.message); }
+    finally { render(); }
+  });
 
   if (!/^casa-blanca-creative-studio\.netlify\.app$/.test(location.hostname)) $('hostNote').hidden = false;
   render();
@@ -289,12 +222,17 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
     window.CBStudio.ready.then(async function(user){
       if (!user) { $('list').innerHTML = '<div class="empty">Sign in to the Studio to see the roster. You can still fill in the details by hand.</div>'; return; }
       try {
-        var d = await (await call('')).json();
+        var d = await (await SIG.api('')).json();
         S.agents = d.agents || []; S.team = Boolean(d.team);
         $('pickTitle').textContent = S.team ? 'Agent' : 'Your signature';
         $('q').hidden = !S.team;
         renderList();
-        if (!S.team && S.agents.length === 1) pick(S.agents[0].slug);
+        // ?agent=<slug>: opened from an agent's CMS page or the profile pic roster.
+        var want = new URLSearchParams(location.search).get('agent');
+        if (want && S.agents.some(function(a){ return a.slug === want; })) {
+          pick(want);
+          var row = document.querySelector('.row.on'); if (row && row.scrollIntoView) row.scrollIntoView({ block:'nearest' });
+        } else if (!S.team && S.agents.length === 1) pick(S.agents[0].slug);
       } catch (e) {
         $('list').innerHTML = '<div class="empty">The roster couldn’t be read: ' + esc(e.message) + '</div>';
       }

@@ -41,6 +41,10 @@ function photoStore(): EmailPhotoStore & { photos: Map<string, ArrayBuffer> } {
     setIndex: async (n, k) => { index.set(n, k); },
   };
 }
+function savedStore() {
+  const m = new Map<string, string>();
+  return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); } };
+}
 const KIMANI: SignUser = { email: 'casacalliste@gmail.com', role: 'admin', guest: false };
 const SAM: SignUser = { email: 'sam@casa-blanca.com', role: 'agent', guest: false };
 const ANA: SignUser = { email: 'a.ruiz@casa-blanca.com', role: 'agent', guest: false };
@@ -54,7 +58,7 @@ const call = (u: SignUser | null, qs = '', init?: RequestInit) =>
 
 beforeEach(() => {
   forgetRoster();
-  deps = { user: async () => KIMANI, roster: roster({ 'sam-v': sam, 'ana-r': ana, 'old-x': gone }), photos: photoStore(), now: () => Date.parse('2026-12-01T12:00:00Z') };
+  deps = { user: async () => KIMANI, roster: roster({ 'sam-v': sam, 'ana-r': ana, 'old-x': gone }), photos: photoStore(), saved: savedStore(), now: () => Date.parse('2026-12-01T12:00:00Z') };
 });
 
 test('a record as a signature needs it: draft first, Casa phone format, the gray square first', () => {
@@ -91,7 +95,7 @@ test('anyone else gets only their own record, and can’t ask for another’s', 
 
 test('the photo: none kept yet, the source served, the cut-down copy kept once and reused', async () => {
   const first = await (await call(KIMANI, '?slug=sam-v')).json();
-  assert.deepEqual(first, { photo: null, source: true });
+  assert.deepEqual(first, { photo: null, source: true, saved: null });
   const src = await call(KIMANI, '?slug=sam-v&source=1');
   assert.equal(src.headers.get('content-type'), 'image/jpeg');
   assert.deepEqual(new Uint8Array(await src.arrayBuffer()), JPEG);
@@ -113,5 +117,30 @@ test('only a small JPEG is kept, and only for an agent with a headshot', async (
   assert.equal((await call(KIMANI, '?slug=sam-v', { method: 'POST', body: new Uint8Array(500 * 1024).fill(0xff) })).status, 413);
   assert.equal((await call(KIMANI, '?slug=ana-r', { method: 'POST', body: JPEG })).status, 404);
   assert.equal((await call(KIMANI, '?slug=ana-r')).status, 200);
-  assert.deepEqual(await (await call(KIMANI, '?slug=ana-r')).json(), { photo: null, source: false });
+  assert.deepEqual(await (await call(KIMANI, '?slug=ana-r')).json(), { photo: null, source: false, saved: null });
+});
+
+test('a signature saved on an agent: cleaned, read back, listed, and only this site’s photo links kept', async () => {
+  const photo = `https://studio.test/api/comp-report/email-photo?k=${'a'.repeat(43)}`;
+  const post = (u: SignUser, slug: string, body: unknown) =>
+    call(u, `?slug=${slug}&save=1`, { method: 'POST', body: JSON.stringify(body) });
+  const r = await post(KIMANI, 'sam-v', { name: ' Sam Valk ', title: 'Agent<script>', email: 'S.Valk@Casa-Blanca.com', phone: '2125550101', photo, html: '<div>x</div>' });
+  assert.equal(r.status, 200);
+  const { saved } = await r.json();
+  assert.equal(saved.name, 'Sam Valk');
+  assert.equal(saved.title, 'Agentscript');
+  assert.equal(saved.email, 's.valk@casa-blanca.com');
+  assert.equal(saved.phone, '212.555.0101');
+  assert.equal(saved.photo, photo);
+  assert.equal(saved.by, 'casacalliste@gmail.com');
+  const back = await (await call(SAM, '?slug=sam-v')).json();
+  assert.equal(back.saved.name, 'Sam Valk');
+  const list = await (await call(KIMANI)).json();
+  assert.equal(list.agents.find((a: { slug: string }) => a.slug === 'sam-v').saved.by, 'casacalliste@gmail.com');
+  assert.equal(list.agents.find((a: { slug: string }) => a.slug === 'ana-r').saved, null);
+  const elsewhere = await (await post(KIMANI, 'ana-r', { name: 'Ana', photo: 'https://evil.test/x.jpg' })).json();
+  assert.equal(elsewhere.saved.photo, null);
+  assert.equal((await post(KIMANI, 'ana-r', { name: '' })).status, 400);
+  assert.equal((await post(ANA, 'sam-v', { name: 'Sam' })).status, 404);
+  assert.equal((await post(ANA, 'ana-r', { name: 'Ana Ruiz' })).status, 200);
 });
