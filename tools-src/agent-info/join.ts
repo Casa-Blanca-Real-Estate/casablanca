@@ -1,0 +1,120 @@
+// One view of every agent, joined across the places agent info lives today (Kimani, Dec 1: "all of it should be
+// available in its totality in the agent CMS"). Step 2 of the plan: read-only, filled from current sources:
+//   - the agent CMS store (cb-agents): site record, identity and contact, photos;
+//   - the lead service on Railway (/agents): the StreetEasy login it uses, with flags only, never a password;
+//   - Studio access, from the rule in tools-src/comp-report/server/access.ts (any @casa-blanca.com account signs in);
+//   - FileMaker: `profile` and `routing` on the CMS record, owned by FileMaker and empty until its sync exists.
+// Pure: no I/O, so the join is tested on its own (join.test.ts).
+
+export interface CmsRecord {
+  slug: string;
+  status?: string;
+  draft?: { identity?: { name?: string; title?: string; licenseNumber?: string; formerNames?: string[] };
+    contact?: { phone?: string; email?: string } };
+  pic?: { outputs?: unknown[] };
+  profile?: Record<string, unknown> | null; // from FileMaker (step 3)
+  routing?: Record<string, unknown> | null; // from FileMaker (step 3)
+  updatedAt?: string;
+}
+export interface ServiceAgent {
+  id?: string; name?: string; email: string;
+  hasOwnPassword?: boolean; passwordRejected?: boolean; passwordSetAt?: string;
+  autoAdded?: string; addedByHand?: string;
+}
+export interface AgentInfo {
+  key: string;                    // the agent's Casa email when we know it, else a name key
+  name: string;
+  slug: string | null;            // the CMS record, if any
+  site: { status: string | null; photos: number; updatedAt: string | null } | null;
+  identity: { title: string | null; licenseNumber: string | null; phone: string | null };
+  emails: { casa: string | null; cms: string | null; streeteasy: string | null };
+  leadService: null | {
+    email: string; name: string | null; ownPassword: boolean; passwordRejected: boolean;
+    passwordSetAt: string | null; added: string | null; addedHow: 'by hand' | 'automatically' | 'starting list';
+  };
+  studio: { compReport: string };
+  filemaker: { profile: Record<string, unknown> | null; routing: Record<string, unknown> | null };
+  gaps: string[];
+}
+
+const lower = (s: unknown) => String(s ?? '').trim().toLowerCase();
+const CASA = 'casa-blanca.com';
+// StreetEasy aliases are <x>@email.casa-blanca.com; the agent's own address is <x>@casa-blanca.com.
+export function casaEmail(email: unknown): string | null {
+  const e = lower(email);
+  const m = e.match(/^([^@\s]+)@(?:email\.)?casa-blanca\.com$/);
+  return m ? `${m[1]}@${CASA}` : null;
+}
+// "Erick Maceda" and "E. Maceda" and "e.maceda@…" all give "e|maceda". Middle names are dropped.
+export function nameKey(nameOrLocal: unknown): string | null {
+  const words = lower(nameOrLocal).replace(/@.*$/, '').replace(/[^a-z\s.'-]/g, ' ')
+    .split(/[\s.]+/).filter(Boolean);
+  if (words.length < 2) return null;
+  return `${words[0][0]}|${words[words.length - 1]}`;
+}
+
+export function joinAgents(cms: CmsRecord[], service: ServiceAgent[] | null): AgentInfo[] {
+  const out: AgentInfo[] = [];
+  const byEmail = new Map<string, AgentInfo>();
+  const byName = new Map<string, AgentInfo[]>();
+  const addName = (k: string | null, a: AgentInfo) => { if (k) byName.set(k, [...(byName.get(k) || []), a]); };
+
+  for (const rec of cms) {
+    const d = rec.draft || {};
+    const cmsEmail = lower(d.contact?.email) || null;
+    const casa = casaEmail(cmsEmail);
+    const name = d.identity?.name || rec.slug;
+    const a: AgentInfo = {
+      key: casa || `name:${nameKey(name) || rec.slug}`,
+      name, slug: rec.slug,
+      site: { status: rec.status || null, photos: Array.isArray(rec.pic?.outputs) ? rec.pic!.outputs!.length : 0, updatedAt: rec.updatedAt || null },
+      identity: { title: d.identity?.title || null, licenseNumber: d.identity?.licenseNumber || null, phone: d.contact?.phone || null },
+      emails: { casa, cms: cmsEmail, streeteasy: null },
+      leadService: null,
+      studio: { compReport: '' },
+      filemaker: { profile: rec.profile || null, routing: rec.routing || null },
+      gaps: [],
+    };
+    out.push(a);
+    if (casa) byEmail.set(casa, a);
+    addName(nameKey(name), a);
+    for (const f of d.identity?.formerNames || []) addName(nameKey(f), a);
+  }
+
+  for (const s of service || []) {
+    const casa = casaEmail(s.email);
+    let a = casa ? byEmail.get(casa) : undefined;
+    if (!a) {
+      // No email on the CMS record: match "E. Maceda" to "Erick Maceda", but only when it's unambiguous.
+      const cands = (byName.get(nameKey(s.name) || '') || byName.get(nameKey(s.email) || '') || []).filter((x) => !x.leadService);
+      if (cands.length === 1) a = cands[0];
+    }
+    if (!a) {
+      a = {
+        key: casa || `email:${lower(s.email)}`, name: s.name || s.email, slug: null, site: null,
+        identity: { title: null, licenseNumber: null, phone: null },
+        emails: { casa, cms: null, streeteasy: null }, leadService: null, studio: { compReport: '' },
+        filemaker: { profile: null, routing: null }, gaps: [],
+      };
+      out.push(a);
+      if (casa) byEmail.set(casa, a);
+    }
+    if (!a.emails.casa && casa) a.emails.casa = casa;
+    if (/@email\.casa-blanca\.com$/.test(lower(s.email))) a.emails.streeteasy = lower(s.email);
+    a.leadService = {
+      email: lower(s.email), name: s.name || null, ownPassword: !!s.hasOwnPassword, passwordRejected: !!s.passwordRejected,
+      passwordSetAt: s.passwordSetAt || null, added: s.addedByHand || s.autoAdded || null,
+      addedHow: s.addedByHand ? 'by hand' : s.autoAdded ? 'automatically' : 'starting list',
+    };
+  }
+
+  for (const a of out) {
+    a.studio.compReport = a.emails.casa ? 'Signs in as an agent (Casa email)' : 'Only with an allowlist entry (no Casa email on file)';
+    if (!a.slug) a.gaps.push('No agent record in the CMS');
+    if (!a.emails.casa) a.gaps.push('No Casa email on file');
+    if (service && !a.leadService) a.gaps.push('Not in the lead service');
+    if (a.leadService?.passwordRejected) a.gaps.push('StreetEasy rejected the password');
+    if (!a.filemaker.profile) a.gaps.push('Not synced from FileMaker yet');
+  }
+  return out.sort((x, y) => x.name.localeCompare(y.name));
+}

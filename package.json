@@ -30,7 +30,8 @@
     "test:lead-accept": "node --test \"tools-src/lead-accept/**/*.test.ts\"",
     "test:agent-pics": "node --test --test-concurrency=1 \"tools-src/agent-pics/**/*.test.ts\"",
     "test:engine": "node --test \"tools-src/comp-report/engine/test/**/*.test.ts\"",
-    "typecheck:engine": "tsc -p tools-src/comp-report/engine && tsc -p tools-src/comp-report/engine/test"
+    "typecheck:engine": "tsc -p tools-src/comp-report/engine && tsc -p tools-src/comp-report/engine/test",
+    "test:agent-info": "node --test \"tools-src/agent-info/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/jsdom": "^21.1.7",

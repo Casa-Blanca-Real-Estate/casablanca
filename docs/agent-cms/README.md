@@ -9,6 +9,7 @@ agent's page doesn't mean hand-editing JSON.
 | **The store** | [`netlify/functions/agent-store.mjs`](../../netlify/functions/agent-store.mjs) |
 | **AI autofill** | [`netlify/functions/agent-copy.mjs`](../../netlify/functions/agent-copy.mjs) — Haiku, four fixed tasks |
 | **Brief** | [`docs/dispatch/03-agent-cms.md`](../dispatch/03-agent-cms.md) |
+| **All agent info** | [`agent-record.md`](agent-record.md) — one record per agent: the plan, and the read-only view across the CMS, the lead service and Studio access (`netlify/functions/agent-info.mts`, Dec 1) |
 | **Verification** | [`tools/agent-cms/verify.spec.mjs`](../../tools/agent-cms/verify.spec.mjs) — 68 browser checks; adds no dependency |
 
 **Two decisions this slice deliberately did not make quietly:**

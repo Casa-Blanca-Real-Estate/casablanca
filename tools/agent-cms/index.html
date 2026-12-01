@@ -207,6 +207,19 @@
     margin-bottom:5px}
   .sect-note{font-size:11.5px;color:var(--muted);line-height:1.5;max-width:44ch}
   .sect-bd{padding:20px 22px;display:flex;flex-direction:column;gap:18px}
+  /* All agent info (Dec 1): every source side by side, read-only */
+  .info-tbl{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--panel);border:1px solid var(--line)}
+  .info-tbl th{text-align:left;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .info-tbl td{padding:10px 12px;border-bottom:1px solid var(--hair);vertical-align:top;color:var(--body)}
+  .info-tbl tr:last-child td{border-bottom:0}
+  .info-tbl a{color:var(--ink);font-weight:700}
+  .info-sub{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}
+  .gap{display:inline-block;margin:0 4px 4px 0;padding:2px 7px;font-size:10.5px;border:1px solid var(--wireline);color:var(--body)}
+  .gap--bad{border-color:var(--danger);color:var(--danger)}
+  .info-kv{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 18px;font-size:13px}
+  .info-kv dt{color:var(--muted)} .info-kv dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+  .info-wrap{overflow-x:auto}
 
   /* The hero band: a live read of what the top of the page will say, at the
      page's own display type. Not a WYSIWYG — a mirror, so the section reads
@@ -813,6 +826,14 @@ function renderRosterSide(){
   nw.onclick=openNew;
   w.appendChild(nw);
 
+  var inf=el('a','ucard'); inf.href='#/info';
+  var itxt=el('div','ucard-txt');
+  itxt.appendChild(el('div','ucard-title','All agent info'));
+  itxt.appendChild(el('div','ucard-blurb','Every agent across the CMS, the lead service and Studio access, side by side, with what’s missing.'));
+  inf.appendChild(itxt);
+  var iar=el('span','ucard-arrow','→'); iar.setAttribute('aria-hidden','true'); inf.appendChild(iar);
+  w.appendChild(inf);
+
   w.appendChild(el('div','util-label','Filter:'));
   var fl=el('div','filters');
   STATUS_ORDER.forEach(function(k){
@@ -1067,6 +1088,7 @@ function renderAgent(){
   head.appendChild(el('div','count','/'+S.record.slug));
   c.appendChild(head);
 
+  c.appendChild(agentInfoEl(S.record.slug));
   SECTIONS.forEach(function(s){ c.appendChild(sectionEl(s)); if(s.hero)c.appendChild(photosEl()); });
   c.appendChild(el('div','footline','Draft saves automatically. Nothing reaches the public site until you publish.'));
   c.scrollTop=keepScroll;
@@ -1840,6 +1862,107 @@ fb.onclick=function(){
 };
 
 /* ═══════════════════════ routing ═══════════════════════ */
+/* ═══════════════ ALL AGENT INFO (Dec 1, step 2 of docs/agent-cms/agent-record.md) ═══════════════
+   One read-only view of every agent across the places agent info lives today: this CMS, the lead
+   service's StreetEasy logins (flags only, never a password) and Studio access. FileMaker's profile and
+   routing fill in once its sync exists. Served by agent-info, behind the same token as the store. */
+var INFO=BACKEND+'/.netlify/functions/agent-info';
+function loadInfo(force){
+  if(S.info&&!force)return Promise.resolve(S.info);
+  if(S.infoP&&!force)return S.infoP;
+  S.infoP=api(INFO).then(function(d){ S.info=d; S.infoP=null; return d; },function(e){ S.infoP=null; throw e; });
+  return S.infoP;
+}
+function fmtDay(iso){ if(!iso)return ''; var d=new Date(iso); return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function loginText(ls){
+  if(!ls)return 'Not in the lead service';
+  if(ls.passwordRejected)return 'Password rejected by StreetEasy';
+  if(ls.ownPassword)return 'Own password'+(ls.passwordSetAt?' · updated '+fmtDay(ls.passwordSetAt):'');
+  return 'Shared password';
+}
+function gapsEl(a){
+  var w=el('div');
+  (a.gaps||[]).forEach(function(g){ w.appendChild(el('span','gap'+(/rejected|No Casa email/.test(g)?' gap--bad':''),g)); });
+  return w;
+}
+function renderInfo(){
+  var w=$('sideScroll'); w.innerHTML='';
+  var back=el('a','btn btn--lg','‹ All agents'); back.href='#/'; back.style.textAlign='center'; w.appendChild(back);
+  var only=el('label','util-label'); var cb=el('input'); cb.type='checkbox'; cb.checked=!!S.infoGaps;
+  cb.onchange=function(){ S.infoGaps=cb.checked; renderInfo(); };
+  only.appendChild(cb); only.appendChild(document.createTextNode(' Only agents with something missing'));
+  w.appendChild(only);
+  var note=el('div','notecell');
+  note.appendChild(el('b',null,'Read-only for now.'));
+  note.appendChild(document.createTextNode(' FileMaker becomes the source for profile, routing and logins once its sync is set up. '+
+    'Passwords are never shown here: only whether one is set and when it changed.'));
+  w.appendChild(note);
+
+  var c=$('center'); c.innerHTML='';
+  var head=el('div','head'), ht=el('div','head-txt');
+  ht.appendChild(el('h2',null,'All agent info'));
+  var d=S.info;
+  ht.appendChild(el('div','subline',!d?'Loading…':
+    'CMS: '+d.sources.cms+' records · Lead service: '+(d.sources.leadService==null?(d.sources.leadServiceError||'not reached'):d.sources.leadService+' agents')+
+    ' · FileMaker: not synced yet'));
+  head.appendChild(ht);
+  var rows=d?d.agents.filter(function(a){ return !S.infoGaps||(a.gaps||[]).some(function(g){return g!=='Not synced from FileMaker yet';}); }):[];
+  head.appendChild(el('div','count',d?rows.length+' agents':''));
+  c.appendChild(head);
+  if(!d){ c.appendChild(el('div','empty','Loading every source…')); return; }
+
+  var wrap=el('div','info-wrap'), t=el('table','info-tbl'), thr=el('tr');
+  ['Agent','Emails','Site','StreetEasy login (lead service)','Studio','Missing'].forEach(function(h){ thr.appendChild(el('th',null,h)); });
+  var thead=el('thead'); thead.appendChild(thr); t.appendChild(thead);
+  var tb=el('tbody');
+  rows.forEach(function(a){
+    var tr=el('tr');
+    var td1=el('td'); if(a.slug){ var l=el('a',null,a.name); l.href='#/agent/'+a.slug; td1.appendChild(l);} else td1.appendChild(el('b',null,a.name));
+    td1.appendChild(el('span','info-sub',[a.identity.title,a.identity.phone].filter(Boolean).join(' · ')));
+    tr.appendChild(td1);
+    var td2=el('td'); td2.appendChild(el('span',null,a.emails.casa||'—'));
+    if(a.emails.streeteasy)td2.appendChild(el('span','info-sub','SE alias: '+a.emails.streeteasy));
+    if(a.emails.cms&&a.emails.cms!==a.emails.casa)td2.appendChild(el('span','info-sub','On the site: '+a.emails.cms));
+    tr.appendChild(td2);
+    tr.appendChild(el('td',null,a.site?(a.site.status||'draft')+(a.site.photos?' · '+a.site.photos+' photos':''):'—'));
+    var td4=el('td'); td4.appendChild(el('span',null,loginText(a.leadService)));
+    if(a.leadService)td4.appendChild(el('span','info-sub','Signs in as '+a.leadService.email+' · added '+a.leadService.addedHow+(a.leadService.added?' '+fmtDay(a.leadService.added):'')));
+    tr.appendChild(td4);
+    tr.appendChild(el('td',null,a.studio.compReport));
+    var td6=el('td'); td6.appendChild(gapsEl(a)); tr.appendChild(td6);
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); wrap.appendChild(t); c.appendChild(wrap);
+  c.appendChild(el('div','footline','Joined by Casa email, then by name when there’s exactly one match. Nothing here is written anywhere.'));
+}
+function agentInfoEl(slug){
+  var sec=el('section','sect'); sec.id='sect-info';
+  var hd=el('div','sect-hd'), hl=el('div');
+  hl.appendChild(el('div','eyebrow','Not on the site'));
+  hl.appendChild(el('h3',null,'Agent info'));
+  hd.appendChild(hl);
+  hd.appendChild(el('div','sect-note','Everything else we hold on this agent, read-only. Profile and routing come from FileMaker once it syncs; passwords are never shown.'));
+  sec.appendChild(hd);
+  var bd=el('div','sect-bd'); bd.appendChild(el('div','sect-note','Loading…')); sec.appendChild(bd);
+  loadInfo().then(function(d){
+    var a=(d.agents||[]).filter(function(x){return x.slug===slug;})[0];
+    bd.innerHTML='';
+    if(!a){ bd.appendChild(el('div','sect-note','Not found in the joined view.')); return; }
+    var kv=el('dl','info-kv');
+    function row(k,v){ kv.appendChild(el('dt',null,k)); kv.appendChild(el('dd',null,v||'—')); }
+    row('Casa email',a.emails.casa); row('StreetEasy alias',a.emails.streeteasy);
+    row('StreetEasy login',a.leadService?loginText(a.leadService)+' · signs in as '+a.leadService.email:'Not in the lead service');
+    row('Google login','In FileMaker; fetched when a tool needs it, never stored here');
+    row('Studio access',a.studio.compReport);
+    row('Lead routing (FileMaker)',a.filemaker.routing?JSON.stringify(a.filemaker.routing):'Not synced yet');
+    row('Profile (FileMaker)',a.filemaker.profile?JSON.stringify(a.filemaker.profile):'Not synced yet');
+    bd.appendChild(kv);
+    var g=(a.gaps||[]).filter(function(x){return x!=='Not synced from FileMaker yet';});
+    if(g.length){ var gw=el('div'); gw.appendChild(el('div','util-label','Missing')); gw.appendChild(gapsEl({gaps:g})); bd.appendChild(gw); }
+  },function(e){ bd.innerHTML=''; if(e.message!=='unauthorized')bd.appendChild(el('div','sect-note','Couldn’t load: '+e.message)); });
+  return sec;
+}
+
 function loadRoster(){
   return api(STORE).then(function(d){
     S.roster=d.roster||[]; S.buildHook=!!d.buildHook;
@@ -1886,6 +2009,13 @@ function route(){
 
   if(!tok()){ fromStudio().then(function(ok){ if(ok)route(); else openToken(); }); return; }
 
+  if(a==='info'){
+    S.view='info'; S.slug=''; S.record=null; S.draft=null; S.preview=null;
+    render();
+    loadInfo(true).then(function(){ if(S.view==='info')render(); },function(e){ if(e.message!=='unauthorized')toast(e.message,true); });
+    return;
+  }
+
   if(a==='agent'&&slug){
     if(S.view==='agent'&&S.slug===slug&&S.draft){ render(); return; }
     S.view='agent'; S.slug=slug; S.lastFlags={};
@@ -1913,6 +2043,7 @@ function render(){
   $('mainWrap').hidden=S.view==='preview';
   if(S.view==='preview'){ renderPreview(); return; }
   if(S.view==='agent'&&S.draft){ renderAgent(); return; }
+  if(S.view==='info'){ renderInfo(); return; }
   renderRoster();
 }
 
