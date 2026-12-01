@@ -15,7 +15,7 @@
 <style>
   @font-face{font-family:'Object Sans';src:url('../../assets/fonts/ObjectSans-Regular.otf') format('opentype');font-weight:400;font-style:normal;font-display:swap}
   @font-face{font-family:'Object Sans';src:url('../../assets/fonts/ObjectSans-Heavy.otf') format('opentype');font-weight:800;font-style:normal;font-display:swap}
-  :root{--ink:#0f0f0f;--paper:#f4f3f0;--line:#dddbd5;--muted:#888680;--accent:#aaa3cf;--plum:#3c3654;--sand:#c0c2b5;--surface:#fff;
+  :root{--ink:#0f0f0f;--paper:#f4f3f0;--line:#dddbd5;--muted:#6b6862;--accent:#aaa3cf;--plum:#3c3654;--sand:#c0c2b5;--surface:#fff;
         --ok:#2f6b45;--ok-bg:#e3efe6;--warn:#7a5a12;--warn-bg:#f5ecd6;--bad:#6b1f1f;--bad-bg:#f3e1e1;--gutter:clamp(18px,4vw,48px)}
   *{box-sizing:border-box}
   [hidden]{display:none!important}
@@ -215,6 +215,102 @@
   .msgs .mmeta{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
   .msgs .mtext{white-space:pre-wrap;overflow-wrap:anywhere;max-width:80ch}
   .msgs a.ref{align-self:flex-start;font-size:11px}
+
+  /* ===== The Dec 1 layout (design canvas A): masthead, health, tabs, tour ===== */
+  h2{font-size:18px;font-weight:800;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:0}
+  .eyebrow{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .dot.ok{background:var(--ok)} .dot.bad{background:#b4452f} .dot.warn{background:#c99a2e} .dot.plain{background:var(--accent)}
+  .mast{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin:4px 0 16px}
+  .verdict{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .vline{display:flex;align-items:center;gap:10px}
+  .vline .dot{width:13px;height:13px}
+  .verdict h1{margin:0;font-size:clamp(24px,3vw,32px)}
+  .vsub{margin:0;font-size:14px;color:#55514a;max-width:80ch}
+  .mastr{display:flex;align-items:center;gap:8px}
+  .modewrap{position:relative}
+  .modepill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 14px;min-height:40px;font-size:13px;letter-spacing:0}
+  .modepill.live{border-color:#9cc3a8} .modepill.observe{border-color:var(--accent);background:#f1eefb} .modepill.down{border-color:var(--bad)}
+  .modepill .caret{font-size:10px;color:var(--muted)}
+  .modecard{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,calc(100vw - 32px));z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 18px 34px -22px rgba(30,26,46,.55),0 2px 8px rgba(0,0,0,.06);display:none;flex-direction:column;gap:10px}
+  .modecard::before{content:'';position:absolute;left:0;right:0;top:-10px;height:10px}
+  .modewrap:hover .modecard,.modewrap:focus-within .modecard,.modewrap.open .modecard{display:flex}
+  .modecard b{font-size:15px}
+  .modecard p{margin:0}
+  .modecard>button{align-self:flex-start}
+  .health{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+  .day{flex:5 1 480px;min-width:0;display:flex;flex-direction:column;gap:10px}
+  .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  @media(max-width:560px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .stat b{display:block;font-size:30px;font-weight:800;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:#55514a}
+  .stat.ok b{color:var(--ok)} .stat.bad b{color:var(--bad)} .stat.lav b{color:var(--plum)}
+  #facts{margin:0}
+  .tiles{flex:4 1 420px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr)}}
+  #make{display:contents}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .tile.bad{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)} .tile.warn{border-color:#d9c48f}
+  .thead{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}
+  .thead .lbl{display:flex;align-items:center;gap:8px;min-width:0}
+  .tstate{font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .tdetail{font-size:12px;color:#55514a;overflow-wrap:anywhere}
+  .terr{margin:0;font-size:12px;color:var(--bad);overflow-wrap:anywhere}
+  .tile .switch{padding:3px 8px 3px 3px;font-size:11px}
+  .tile .ref{align-self:flex-start;font-size:11.5px;margin-top:auto;padding-top:4px}
+  .tile .btn,.tile a.btn{align-self:flex-start;margin-top:4px}
+  .rds{display:flex;gap:3px;align-items:center}
+  .rd{width:7px;height:14px;border-radius:2px;background:#9cc3a8}
+  .rd.bad{background:#b4452f} .rd.warn{background:#c99a2e} .rd.plain{background:var(--line)}
+  .tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:22px 0 16px}
+  .tabs [role=tab]{border:none;background:none;border-radius:0;padding:12px 2px;margin-right:22px;font-size:13px;font-weight:800;letter-spacing:0;color:var(--muted);border-bottom:2px solid transparent;display:inline-flex;gap:7px;align-items:center}
+  .tabs [role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+  .tabs [role=tab]:focus-visible{box-shadow:0 0 0 3px rgba(170,163,207,.55);border-radius:6px}
+  .count{font-size:10px;font-weight:800;border-radius:999px;padding:1px 7px;background:#b4452f;color:#fff}
+  /* runs: one list in one card, a short page of them */
+  .runs{gap:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .runs .row{border:none;border-bottom:1px solid #ebe9e3;border-radius:0;padding:11px 16px}
+  .runs .row:hover{background:#faf9fd}
+  .runs .row[aria-current="true"]{background:#f1eefb;box-shadow:inset 3px 0 0 var(--plum);border-color:#ebe9e3}
+  .runs .empty{border:none;border-radius:0}
+  .runsmore{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;font-size:12px;color:var(--muted)}
+  .runsmore button{padding:6px 10px;font-size:11px}
+  .detail{top:58px;max-height:calc(100vh - 70px);overflow:auto}   /* clear of the Studio's fixed buttons */
+  .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .shot img{max-height:120px}
+  .shot figcaption{letter-spacing:.04em;padding:5px 8px}
+  /* agents, under the runs */
+  .agentsec{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+  .sechead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .sechead p{margin:2px 0 0}
+  .secacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .secacts input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:190px;background:var(--surface)}
+  .agents{grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:8px}
+  .agent{border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:2px}
+  .agent.warn{border-color:#c99a2e;background:#fffbf1} .agent.bad{border-color:#b4452f;background:#fdf6f5}
+  .agent .why{font-size:12px;margin:2px 0} .agent .why.bad{color:var(--bad)} .agent .why.warn{color:var(--warn)}
+  .agent .last{font-size:12px;color:#55514a}
+  #agentsMore{align-self:center}
+  /* settings */
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px;align-items:start}
+  .scard{display:flex;flex-direction:column;gap:12px}
+  .scard>h3{margin:0;font-size:15px}
+  .scard>p{margin:-8px 0 0}
+  .scard .rgroups{grid-template-columns:minmax(0,1fr);gap:16px}
+  .scard .card{border:0;border-radius:0;padding:0;background:none}
+  .scard .fm{max-width:none}
+  .mlinks{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+  .mlinks .small{display:block}
+  #p-msgs .msgs,#p-guide{max-width:900px}
+  /* the help button and the tour */
+  .helpbtn{position:fixed;right:18px;bottom:18px;z-index:2147482000;width:44px;height:44px;border-radius:50%;padding:0;border:none;background:var(--ink);color:#fff;font-size:18px;font-weight:800;box-shadow:0 8px 24px -10px rgba(0,0,0,.55)}
+  .helpbtn:hover{background:var(--plum)}
+  .tourring{position:fixed;z-index:2147482001;border-radius:16px;box-shadow:0 0 0 3px var(--accent),0 0 0 9999px rgba(15,15,15,.32);pointer-events:none;transition:all .2s ease}
+  .tour{position:fixed;z-index:2147482002;width:min(360px,calc(100vw - 32px));background:var(--surface);border-radius:14px;padding:16px 18px;box-shadow:0 40px 80px -30px rgba(0,0,0,.5),0 2px 10px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:8px}
+  .tour h3{margin:0;font-size:16px;outline:none}
+  .tour p{margin:0;font-size:13px;color:#55514a}
+  .tourbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+  .tourbar span{display:flex;gap:6px}
+  @media (prefers-reduced-motion:reduce){.tourring{transition:none}}
 </style>
 </head>
 <body>
@@ -223,100 +319,150 @@
   <span class="stax">Lead auto-accept</span>
 </header>
 <main>
-  <h1>StreetEasy lead auto-accept</h1>
-  <p class="lede">Referral leads land in the shared inbox with about 30 minutes to respond. This service opens each one in the right agent's StreetEasy account and clicks Respond Now, so nobody has to. Derek only hears about the ones it couldn't do.</p>
-  <!-- The chat this tool was built in (Kimani, 2026-11-10): changes to the service start there. Set data-href to its link; empty hides the line. -->
-  <p class="muted sessions" id="sessions" hidden></p>
-  <p id="notice" class="notice bad" role="alert" hidden></p>
-
-  <section class="status" aria-label="Status">
-    <div class="card mode">
-      <div class="big"><span class="dot" id="modeDot"></span><span id="modeText">Checking…</span></div>
-      <p class="muted" id="modeHelp" style="margin:0"></p>
-      <div><button type="button" id="modeBtn" disabled>Switch</button></div>
-      <div class="confirm" id="confirm" hidden>
-        <span id="confirmText"></span>
-        <button type="button" class="primary" id="confirmYes">Yes, switch</button>
-        <button type="button" id="confirmNo">Cancel</button>
-      </div>
-      <dl class="facts" id="facts"></dl>
+  <div class="mast" id="mast">
+    <div class="verdict">
+      <div class="vline"><span class="dot" id="vDot"></span><h1 id="vText">Checking…</h1></div>
+      <p class="vsub" id="vSub">StreetEasy referral leads, answered in the right agent’s account before the 30 minutes run out.</p>
     </div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
-        <h3 style="margin:0 0 10px">Last 24 hours</h3>
-        <button type="button" id="refresh">Refresh</button>
+    <div class="mastr">
+      <div class="modewrap" id="modeWrap">
+        <button type="button" class="modepill" id="modePill" aria-expanded="false" aria-controls="modeCard"><span class="dot" id="modeDot"></span><span id="modeText">Checking…</span><span class="caret" aria-hidden="true">▾</span></button>
+        <div class="modecard" id="modeCard" role="region" aria-label="Live or Observe">
+          <b id="modeTitle">Checking…</b>
+          <p class="muted" id="modeHelp"></p>
+          <button type="button" id="modeBtn" disabled>Switch</button>
+          <div class="confirm" id="confirm" hidden>
+            <span id="confirmText"></span>
+            <button type="button" class="primary" id="confirmYes">Yes, switch</button>
+            <button type="button" id="confirmNo">Cancel</button>
+          </div>
+          <p class="small muted">Observe mode opens each lead and reports what it would click, without clicking. Useful after a change to the service.</p>
+        </div>
       </div>
-      <div class="counts" id="counts"></div>
-      <p class="small muted" id="badPw" style="margin:10px 0 0" hidden></p>
+      <button type="button" id="refresh">Refresh</button>
+    </div>
+  </div>
+  <p id="notice" class="notice bad" role="alert" hidden></p>
+  <p id="makeNotice" class="notice bad" role="alert" hidden></p>
+
+  <section class="health" id="health" aria-label="Health">
+    <div class="card day" id="day">
+      <span class="eyebrow">Last 24 hours</span>
+      <div class="stats" id="counts"></div>
+      <p class="small muted" id="facts"></p>
+    </div>
+    <div class="tiles" id="tiles">
+      <div id="make"><div class="tile"><span class="eyebrow">Make</span><p class="muted" style="margin:0">Loading…</p></div></div>
+      <div class="tile" id="agentTile"><span class="eyebrow">Agent sign-ins</span></div>
     </div>
   </section>
 
-  <h2>Make</h2>
-  <p class="muted">The two Make scenarios on either side of the service, and the Gmail connection the alerts send through. The creative@ connection lapses about once a week; when it does, Make turns the alert scenario off and alerts wait in Make until it's reconnected and switched back on.</p>
-  <p id="makeNotice" class="notice bad" role="alert" hidden></p>
-  <div class="mgrid" id="make"><p class="muted">Loading…</p></div>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tablist">
+    <button type="button" role="tab" id="t-runs" data-tab="runs" aria-controls="p-runs" aria-selected="true">Runs and agents</button>
+    <button type="button" role="tab" id="t-msgs" data-tab="msgs" aria-controls="p-msgs" aria-selected="false" tabindex="-1">Client messages <span class="count" id="msgCount" hidden></span></button>
+    <button type="button" role="tab" id="t-settings" data-tab="settings" aria-controls="p-settings" aria-selected="false" tabindex="-1">Settings</button>
+    <button type="button" role="tab" id="t-guide" data-tab="guide" aria-controls="p-guide" aria-selected="false" tabindex="-1">How it works</button>
+  </nav>
 
-  <h2>Run log</h2>
-  <div class="filters" role="group" aria-label="Filter runs">
-    <button type="button" class="chip" data-f="all" aria-pressed="true">All</button>
-    <button type="button" class="chip" data-f="person" aria-pressed="false">Needed a person</button>
-    <button type="button" class="chip" data-f="done" aria-pressed="false">Accepted</button>
-    <button type="button" class="chip" data-f="expired" aria-pressed="false">Expired</button>
-    <button type="button" class="chip" data-f="lookup" aria-pressed="false">Repeat inquiries</button>
-    <label class="small muted" for="agentFilter" style="margin-left:6px">Agent</label>
-    <select id="agentFilter"><option value="">Everyone</option></select>
-  </div>
-  <div class="layout">
-    <ul class="runs" id="runs" aria-label="Runs"></ul>
-    <article class="detail card" id="detail" aria-live="polite">
-      <p class="muted" style="margin:0">Pick a run to see what happened at each step, with its screenshots.</p>
-    </article>
-  </div>
-
-  <h2>Client messages</h2>
-  <p class="muted">What clients wrote through StreetEasy, and the replies sent, read from the emails that reach the shared inbox. Newest first.</p>
-  <ul class="msgs" id="msgs"><li class="empty">Loading…</li></ul>
-
-  <h2>Alert emails</h2>
-  <p class="muted">Who gets each kind of email. Changes apply to the next alert. casacalliste@gmail.com also gets a copy of every alert, so a Claude session can read them.</p>
-  <div class="rgroups" id="recipients"></div>
-
-  <h2>FileMaker</h2>
-  <p class="muted">Each lead's client details, for Casa's FileMaker database: sent as an email per lead, and readable by FileMaker directly with its own key.</p>
-  <div class="card fm" id="fileMaker"><p class="muted" style="margin:0">Shown once the service answers.</p></div>
-
-  <h2>Referral agents</h2>
-  <p class="muted">Every agent the service has seen. New ones are added the first time a lead or sign-in code arrives for them. They all use the shared StreetEasy password unless you set their own here. If a password is rejected, the service signs in with a one-time email code instead, which only works when that code reaches the shared inbox.</p>
-  <div class="addbar"><button type="button" id="addAgentBtn">Add an agent</button></div>
-  <form class="card addform" id="addAgentForm" hidden>
-    <h3 style="margin:0">Add an agent</h3>
-    <p class="small muted" style="margin:0">For an agent whose first lead hasn't come in yet, so their password is ready before it does.</p>
-    <div class="fields">
-      <label>StreetEasy email<input id="newEmail" type="email" required autocomplete="off" placeholder="j.doe@email.casa-blanca.com"></label>
-      <label>Name <span class="muted">(optional)</span><input id="newName" type="text" autocomplete="off" maxlength="80" placeholder="Jane Doe"></label>
-      <label>Own password <span class="muted">(optional; blank uses the shared one)</span><input id="newPw" type="password" autocomplete="new-password" maxlength="200"></label>
+  <section id="p-runs" role="tabpanel" aria-labelledby="t-runs">
+    <div id="runsArea">
+      <div class="filters" role="group" aria-label="Filter runs">
+        <button type="button" class="chip" data-f="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-f="person" aria-pressed="false">Needed a person</button>
+        <button type="button" class="chip" data-f="done" aria-pressed="false">Accepted</button>
+        <button type="button" class="chip" data-f="expired" aria-pressed="false">Expired</button>
+        <button type="button" class="chip" data-f="lookup" aria-pressed="false">Repeat inquiries</button>
+        <label class="small muted" for="agentFilter" style="margin-left:auto">Agent</label>
+        <select id="agentFilter"><option value="">Everyone</option></select>
+      </div>
+      <div class="layout">
+        <div>
+          <ul class="runs" id="runs" aria-label="Runs"></ul>
+        </div>
+        <article class="detail card" id="detail" aria-live="polite">
+          <p class="muted" style="margin:0">Pick a run to see what happened at each step, with its screenshots.</p>
+        </article>
+      </div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="submit" class="primary" id="addSave">Add agent</button>
-      <button type="button" id="addCancel">Cancel</button>
-    </div>
-  </form>
-  <div class="agents" id="agents"></div>
 
-  <h2>How it works</h2>
-  <div class="guidebar">
-    <span class="small muted" id="guideMeta"></span>
-    <button type="button" id="guideEditBtn" hidden>Edit</button>
-  </div>
-  <div id="guide"><p class="muted">Loading…</p></div>
-  <form id="guideForm" class="card gform" hidden></form>
+    <section class="agentsec" id="agentSec" aria-labelledby="agentsH">
+      <div class="sechead">
+        <div>
+          <h2 id="agentsH">Referral agents <span class="muted" id="agentCount" style="font-size:13px;font-weight:400"></span></h2>
+          <p class="small muted">Anyone who needs attention first, then by latest lead. They use the shared StreetEasy password unless one is set here. A rejected password falls back to a one-time email code, which only works when the code reaches the shared inbox.</p>
+        </div>
+        <div class="secacts">
+          <input type="search" id="agentFind" placeholder="Find an agent" aria-label="Find an agent" autocomplete="off">
+          <button type="button" class="primary" id="addAgentBtn">Add an agent</button>
+        </div>
+      </div>
+      <form class="card addform" id="addAgentForm" hidden>
+        <h3 style="margin:0">Add an agent</h3>
+        <p class="small muted" style="margin:0">For an agent whose first lead hasn't come in yet, so their password is ready before it does.</p>
+        <div class="fields">
+          <label>StreetEasy email<input id="newEmail" type="email" required autocomplete="off" placeholder="j.doe@email.casa-blanca.com"></label>
+          <label>Name <span class="muted">(optional)</span><input id="newName" type="text" autocomplete="off" maxlength="80" placeholder="Jane Doe"></label>
+          <label>Own password <span class="muted">(optional; blank uses the shared one)</span><input id="newPw" type="password" autocomplete="new-password" maxlength="200"></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="submit" class="primary" id="addSave">Add agent</button>
+          <button type="button" id="addCancel">Cancel</button>
+        </div>
+      </form>
+      <div class="agents" id="agents"></div>
+      <button type="button" id="agentsMore" hidden>Show all</button>
+    </section>
+  </section>
+
+  <section id="p-msgs" role="tabpanel" aria-labelledby="t-msgs" hidden>
+    <p class="muted">What clients wrote through StreetEasy, and the replies sent, read from the emails that reach the shared inbox. Newest first. A message that still needs a response starts a run of its own and is answered like a lead.</p>
+    <ul class="msgs" id="msgs"><li class="empty">Loading…</li></ul>
+  </section>
+
+  <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
+    <div class="sgrid">
+      <section class="card scard" aria-labelledby="sAlerts">
+        <h3 id="sAlerts">Alert emails</h3>
+        <p class="small muted">Who gets each kind of email. Changes apply to the next alert. casacalliste@gmail.com also gets a copy of every alert, so a Claude session can read them.</p>
+        <div class="rgroups" id="recipients"></div>
+      </section>
+      <section class="card scard" aria-labelledby="sFm">
+        <h3 id="sFm">FileMaker</h3>
+        <p class="small muted">Each lead’s client and property details, for Casa’s FileMaker database: added as a record, sent as an email, or read by FileMaker with its own key.</p>
+        <div class="fm" id="fileMaker"><p class="muted" style="margin:0">Shown once the service answers.</p></div>
+      </section>
+      <section class="card scard" aria-labelledby="sMake">
+        <h3 id="sMake">Make and the service</h3>
+        <p class="small muted">The two Make scenarios on either side of the service, and the Gmail connection the alerts send through. Their switches are on the tiles at the top.</p>
+        <div class="mlinks" id="makeLinks"></div>
+        <p class="sessions small" id="sessions" hidden></p>
+      </section>
+    </div>
+  </section>
+
+  <section id="p-guide" role="tabpanel" aria-labelledby="t-guide" hidden>
+    <div class="guidebar">
+      <span class="small muted" id="guideMeta"></span>
+      <button type="button" id="guideEditBtn" hidden>Edit</button>
+    </div>
+    <div id="guide"><p class="muted">Loading…</p></div>
+    <form id="guideForm" class="card gform" hidden></form>
+  </section>
 </main>
+<button type="button" class="helpbtn" id="helpBtn" aria-label="Show me around this page" title="Show me around">?</button>
+<div class="tourring" id="tourRing" hidden></div>
+<div class="tour" id="tour" role="dialog" aria-labelledby="tourTitle" hidden>
+  <span class="eyebrow">Show me around · <span id="tourStep"></span></span>
+  <h3 id="tourTitle" tabindex="-1"></h3>
+  <p id="tourText"></p>
+  <div class="tourbar"><button type="button" id="tourClose">Close</button><span><button type="button" id="tourBack">Back</button><button type="button" class="primary" id="tourNext">Next</button></span></div>
+</div>
 
 <script>
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
-  var state={runs:[],agents:[],status:null,filter:'all',agent:'',selected:null};
+  var state={runs:[],agents:[],status:null,filter:'all',agent:'',selected:null,runLimit:25,allAgents:false};
   var shotUrls={};
 
   var OUT={
@@ -370,34 +516,75 @@
   /* ---------- status ---------- */
   function renderStatus(){
     var s=state.status;
-    var dot=$('modeDot'), txt=$('modeText'), help=$('modeHelp'), btn=$('modeBtn');
-    if(!s){dot.className='dot down';txt.textContent='Not reachable';help.textContent='The page couldn’t reach the service. See the message above.';btn.disabled=true;return;}
+    var dot=$('modeDot'), txt=$('modeText'), title=$('modeTitle'), help=$('modeHelp'), btn=$('modeBtn'), pill=$('modePill');
+    if(!s){
+      dot.className='dot down';txt.textContent='Not reachable';title.textContent='The service isn’t answering';pill.className='modepill down';
+      help.textContent='The page couldn’t reach the service. See the message above.';btn.disabled=true;
+      $('counts').innerHTML='';$('facts').textContent='';renderAgentTile();renderVerdict();return;
+    }
     dot.className='dot '+(s.observeMode?'observe':'live');
-    txt.textContent=s.observeMode?'Observe mode':'Live';
+    txt.textContent=s.observeMode?'Observe':'Live';
+    title.textContent=s.observeMode?'Observe mode':'Live';
+    pill.className='modepill '+(s.observeMode?'observe':'live');
     help.textContent=s.observeMode
       ?'Opens each lead and reports what it would click, but doesn’t click. Derek gets every lead.'
       :'Responds to each lead on its own. Derek only hears about the ones that need a person.';
     btn.textContent=s.observeMode?'Go live':'Switch to observe mode';
     btn.disabled=false;
-    var f=$('facts'); f.innerHTML='';
-    [['Last lead',s.lastRun?(ny(s.lastRun.at)+' · '+ago(s.lastRun.at)):'none yet'],
-     ['Agents known',String(s.agents)],
-     ['Running since',ny(s.runningSince)],
-     ['Version',s.version||'—']].forEach(function(p){f.appendChild(el('dt',null,p[0]));f.appendChild(el('dd',null,p[1]));});
 
+    // The last 24 hours, large.
     var c=s.last24h||{}, counts=$('counts'); counts.innerHTML='';
-    [['Accepted',(c.accepted||0)+(c.alreadyAccepted||0),'ok'],
-     ['Needed a person',(c.failed||0)+(c.unrouted||0)+(c.observed||0),((c.failed||0)+(c.unrouted||0))?'bad':''],
-     ['Failed',c.failed||0,c.failed?'bad':''],
-     ['Expired',c.expired||0,''],
-     ['Looked up',c.lookedUp||0,''],
-     ['Total',c.total||0,'']].forEach(function(x){
-      var d=el('div','count '+x[2]); d.appendChild(el('b',null,String(x[1]))); d.appendChild(el('span',null,x[0])); counts.appendChild(d);
+    var person=(c.failed||0)+(c.unrouted||0)+(c.observed||0);
+    [[c.total||0,'emails handled',''],
+     [(c.accepted||0)+(c.alreadyAccepted||0),'accepted on their own','ok'],
+     [person,c.failed?'needed a person ('+c.failed+' failed)':'needed a person',((c.failed||0)+(c.unrouted||0))?'bad':''],
+     [c.expired||0,'expired',''],
+     [c.lookedUp||0,'repeat inquiries looked up','lav']].forEach(function(x){
+      var d=el('div','stat '+x[2]); d.appendChild(el('b',null,String(x[0]))); d.appendChild(el('span',null,x[1])); counts.appendChild(d);
     });
-    var bad=s.agentsWithBadPassword||[], bp=$('badPw');
-    bp.hidden=!bad.length;
-    bp.textContent=bad.length?('Password rejected for '+bad.length+' agent'+(bad.length===1?'':'s')+' (using email codes instead): '+bad.join(', ')+'.'):'';
+    // One line of facts: the last lead, how fast, FileMaker, the service itself.
+    var day=Date.now()-864e5, quick=state.runs.filter(function(r){return (r.outcome==='accepted')&&typeof r.totalSecs==='number'&&Date.parse(r.at)>day;})
+      .map(function(r){return r.totalSecs;}).sort(function(a,b){return a-b;});
+    var fm=s.fileMaker||{};
+    $('facts').textContent=[
+      s.lastRun?('Last lead '+ago(s.lastRun.at)):'No leads yet',
+      quick.length?('typically '+Math.round(quick[Math.floor(quick.length/2)])+' s from email to accepted'):'',
+      fm.pushReady&&fm.pushes24h!=null?(fm.pushes24h+' added to FileMaker'):'',
+      s.agents!=null?(s.agents+' agents'):'',
+      s.runningSince?('running since '+ny(s.runningSince)):'',
+      s.version?('v'+String(s.version).replace(/^v/,'')):''
+    ].filter(Boolean).join(' · ');
+    renderAgentTile(); renderVerdict();
   }
+
+  /* The one line at the top: is it working, and if not, what needs doing. From the status and Make. */
+  function renderVerdict(){
+    var s=state.status, sc=(make&&make.scenarios)||[], cn=make&&make.connection;
+    var intake=sc.filter(function(x){return x.role==='intake';})[0], alerts=sc.filter(function(x){return x.role==='alerts';})[0];
+    var tone='ok', text, sub;
+    if(!s){tone='bad';text='Can’t reach the service.';sub='The page couldn’t get the service’s status. The message above says why.';}
+    else if(intake&&intake.isActive===false){tone='bad';text='Lead intake is off.';sub='Lead emails aren’t reaching the service: nothing is accepted and nobody is alerted. Switch Lead intake back on below.';}
+    else if((alerts&&alerts.isActive===false)||(cn&&cn.expired)){
+      tone='bad';text='Alerts aren’t going out.';
+      sub=(cn&&cn.expired?'The creative@ Gmail connection lapsed'+(alerts&&alerts.isActive===false?', so Make turned Lead alerts off. ':'. '):'Lead alerts is off in Make. ')
+        +'Leads are still being accepted, but nobody hears about one that needs a person. Reconnect it, then switch Lead alerts back on.';
+    }
+    else if(sc.some(function(x){return x.isinvalid||x.problem;})){tone='warn';text='Make needs a look.';sub='One of the Make scenarios has a problem. Its tile below says what.';}
+    else if(s.observeMode){tone='plain';text='Observing: nothing is clicked.';sub='Each lead is opened and checked, and Derek is emailed for every one. Hover the pill to go live.';}
+    else {
+      var c=s.last24h||{}, fails=(c.failed||0)+(c.unrouted||0), r=state.runs[0];
+      var last=r?('Last: '+(r.address||'a lead')+' for '+(r.agentName||r.agent||'an agent')+', '+String((OUT[r.outcome]||{label:r.outcome||''}).label).toLowerCase()+' '+ago(r.at)+'.'):'No leads yet.';
+      if(fails){tone='warn';text='Working. '+fails+' lead'+(fails===1?'':'s')+' needed a person in the last 24 hours.';sub=last+' Derek was alerted for '+(fails===1?'it':'them')+'; filter the runs by “Needed a person” to see '+(fails===1?'it':'them')+'.';}
+      else {text='Everything’s working.';sub=last;}
+    }
+    $('vDot').className='dot '+tone; $('vText').textContent=text; $('vSub').textContent=sub;
+  }
+
+  // The pill shows the full card on hover or focus; a click pins it open (touch screens), Escape or a click elsewhere closes it.
+  function pinMode(open){$('modeWrap').classList.toggle('open',open);$('modePill').setAttribute('aria-expanded',String(open));}
+  $('modePill').addEventListener('click',function(){pinMode(!$('modeWrap').classList.contains('open'));});
+  document.addEventListener('click',function(e){if(!$('modeWrap').contains(e.target)&&$('confirm').hidden)pinMode(false);});
+  $('modeWrap').addEventListener('keydown',function(e){if(e.key==='Escape'){$('confirm').hidden=true;pinMode(false);$('modePill').focus();}});
 
   $('modeBtn').addEventListener('click',function(){
     if(!state.status) return;
@@ -405,15 +592,15 @@
     $('confirmText').textContent=toObserve
       ?'Stop clicking? Every lead will go to Derek until you go live again.'
       :'Go live? The next lead will be responded to automatically.';
-    $('confirm').hidden=false; $('confirmYes').focus();
+    $('confirm').hidden=false; pinMode(true); $('confirmYes').focus();
   });
-  $('confirmNo').addEventListener('click',function(){$('confirm').hidden=true;});
+  $('confirmNo').addEventListener('click',function(){$('confirm').hidden=true;pinMode(false);});
   $('confirmYes').addEventListener('click',function(){
     var want=!state.status.observeMode, yes=$('confirmYes');
     yes.disabled=true;
     api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({observeMode:want})})
       .then(function(r){return r.json().then(function(b){if(!r.ok)throw new Error(b.message||'Couldn’t switch.');return b;});})
-      .then(function(b){state.status.observeMode=b.observeMode;$('confirm').hidden=true;showNotice('');renderStatus();})
+      .then(function(b){state.status.observeMode=b.observeMode;$('confirm').hidden=true;pinMode(false);showNotice('');renderStatus();})
       .catch(function(e){showNotice(e.message);})
       .then(function(){yes.disabled=false;});
   });
@@ -431,6 +618,7 @@
     var list=$('runs'); list.innerHTML='';
     var rows=visibleRuns();
     if(!rows.length){var e=el('li','empty',state.runs.length?'No runs match this filter.':'No runs logged yet. The log starts with the first lead after this version of the service went live.');list.appendChild(e);return;}
+    var total=rows.length; rows=rows.slice(0,state.runLimit);
     rows.forEach(function(r){
       var o=OUT[r.outcome]||{label:r.outcome,cls:''};
       var li=el('li'), b=el('button','row'); b.type='button';
@@ -448,6 +636,10 @@
       b.addEventListener('click',function(){state.selected=r;renderRuns();renderDetail();});
       li.appendChild(b); list.appendChild(li);
     });
+    var foot=el('li','runsmore'); foot.appendChild(el('span',null,'Showing '+rows.length+' of '+total));
+    if(total>rows.length){var more=el('button',null,'Show 25 more');more.type='button';
+      more.addEventListener('click',function(){state.runLimit+=25;renderRuns();});foot.appendChild(more);}
+    list.appendChild(foot);
   }
   function renderAgentFilter(){
     var sel=$('agentFilter'), keep=sel.value, seen={};
@@ -465,6 +657,7 @@
     var top=el('div'); top.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:start';
     top.appendChild(el('h3',null,r.address||'(no address)')); top.firstChild.style.margin='0';
     top.appendChild(el('span','pill '+o.cls,o.label)); d.appendChild(top);
+    if(r.reason){d.appendChild(el('p','reason',r.reason));}
     var f=el('dl','facts');
     [['When',ny(r.at)],['Type',TRIG[r.trigger||'lead']||r.trigger],['Agent',(r.agentName?r.agentName+' · ':'')+(r.agent||'unknown')],['Deadline',r.trigger==='repeat-inquiry'?'None (nothing to answer)':ny(r.deadline)],
      ['Took',r.secs!=null?r.secs+' seconds':'—'],['Email subject',r.subject||'—']].forEach(function(p){f.appendChild(el('dt',null,p[0]));f.appendChild(el('dd',null,p[1]));});
@@ -474,7 +667,6 @@
     if(r.listing) d.appendChild(propertyBlock(r.listing));
     if(r.client||r.trigger==='repeat-inquiry') d.appendChild(fileMakerBlock(r));
     if(r.trigger==='repeat-inquiry'&&r.message) d.appendChild(el('p','small muted','Their message: '+r.message));
-    if(r.reason){d.appendChild(el('p','reason',r.reason));}
     if(r.steps&&r.steps.length){
       var st=el('div','steps');
       r.steps.forEach(function(s,i){if(i)st.appendChild(el('i',null,'→'));st.appendChild(el('span',null,STEP[s]||s));});
@@ -603,22 +795,65 @@
     c.addEventListener('click',function(){
       state.filter=c.getAttribute('data-f');
       [].forEach.call(document.querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed',String(x===c));});
-      renderRuns();
+      state.runLimit=25; renderRuns();
     });
   });
-  $('agentFilter').addEventListener('change',function(e){state.agent=e.target.value;renderRuns();});
+  $('agentFilter').addEventListener('change',function(e){state.agent=e.target.value;state.runLimit=25;renderRuns();});
 
   /* ---------- agents ---------- */
+  function lastRunByAgent(){
+    var m={}; state.runs.forEach(function(r){if(r.agent&&(!m[r.agent]||Date.parse(r.at)>Date.parse(m[r.agent].at)))m[r.agent]=r;}); return m;
+  }
+  // Who needs a look: a rejected password, or a sign-in or lead that failed in the last three days.
+  function agentAttention(a,last){
+    var bad=(state.status&&state.status.agentsWithBadPassword)||[];
+    if(a.passwordRejected||bad.indexOf(a.email)!==-1) return {lvl:'bad',short:'password rejected',why:'Password rejected: signing in with one-time email codes instead.'};
+    if(last&&(last.outcome==='failed'||last.outcome==='blocked')&&Date.now()-Date.parse(last.at)<3*864e5)
+      return {lvl:'warn',short:'last run '+String((OUT[last.outcome]||{label:'failed'}).label).toLowerCase(),why:'Last run '+String((OUT[last.outcome]||{label:'failed'}).label).toLowerCase()+', '+ago(last.at)+'.'};
+    return null;
+  }
+  function agentsSorted(){
+    var last=lastRunByAgent();
+    return state.agents.map(function(a){var l=last[a.email]||null;return {a:a,last:l,attn:agentAttention(a,l)};}).sort(function(x,y){
+      var rx=x.attn?(x.attn.lvl==='bad'?0:1):2, ry=y.attn?(y.attn.lvl==='bad'?0:1):2; if(rx!==ry) return rx-ry;
+      var tx=x.last?Date.parse(x.last.at):0, ty=y.last?Date.parse(y.last.at):0; if(tx!==ty) return ty-tx;
+      return String(x.a.name||x.a.email).localeCompare(String(y.a.name||y.a.email));
+    });
+  }
+  function renderAgentTile(){
+    var t=$('agentTile'); t.innerHTML='';
+    var n=state.agents.length, attn=agentsSorted().filter(function(x){return x.attn;});
+    t.className='tile '+(!state.status?'':attn.length?'warn':'ok');
+    var h=el('div','thead'), l=el('span','lbl'); l.appendChild(el('span','dot '+(attn.length?'warn':'ok'))); l.appendChild(el('span','eyebrow','Agent sign-ins')); h.appendChild(l); t.appendChild(h);
+    if(!n){t.appendChild(el('div','tdetail',state.status?'No agents yet.':'Shown once the service answers.'));return;}
+    t.appendChild(el('div','tstate',attn.length?(n-attn.length)+' of '+n+' ready':'All '+n+' ready'));
+    t.appendChild(el('div','tdetail',attn.length
+      ?attn.slice(0,2).map(function(x){return (x.a.name||x.a.email)+': '+x.attn.short;}).join('. ')+(attn.length>2?'. And '+(attn.length-2)+' more.':'.')
+      :'Every agent signs in with the shared password or their own.'));
+    var go=el('a','ref','See the agents'); go.href='#agentSec';
+    go.addEventListener('click',function(e){e.preventDefault();showTab('runs');$('agentSec').scrollIntoView({behavior:'smooth',block:'start'});});
+    t.appendChild(go);
+  }
+  var AGENT_SHOW=12;
   function renderAgents(){
     var box=$('agents'); box.innerHTML='';
-    var bad=(state.status&&state.status.agentsWithBadPassword)||[];
-    if(!state.agents.length){box.appendChild(el('p','muted','No agents yet.'));return;}
-    state.agents.slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name));}).forEach(function(a){
-      var c=el('div','agent'), name=el('b',null,a.name||a.email);
+    $('agentCount').textContent=state.agents.length?'· '+state.agents.length:'';
+    renderAgentTile();
+    var more=$('agentsMore');
+    if(!state.agents.length){box.appendChild(el('p','muted','No agents yet.'));more.hidden=true;return;}
+    var q=($('agentFind').value||'').trim().toLowerCase(), all=agentsSorted();
+    var list=q?all.filter(function(x){return (String(x.a.name||'')+' '+x.a.email).toLowerCase().indexOf(q)!==-1;}):all;
+    var shown=(q||state.allAgents)?list:list.slice(0,AGENT_SHOW);
+    if(!list.length) box.appendChild(el('p','muted','No agent matches “'+q+'”.'));
+    more.hidden=!!q||list.length<=AGENT_SHOW;
+    more.textContent=state.allAgents?'Show the first '+AGENT_SHOW:'Show all '+list.length+' agents';
+    shown.forEach(function(x){
+      var a=x.a, c=el('div','agent'+(x.attn?' '+x.attn.lvl:'')), name=el('b',null,a.name||a.email);
       if(a.hasOwnPassword) name.appendChild(el('span','tag own','Own password'));
-      if(a.passwordRejected||bad.indexOf(a.email)!==-1) name.appendChild(el('span','tag rej','Password rejected'));
       c.appendChild(name);
+      if(x.attn) c.appendChild(el('div','why '+x.attn.lvl,x.attn.why));
       c.appendChild(el('div','mono',a.email));
+      c.appendChild(el('div','last',x.last?('Last lead '+ago(x.last.at)+(x.last.address?' · '+x.last.address:'')):'No lead yet'));
       c.appendChild(el('div','small muted',a.autoAdded?('Added automatically '+ny(a.autoAdded)):a.addedByHand?('Added by hand '+ny(a.addedByHand)):'On the starting list'));
       // When their own password was last set (the service records it from Nov 25; never the password itself).
       if(a.hasOwnPassword) c.appendChild(el('div','small muted',a.passwordSetAt?('Password updated '+ny(a.passwordSetAt)):'Password set before Nov 25'));
@@ -629,6 +864,11 @@
         var clr=el('button',null,'Use shared password'); clr.type='button';
         clr.addEventListener('click',function(){savePassword(a.email,null,clr);});
         acts.appendChild(clr);
+      }
+      if(x.last&&x.last.id&&x.attn&&x.attn.lvl==='warn'){
+        var see=el('button',null,'Open the run'); see.type='button';
+        see.addEventListener('click',function(){wantRun=x.last.id;focusLinkedRun();});
+        acts.appendChild(see);
       }
       c.appendChild(acts);
       setBtn.addEventListener('click',function(){
@@ -645,6 +885,8 @@
       box.appendChild(c);
     });
   }
+  $('agentFind').addEventListener('input',renderAgents);
+  $('agentsMore').addEventListener('click',function(){state.allAgents=!state.allAgents;renderAgents();});
   $('addAgentBtn').addEventListener('click',function(){$('addAgentForm').hidden=false;$('addAgentBtn').hidden=true;$('newEmail').focus();});
   function closeAdd(){var f=$('addAgentForm');f.reset();f.hidden=true;$('addAgentBtn').hidden=false;}
   $('addCancel').addEventListener('click',closeAdd);
@@ -676,7 +918,9 @@
     var r=state.runs.filter(function(x){return x.id===wantRun;})[0];
     if(!r){showNotice('That run isn’t in the log shown here. It may be older than the last 300 leads.');wantRun=null;return;}
     wantRun=null;
+    showTab('runs');
     state.filter='all'; state.agent=''; $('agentFilter').value='';
+    state.runLimit=Math.max(state.runLimit,Math.ceil((state.runs.indexOf(r)+1)/25)*25);
     [].forEach.call(document.querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-f')==='all'));});
     state.selected=r; renderRuns(); renderDetail();
     var row=document.querySelector('.row[data-run="'+r.id+'"]');
@@ -853,6 +1097,8 @@
     var ul=$('msgs'); ul.innerHTML='';
     if(!inbox){ul.appendChild(el('li','empty',inboxErr||'Loading…'));return;}
     var rows=inbox.filter(function(x){return x&&x.message;});
+    var need=rows.filter(function(x){return x.message.needsResponse;}).length, mc=$('msgCount');
+    mc.hidden=!need; mc.textContent=String(need); mc.setAttribute('aria-label',need+' need a reply');
     if(!rows.length){ul.appendChild(el('li','empty','No client messages yet.'));return;}
     rows.forEach(function(x){
       var m=x.message, t=MSGTYPE[m.type]||{label:m.type||'Message',cls:''};
@@ -1052,79 +1298,84 @@
   var MRUN={success:{label:'OK',cls:'ok'},warning:{label:'Warning',cls:'warn'},error:{label:'Error',cls:'bad'},running:{label:'Running',cls:''},paused:{label:'Paused',cls:''},unknown:{label:'—',cls:''}};
   function until(iso){var h=Math.round((Date.parse(iso)-Date.now())/3600000);return h<1?'within the hour':h<36?'in '+h+' hr':'in '+Math.round(h/24)+' days';}
   function isGuest(){return !!(window.CBStudio.user&&window.CBStudio.user.guest);}
+  function makeSwitch(sc,label){
+    var sw=el('button','switch'); sw.type='button'; sw.setAttribute('role','switch'); sw.setAttribute('aria-checked',String(!!sc.isActive));
+    sw.setAttribute('aria-label',label+': '+(sc.isActive?'on':'off'));
+    sw.appendChild(el('span','track')); sw.appendChild(el('span',null,sc.isActive?'On':'Off'));
+    sw.disabled=isGuest()||makeAsk!==null;
+    if(isGuest()) sw.title='A preview guest can look but not switch.';
+    sw.addEventListener('click',function(){
+      var want=!sc.isActive;
+      if(!want&&sc.role==='intake'){makeAsk=sc.id;renderMake();return;}
+      switchScenario(sc,want,sw);
+    });
+    return sw;
+  }
+  function tileHead(tone,label,right){
+    var h=el('div','thead'), l=el('span','lbl'); l.appendChild(el('span','dot '+tone)); l.appendChild(el('span','eyebrow',label)); h.appendChild(l);
+    if(right) h.appendChild(right); return h;
+  }
   function renderMake(){
-    var box=$('make'); box.innerHTML='';
-    if(!make){box.appendChild(el('p','muted','Shown once Make answers.'));return;}
+    var box=$('make'), ml=$('makeLinks'); box.innerHTML=''; ml.innerHTML='';
+    if(!make){
+      var t0=el('div','tile'); t0.appendChild(el('span','eyebrow','Make')); t0.appendChild(el('p','muted','Shown once Make answers.')); t0.lastChild.style.margin='0'; box.appendChild(t0);
+      ml.appendChild(el('p','small muted','Shown once Make answers.')); renderVerdict(); return;
+    }
     make.scenarios.forEach(function(sc){
-      var r=MROLE[sc.role]||{title:'Scenario',desc:''};
-      var card=el('div','card mcard'+(sc.isActive===false||sc.isinvalid?' bad':''));
-      var head=el('div','mhead'), h=el('h3',null,sc.name||('Scenario '+sc.id));
-      h.appendChild(el('span','role',r.title+' · '+r.desc)); head.appendChild(h);
-      if(sc.isActive!=null){
-        var sw=el('button','switch'); sw.type='button'; sw.setAttribute('role','switch'); sw.setAttribute('aria-checked',String(!!sc.isActive));
-        sw.setAttribute('aria-label',(sc.name||r.title)+': '+(sc.isActive?'on':'off'));
-        sw.appendChild(el('span','track')); sw.appendChild(el('span',null,sc.isActive?'On':'Off'));
-        sw.disabled=isGuest()||makeAsk!==null;
-        if(isGuest()) sw.title='A preview guest can look but not switch.';
-        sw.addEventListener('click',function(){
-          var want=!sc.isActive;
-          if(!want&&sc.role==='intake'){makeAsk=sc.id;renderMake();return;}
-          switchScenario(sc,want,sw);
-        });
-        head.appendChild(sw);
+      var r=MROLE[sc.role]||{title:'Scenario',desc:''}, runs=sc.runs||[];
+      var errs=runs.filter(function(x){return x.status==='error';}), oks=runs.filter(function(x){return x.status==='success';}).length;
+      var bad=sc.isActive===false||sc.isinvalid||!!sc.problem, tone=bad?'bad':errs.length?'warn':'ok';
+      var tile=el('div','tile '+tone);
+      tile.appendChild(tileHead(tone,r.title,sc.isActive!=null&&!sc.problem?makeSwitch(sc,sc.name||r.title):null));
+      tile.appendChild(el('div','tstate',sc.problem?'Can’t read it':sc.isActive===false?'Off':sc.isActive?'On':'—'));
+      var last=runs[0];
+      tile.appendChild(el('div','tdetail',sc.problem||[last&&last.at?'Last run '+ago(last.at):'No recent runs',
+        runs.length?oks+' of '+runs.length+' OK':'', sc.dlqCount?sc.dlqCount+' incomplete':'', sc.isPaused?'paused':''].filter(Boolean).join(' · ')));
+      if(runs.length){
+        var rd=el('div','rds'); rd.setAttribute('role','img'); rd.setAttribute('aria-label','Last '+runs.length+' runs: '+oks+' OK, '+errs.length+' with errors');
+        runs.slice().reverse().forEach(function(x){var m=MRUN[x.status]||MRUN.unknown, d=el('span','rd '+(m.cls||'plain'));
+          d.title=ny(x.at)+' · '+m.label+(x.duration!=null?' · '+(x.duration/1000).toFixed(1)+' s':'')+(x.error?'\n'+x.error:''); rd.appendChild(d);});
+        tile.appendChild(rd);
       }
-      card.appendChild(head);
       if(makeAsk===sc.id){
         var c=el('div','confirm'), yes=el('button','primary','Yes, turn it off'), no=el('button',null,'Cancel');
         yes.type='button'; no.type='button';
         c.appendChild(el('span',null,'Turn off lead intake? Lead emails stop reaching the service: nothing gets accepted and nobody is alerted until it’s back on.'));
-        c.appendChild(yes); c.appendChild(no); card.appendChild(c);
+        c.appendChild(yes); c.appendChild(no); tile.appendChild(c);
         no.addEventListener('click',function(){makeAsk=null;renderMake();});
         yes.addEventListener('click',function(){yes.disabled=true;switchScenario(sc,false,yes);});
         setTimeout(function(){no.focus();},0);
       }
-      if(sc.problem){card.appendChild(el('p','mwarn',sc.problem));box.appendChild(card);return;}
-      if(sc.isActive===false) card.appendChild(el('p','mwarn',sc.role==='alerts'?'Off. If the Gmail connection lapsed, reconnect it first, then switch this back on.':'Off. Leads aren’t reaching the service.'));
-      if(sc.isinvalid) card.appendChild(el('p','mwarn','Make marks this scenario invalid. Open it in Make to see why.'));
-      var last=sc.runs[0], f=el('dl','facts'); f.style.margin='0';
-      [['Last run',last&&last.at?(ny(last.at)+' · '+ago(last.at)):'none recently'],
-       ['Incomplete runs',sc.dlqCount==null?'—':String(sc.dlqCount)],
-       ['Last edited',sc.lastEdit?ny(sc.lastEdit):'—']].concat(sc.isPaused?[['Paused','yes']]:[])
-       .forEach(function(p){f.appendChild(el('dt',null,p[0]));f.appendChild(el('dd',null,p[1]));});
-      card.appendChild(f);
-      if(sc.runs.length){
-        var ul=el('ul','mruns');
-        sc.runs.forEach(function(run){
-          var m=MRUN[run.status]||MRUN.unknown, li=el('li');
-          li.appendChild(el('span',null,ny(run.at)+(run.duration!=null?' · '+(run.duration/1000).toFixed(1)+'s':'')));
-          li.appendChild(el('span','pill '+m.cls,m.label));
-          if(run.error) li.appendChild(el('span','err',run.error));
-          ul.appendChild(li);
-        });
-        card.appendChild(ul);
+      if(!sc.problem){
+        if(sc.isActive===false) tile.appendChild(el('p','terr',sc.role==='alerts'?'Off. If the Gmail connection lapsed, reconnect it first, then switch this back on.':'Off. Leads aren’t reaching the service.'));
+        if(sc.isinvalid) tile.appendChild(el('p','terr','Make marks this scenario invalid. Open it in Make to see why.'));
+        if(errs.length&&errs[0].error) tile.appendChild(el('p','terr','Last error ('+ago(errs[0].at)+'): '+errs[0].error));
       }
-      var open=el('a','ref small','Open in Make'); open.href=sc.url; open.target='_blank'; open.rel='noopener'; open.style.alignSelf='flex-start';
-      card.appendChild(open);
-      box.appendChild(card);
+      var open=el('a','ref','Open in Make'); open.href=sc.url; open.target='_blank'; open.rel='noopener'; tile.appendChild(open);
+      box.appendChild(tile);
+      // Settings: what each scenario is for, with its link.
+      var li=el('div'), a=el('a','ref',sc.name||r.title); a.href=sc.url; a.target='_blank'; a.rel='noopener';
+      li.appendChild(a); li.appendChild(el('span','small muted',r.title+': '+r.desc+(sc.lastEdit?' Last edited '+ny(sc.lastEdit)+'.':'')));
+      ml.appendChild(li);
     });
     var cn=make.connection, alertsOff=make.scenarios.some(function(s){return s.role==='alerts'&&s.isActive===false;});
-    var cc=el('div','card mcard'+(cn.expired?' bad':'')), ch=el('div','mhead'), ct=el('h3',null,cn.name||('Connection '+cn.id));
-    ct.appendChild(el('span','role','Gmail connection · the alerts send through it'+(cn.account?' ('+cn.account+')':'')));
-    ch.appendChild(ct);
-    ch.appendChild(el('span','pill '+(cn.expired?'bad':cn.expired===false?'ok':''),cn.expired?'Needs reconnecting':cn.expired===false?'Working':'Unknown'));
-    cc.appendChild(ch);
-    if(cn.problem) cc.appendChild(el('p','mwarn',cn.problem));
+    var ctone=cn.expired||alertsOff?'bad':cn.expired===false?'ok':'plain';
+    var cc=el('div','tile '+(ctone==='plain'?'':ctone));
+    cc.appendChild(tileHead(ctone,'Gmail connection',null));
+    cc.appendChild(el('div','tstate',cn.expired?'Needs reconnecting':cn.expired===false?'Working':'Unknown'));
+    if(cn.problem) cc.appendChild(el('p','terr',cn.problem));
     else {
-      var cf=el('dl','facts'); cf.style.margin='0';
-      cf.appendChild(el('dt',null,'Last alert sent')); cf.appendChild(el('dd',null,cn.lastWorked?(ny(cn.lastWorked)+' · '+ago(cn.lastWorked)):'None in the recent runs'));
-      cc.appendChild(cf);
-      if(alertsOff) cc.appendChild(el('p','mwarn','Lead alerts is off, which usually means this connection lapsed (it does about weekly). Reconnect it in Make, then switch Lead alerts back on.'));
-      else if(cn.expired) cc.appendChild(el('p','mwarn','The last alert failed on this connection: alerts can’t be sent. Reconnect it in Make.'));
-      cc.appendChild(el('p','small muted','Read from the alerts scenario: Make’s own expiry date for this connection is months out and doesn’t show the weekly lapse.'));
+      cc.appendChild(el('div','tdetail',(cn.account?cn.account+' · ':'')+'last alert '+(cn.lastWorked?ago(cn.lastWorked):'none in the recent runs')+' · lapses about weekly'));
+      if(alertsOff) cc.appendChild(el('p','terr','Lead alerts is off, which usually means this connection lapsed. Reconnect it in Make, then switch Lead alerts back on.'));
+      else if(cn.expired) cc.appendChild(el('p','terr','The last alert failed on this connection: alerts can’t be sent. Reconnect it in Make.'));
     }
-    var rc=el('a','btn'+(cn.expired||alertsOff?' primary':''),'Reconnect in Make'); rc.href=cn.reconnectUrl; rc.target='_blank'; rc.rel='noopener'; rc.style.alignSelf='flex-start';
+    var rc=el('a',cn.expired||alertsOff?'btn primary':'ref','Reconnect in Make'); rc.href=cn.reconnectUrl; rc.target='_blank'; rc.rel='noopener';
     cc.appendChild(rc);
     box.appendChild(cc);
+    var cl=el('div'), ca=el('a','ref','Reconnect the '+(cn.name||'Gmail')+' connection'); ca.href=cn.reconnectUrl; ca.target='_blank'; ca.rel='noopener';
+    cl.appendChild(ca); cl.appendChild(el('span','small muted','The alerts send through it. Its health is read from the alerts scenario’s last run: Make’s own expiry date for it is months out and doesn’t show the weekly lapse.'));
+    ml.appendChild(cl);
+    renderVerdict();
   }
   function switchScenario(sc,want,btn){
     btn.disabled=true;
@@ -1139,6 +1390,79 @@
     }).then(renderMake);
   }
 
+  /* ---------- tabs ---------- */
+  var TABS=['runs','msgs','settings','guide'];
+  function showTab(name,focus){
+    TABS.forEach(function(t){var on=t===name, b=$('t-'+t); b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; $('p-'+t).hidden=!on;});
+    try{localStorage.setItem('cb.leadAccept.tab',name);}catch(e){}
+    if(focus) $('t-'+name).focus();
+  }
+  TABS.forEach(function(t,i){
+    var b=$('t-'+t);
+    b.addEventListener('click',function(){showTab(t);});
+    b.addEventListener('keydown',function(e){
+      var j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?TABS.length-1:null;
+      if(j===null) return; e.preventDefault(); showTab(TABS[(j+TABS.length)%TABS.length],true);
+    });
+  });
+  (function(){var t=null;try{t=localStorage.getItem('cb.leadAccept.tab');}catch(e){} showTab(wantRun||TABS.indexOf(t)===-1?'runs':t);})();
+
+  /* ---------- the tour: the ? in the corner; opens by itself on the first visit ---------- */
+  var TOUR=[
+    {sel:'#mast',title:'Is it working?',text:'This line answers it in a sentence. When something needs you it turns amber or red and says what to do.'},
+    {sel:'#modeWrap',title:'Live or Observe',text:'Live answers each lead on its own. Hover the pill for what each mode means, and to switch; switching asks first.'},
+    {sel:'#day',title:'The last 24 hours',text:'How many StreetEasy emails came in and what happened to them, then the last lead, how fast, and how many went to FileMaker.'},
+    {sel:'#tiles',title:'The four checks',text:'Make’s two scenarios, the creative@ Gmail connection and the agents’ sign-ins. A tile that needs you turns red and carries its fix: a switch, or Reconnect in Make.'},
+    {sel:'#runsArea',tab:'runs',title:'Runs',text:'Every email the service handled, newest first. Click one for the client, the property, FileMaker and a screenshot of each step. Links in alert emails open their run here.'},
+    {sel:'#agentSec',tab:'runs',title:'Referral agents',text:'Anyone who needs attention comes first, like a rejected password. Set an agent’s own password, or add one before their first lead.'},
+    {sel:'#tablist',title:'Settings and the guide',text:'Settings holds the alert email lists, FileMaker and the Make links. How it works is the guide for Erez and the team. The ? in the corner brings this tour back.'}
+  ];
+  var TOUR_KEY='cb.leadAccept.toured', tourAt=-1;
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tourShow(i){
+    tourAt=i; var st=TOUR[i]; if(st.tab) showTab(st.tab);
+    pinMode(false);
+    $('tourStep').textContent=(i+1)+' of '+TOUR.length;
+    $('tourTitle').textContent=st.title; $('tourText').textContent=st.text;
+    $('tourBack').hidden=i===0; $('tourNext').textContent=i===TOUR.length-1?'Done':'Next';
+    $('tour').hidden=false; $('tourRing').hidden=false;
+    var t=document.querySelector(st.sel);
+    if(t){var r=t.getBoundingClientRect(); if(r.top<70||r.bottom>innerHeight-200) t.scrollIntoView({block:r.height>innerHeight*.6?'start':'center',behavior:reduced?'auto':'smooth'});}
+    tourPlace(); setTimeout(tourPlace,reduced?0:420);
+    $('tourTitle').focus({preventScroll:true});
+  }
+  function tourPlace(){
+    if(tourAt<0) return;
+    var t=document.querySelector(TOUR[tourAt].sel), ring=$('tourRing'), box=$('tour'); if(!t) return;
+    var r=t.getBoundingClientRect(), pad=8, top=Math.max(8,r.top-pad), bottom=Math.min(innerHeight-8,r.bottom+pad);
+    ring.style.left=(r.left-pad)+'px'; ring.style.top=top+'px'; ring.style.width=(r.width+pad*2)+'px'; ring.style.height=Math.max(0,bottom-top)+'px';
+    var bw=box.offsetWidth, bh=box.offsetHeight, y;
+    if(innerHeight-bottom>bh+24) y=bottom+12; else if(top>bh+24) y=top-bh-12; else y=innerHeight-bh-80;
+    box.style.top=Math.max(12,y)+'px';
+    box.style.left=Math.min(Math.max(16,r.left),innerWidth-bw-16)+'px';
+  }
+  function tourEnd(){
+    if(tourAt<0) return;
+    tourAt=-1; $('tour').hidden=true; $('tourRing').hidden=true;
+    try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}
+    $('helpBtn').focus();
+  }
+  $('helpBtn').addEventListener('click',function(){if(tourAt>=0)tourEnd();else tourShow(0);});
+  $('tourNext').addEventListener('click',function(){if(tourAt>=TOUR.length-1)tourEnd();else tourShow(tourAt+1);});
+  $('tourBack').addEventListener('click',function(){if(tourAt>0)tourShow(tourAt-1);});
+  $('tourClose').addEventListener('click',tourEnd);
+  document.addEventListener('keydown',function(e){
+    if(tourAt<0) return;
+    if(e.key==='Escape'){e.preventDefault();tourEnd();}
+    else if(e.key==='ArrowRight'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(tourAt<TOUR.length-1)tourShow(tourAt+1);}
+    else if(e.key==='ArrowLeft'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(tourAt>0)tourShow(tourAt-1);}
+  });
+  window.addEventListener('resize',tourPlace); window.addEventListener('scroll',tourPlace,{passive:true});
+  function maybeFirstTour(){
+    var seen=null; try{seen=localStorage.getItem(TOUR_KEY);}catch(e){seen='1';}
+    if(!seen&&!wantRun) setTimeout(function(){if(tourAt<0)tourShow(0);},700);
+  }
+
   /* ---------- load ---------- */
   function load(){
     $('refresh').disabled=true;
@@ -1146,6 +1470,7 @@
       .then(function(x){
         state.status=x[0]; state.runs=Array.isArray(x[1])?x[1]:[]; state.agents=Array.isArray(x[2])?x[2]:[];
         if(state.selected){state.selected=state.runs.filter(function(r){return r.at===state.selected.at&&r.subject===state.selected.subject;})[0]||null;}
+        if(!state.selected&&!wantRun&&state.runs.length) state.selected=state.runs[0];   // the newest run, open, so the detail is never empty
         showNotice('');
       },function(e){state.status=null;showNotice(e.message);})
       .then(function(){renderStatus();renderAgentFilter();renderRuns();renderDetail();renderAgents();renderRecipients();renderFileMaker();renderInbox();focusLinkedRun();$('refresh').disabled=false;});
@@ -1154,7 +1479,7 @@
 
   window.CBStudio.ready.then(function(user){
     if(!user) return;
-    load();
+    load().then(maybeFirstTour);
     loadMake();
     loadInbox();
     loadGuide();
