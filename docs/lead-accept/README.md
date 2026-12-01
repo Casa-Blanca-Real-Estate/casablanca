@@ -72,6 +72,34 @@ public static HTML like every Studio page, so it names no addresses, keys or web
 Service endpoints it uses: `GET /admin/status`, `GET /admin/runs`, `GET /agents`, `GET /captures/<name>.png`,
 `GET /admin/inbox`, `POST /admin/settings`.
 
+### The layout (polish pass, Dec 1)
+
+Designed with Kimani on the design canvas (https://claude.ai/artifact/N5kpk7FwPHukaA9A7hTbDU, direction A).
+Before and after screenshots, with sample data: `screens/` beside this file. Top to bottom:
+
+- **The masthead line** answers "is it working?" in one sentence (`renderVerdict`), from the status and Make, worst
+  first: the service unreachable · Lead intake off · alerts not going out (alerts scenario off, or the Gmail
+  connection lapsed) · a Make scenario invalid or unreadable · Observe mode · leads that needed a person in the last
+  24 hours (amber) · everything's working. Green, amber, red or lavender dot.
+- **The Live / Observe pill** at the end of that row. Hover or focus shows the full card (what the mode does, the
+  switch and its confirm); a click pins it open for touch screens; Escape or a click elsewhere closes it.
+- **The last 24 hours**, large: emails handled, accepted, needed a person (and how many failed), expired, repeat
+  inquiries looked up. Under it one line: the last lead, the median email-to-accepted time, how many went to
+  FileMaker, agents, running since, version.
+- **Four tiles**: Lead intake and Lead alerts (Make; On/Off switch, last run, OK count, incomplete runs, the last
+  10 runs as bars with a tooltip each, the last error), the Gmail connection (with *Reconnect in Make*, filled when
+  it's needed) and Agent sign-ins (how many are ready; who needs attention).
+- **Tabs**: *Runs and agents* (default; remembered per browser) · *Client messages* (a red count of those
+  needing a reply) · *Settings* (alert emails, FileMaker, the Make links and the Claude session links) ·
+  *How it works* (the guide). A `#run-<id>` link opens the Runs tab on that run.
+- **Runs**: 25 at a time (*Show 25 more*); the newest is open in the detail, which stays in view while the list
+  scrolls. Screenshots are thumbnails; each opens full size.
+- **Referral agents**, under the runs: anyone who needs attention first (a rejected password; a failed or
+  bot-checked run in the last three days), then by latest lead; 12 shown, *Show all*, *Find an agent*.
+- **The ? in the bottom-right corner** walks through the page in seven steps. It opens by itself on a browser's
+  first visit (`localStorage` `cb.leadAccept.toured`), never over a run linked from an alert. Arrow keys step,
+  Escape closes. The bottom-left corner is the dev notebook's, so the ? sits on the right.
+
 ### The Make panel (Nov 12)
 
 The *Make* section shows the two scenarios and the alerts' Gmail connection, read live from Make's API
