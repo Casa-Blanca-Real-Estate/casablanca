@@ -15,7 +15,7 @@ StreetEasy and Google logins, so it becomes the source; we keep a synced copy in
 
 ## The plan
 
-1. **Field map** from Kimani's FileMaker screenshots → the `Agents_API` layout David is asked for.
+1. **Field map** ([`filemaker-fields.md`](filemaker-fields.md): essentials = header, General, User prefs; the rest dormant) from Kimani's FileMaker screenshots → the `Agents_API` layout David is asked for.
 2. **(Done, this PR) One view across the sources.** `/.netlify/functions/agent-info` joins the CMS records, the lead
    service's agent list (flags only) and Studio access; the CMS has **All agent info** (`#/info`) and an **Agent
    info** panel on each agent's page. Read-only. Joined by Casa email (`x@email.casa-blanca.com` and
