@@ -23,6 +23,9 @@
 //   POST {fileMakerTestPush: {runId}} send that run's real lead into FileMaker, now, whether the push is on or off
 //   GET  ?view=filemaker-check          can the service reach FileMaker Server (address only, no password)?
 //   GET  ?view=filemaker-log&limit=N   FileMaker's requests to the service, newest first (N up to 500)
+//   GET  ?view=sign-in&agent=email   where a text-code sign-in is (waiting-for-code with the phone's last digits, signed-in, failed…)
+//   POST {signIn: {agent}}           start a sign-in that waits for the code StreetEasy texts to the agent's phone
+//   POST {signInCode: {agent, code}} hand that code to the waiting sign-in
 //   GET  ?view=status-updates&limit=N  role and status updates (from FileMaker, or tests) and what happened on StreetEasy
 //   POST {applyStatus: bool}  set those updates on StreetEasy (true), or only store them (false)
 //   GET  ?view=inbox&limit=N&kind=lead|sign-in-code|other  the emails Make posted, newest first (N up to 500);
@@ -158,6 +161,11 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 50));
         return json(await (await call(`/admin/filemaker-log?limit=${limit}`)).json());
       }
+      if (view === 'sign-in') {
+        const agent = url.searchParams.get('agent') ?? '';
+        if (!EMAIL.test(agent)) throw new LeadAcceptError(400, 'bad_agent', 'agent is the agent\'s StreetEasy email.');
+        return json(await (await call(`/admin/sign-in?agent=${encodeURIComponent(agent)}`)).json());
+      }
       if (view === 'status-updates') {
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 100));
         return json(await (await call(`/admin/status-updates?limit=${limit}`)).json());
@@ -177,7 +185,24 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
       if (user.guest) throw new LeadAcceptError(403, 'guest', 'A preview guest can look but not change anything.');
       const body = await req.json().catch(() => null) as { observeMode?: unknown; agentPassword?: { email?: unknown; password?: unknown };
         addAgent?: { email?: unknown; name?: unknown; password?: unknown };
-        recipients?: Record<string, unknown>; fileMaker?: unknown; fileMakerTestPush?: unknown; applyStatus?: unknown } | null;
+        recipients?: Record<string, unknown>; fileMaker?: unknown; fileMakerTestPush?: unknown; applyStatus?: unknown;
+        signIn?: { agent?: unknown }; signInCode?: { agent?: unknown; code?: unknown } } | null;
+
+      // A sign-in that waits for the code StreetEasy texts to the agent's phone, and the code for it.
+      if (body?.signIn !== undefined) {
+        const agent = body.signIn?.agent;
+        if (typeof agent !== 'string' || !EMAIL.test(agent)) throw new LeadAcceptError(400, 'bad_agent', 'Send { signIn: { agent } } with the agent\'s email.');
+        const res = await call('/admin/sign-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agent }) });
+        console.log(`lead-accept: text-code sign-in started for ${agent} by ${user.email}`);
+        return json(await res.json(), res.status === 409 ? 409 : 200);
+      }
+      if (body?.signInCode !== undefined) {
+        const agent = body.signInCode?.agent, code = String(body.signInCode?.code ?? '').replace(/\D/g, '');
+        if (typeof agent !== 'string' || !EMAIL.test(agent) || !/^\d{4,8}$/.test(code)) throw new LeadAcceptError(400, 'bad_code', 'Send { signInCode: { agent, code } }, the code being its digits.');
+        const res = await call('/admin/sign-in-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agent, code }) });
+        console.log(`lead-accept: sign-in code handed over for ${agent} by ${user.email}`);
+        return json(await res.json());
+      }
 
       // FileMaker's role and status updates: set them on StreetEasy, or only store them.
       if (body?.applyStatus !== undefined) {

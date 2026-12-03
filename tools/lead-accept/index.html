@@ -400,9 +400,27 @@
         </div>
         <div class="secacts">
           <input type="search" id="agentFind" placeholder="Find an agent" aria-label="Find an agent" autocomplete="off">
+          <button type="button" id="signinBtn">Sign in with a text code</button>
           <button type="button" class="primary" id="addAgentBtn">Add an agent</button>
         </div>
       </div>
+      <section class="card addform" id="signinCard" hidden aria-labelledby="signinH">
+        <h3 style="margin:0" id="signinH">Sign in with a text code</h3>
+        <p class="small muted" style="margin:0">For an agent StreetEasy won’t let the service in for. StreetEasy texts a code to the phone on the agent’s account (often Derek’s); type it here within 5 minutes. The service ticks “Remember this device for 30 days”, so it shouldn’t ask again for a month.</p>
+        <div class="fields">
+          <label>Agent<select id="signinAgent"></select></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="primary" id="signinStart">Start sign-in</button>
+          <button type="button" id="signinClose">Close</button>
+        </div>
+        <p class="small" id="signinStatus" role="status" aria-live="polite" style="margin:0"></p>
+        <form id="signinCodeForm" hidden style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800">Texted code<input id="signinCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,8}" maxlength="8" required placeholder="6 digits" style="width:9em;font-size:18px;letter-spacing:.15em"></label>
+          <button type="submit" class="primary" id="signinSend">Send code</button>
+          <span class="small muted" id="signinTimer"></span>
+        </form>
+      </section>
       <form class="card addform" id="addAgentForm" hidden>
         <h3 style="margin:0">Add an agent</h3>
         <p class="small muted" style="margin:0">For an agent whose first lead hasn't come in yet, so their password is ready before it does.</p>
@@ -820,6 +838,7 @@
   function agentAttention(a,last){
     var bad=(state.status&&state.status.agentsWithBadPassword)||[];
     if(a.passwordRejected||bad.indexOf(a.email)!==-1) return {lvl:'bad',short:'password rejected',why:'Password rejected: signing in with one-time email codes instead.'};
+    if(a.signInTrouble) return {lvl:'bad',short:'needs a text-code sign-in',why:'StreetEasy’s sign-in code hasn’t reached the service since '+ny(a.signInTrouble.since)+' ('+a.signInTrouble.count+' tries). Use “Sign in with a text code” above.'};
     if(last&&(last.outcome==='failed'||last.outcome==='blocked')&&Date.now()-Date.parse(last.at)<3*864e5)
       return {lvl:'warn',short:'last run '+String((OUT[last.outcome]||{label:'failed'}).label).toLowerCase(),why:'Last run '+String((OUT[last.outcome]||{label:'failed'}).label).toLowerCase()+', '+ago(last.at)+'.'};
     return null;
@@ -1136,6 +1155,60 @@
   }
 
 
+
+  /* ---------- sign in with a text code (Dec 3): start, wait for the code with a countdown, send it, see the result ---------- */
+  var signin={agent:null,poll:null,tick:null,state:null};
+  function signinOptions(){
+    var sel=$('signinAgent'), cur=sel.value; sel.innerHTML='';
+    agentsSorted().forEach(function(x){
+      var o=el('option',null,(x.a.name||x.a.email)+(x.a.signInTrouble?' · needs a text-code sign-in':'')); o.value=x.a.email; sel.appendChild(o);
+    });
+    if(cur) sel.value=cur;
+  }
+  function signinShow(msg,tone){var p=$('signinStatus');p.textContent=msg||'';p.style.color=tone==='ok'?'var(--ok)':tone==='bad'?'var(--bad)':'';}
+  function signinStop(){clearInterval(signin.poll);clearInterval(signin.tick);signin.poll=signin.tick=null;$('signinStart').disabled=isGuest();$('signinAgent').disabled=false;}
+  function signinRender(st){
+    signin.state=st; var f=$('signinCodeForm');
+    var name=agentLabel(signin.agent);
+    if(!st||st.state==='none'){signinShow('');f.hidden=true;return;}
+    if(st.state==='queued'){signinShow('Waiting its turn (the service does one thing at a time)…');f.hidden=true;}
+    else if(st.state==='signing-in'){signinShow('Signing in as '+name+'…');f.hidden=true;}
+    else if(st.state==='waiting-for-code'){
+      signinShow('StreetEasy texted a code to the phone ending '+(st.phoneEnding||'(not shown)')+'. Type it below.');
+      if(f.hidden){f.hidden=false;$('signinCode').value='';$('signinCode').focus();}
+    }
+    else if(st.state==='checking-code'){signinShow('Checking the code with StreetEasy…');f.hidden=true;}
+    else if(st.state==='signed-in'){signinShow('Signed in as '+name+'. StreetEasy should remember the service for 30 days.','ok');f.hidden=true;signinStop();load();}
+    else if(st.state==='failed'){signinShow('Didn’t sign in: '+(st.error||'no reason given')+'.','bad');f.hidden=true;signinStop();}
+  }
+  function signinTick(){
+    var st=signin.state, t=$('signinTimer');
+    if(!st||st.state!=='waiting-for-code'||!st.codeDeadline){t.textContent='';return;}
+    var left=Math.max(0,Math.round((Date.parse(st.codeDeadline)-Date.now())/1000));
+    t.textContent=left?Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' left':'Time’s up';
+  }
+  function signinPoll(){
+    return getJson('?view=sign-in&agent='+encodeURIComponent(signin.agent)).then(signinRender,function(e){signinShow(e.message,'bad');});
+  }
+  $('signinBtn').addEventListener('click',function(){signinOptions();$('signinCard').hidden=false;$('signinStart').disabled=isGuest();$('signinAgent').focus();});
+  $('signinClose').addEventListener('click',function(){$('signinCard').hidden=true;});
+  $('signinStart').addEventListener('click',function(){
+    signin.agent=$('signinAgent').value; if(!signin.agent) return;
+    $('signinStart').disabled=true; $('signinAgent').disabled=true; signinShow('Starting…');
+    api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signIn:{agent:signin.agent}})})
+      .then(function(x){return x.json().then(function(j){if(!x.ok&&x.status!==409)throw new Error(j.message||'The service refused it.');return j;});})
+      .then(function(j){signinRender(j);signin.poll=setInterval(signinPoll,2000);signin.tick=setInterval(signinTick,1000);},
+        function(e){signinShow(e.message,'bad');signinStop();});
+  });
+  $('signinCodeForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var code=$('signinCode').value.replace(/\D/g,''); if(!/^\d{4,8}$/.test(code)){signinShow('The code is 4 to 8 digits.','bad');return;}
+    $('signinSend').disabled=true;
+    api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signInCode:{agent:signin.agent,code:code}})})
+      .then(function(x){return x.json();})
+      .then(function(j){$('signinSend').disabled=false; if(!j.ok) signinShow(j.message||'The service wasn’t waiting for a code.','bad'); else {$('signinCodeForm').hidden=true;signinShow('Code sent. Checking with StreetEasy…');}},
+        function(err){$('signinSend').disabled=false;signinShow(err.message,'bad');});
+  });
   /* ---------- StreetEasy statuses: FileMaker's role and status updates, and what happened on StreetEasy ---------- */
   var seRows=null, seErr='', seOpen={};
   var SE_STATE={applied:['Changed','ok'],already:['Already matched',''],skipped:['Skipped','warn'],failed:['Failed','bad'],stored:['Stored only','']};

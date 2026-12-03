@@ -477,3 +477,18 @@ test('status updates: the list passes through; the StreetEasy switch is team-onl
   assert.equal((await handleLeadAccept(post({ applyStatus: 'off' }), d)).status, 400);
   assert.equal((await handleLeadAccept(post({ applyStatus: true }), deps(GUEST).d)).status, 403);
 });
+
+test('text-code sign-in: start, follow and hand over the code; bad input refused before any call; guests can only look', async () => {
+  const { d, seen } = deps(KIMANI, () => Response.json({ state: 'queued' }));
+  assert.equal((await handleLeadAccept(post({ signIn: { agent: 'e.darmadi@email.casa-blanca.com' } }), d)).status, 200);
+  assert.equal(seen[0]?.url, `${BASE}/admin/sign-in`);
+  assert.equal(seen[0]?.body, JSON.stringify({ agent: 'e.darmadi@email.casa-blanca.com' }));
+  assert.equal((await handleLeadAccept(get('?view=sign-in&agent=e.darmadi%40email.casa-blanca.com'), d)).status, 200);
+  assert.equal(seen[1]?.url, `${BASE}/admin/sign-in?agent=e.darmadi%40email.casa-blanca.com`);
+  assert.equal((await handleLeadAccept(post({ signInCode: { agent: 'e.darmadi@email.casa-blanca.com', code: '417 643' } }), d)).status, 200);
+  assert.equal(seen[2]?.body, JSON.stringify({ agent: 'e.darmadi@email.casa-blanca.com', code: '417643' }));
+  assert.equal((await handleLeadAccept(post({ signInCode: { agent: 'e.darmadi@email.casa-blanca.com', code: 'abc' } }), d)).status, 400);
+  assert.equal((await handleLeadAccept(post({ signIn: { agent: 'nobody' } }), d)).status, 400);
+  assert.equal(seen.length, 3);
+  assert.equal((await handleLeadAccept(post({ signIn: { agent: 'e.darmadi@email.casa-blanca.com' } }), deps(GUEST).d)).status, 403);
+});
