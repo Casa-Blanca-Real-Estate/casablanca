@@ -195,6 +195,7 @@ export function YourLines({ ws, m }: { ws: Workspace; m: SendModel }) {
           placeholder="One sentence, yours: what the comps show"
           onChange={(e) => m.setHeadline(e.target.value)}
         />
+        {m.headlineInEmail && <p className="se-hint">In the email: {m.headlineInEmail}</p>}
       </div>
 
       {note?.job === 'draft' && <LinesNote note={note} onUndo={offered ? undo : null} />}

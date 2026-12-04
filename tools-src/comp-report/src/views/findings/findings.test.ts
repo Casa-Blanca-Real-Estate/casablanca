@@ -121,15 +121,17 @@ test('the status tiles: $/SF with a size, prices without, counted comps only', (
     ['Sold', 3, '$2,269', ' / SF'],
     ['In contract', 2, '$2,393', ' / SF'],
     ['Active', 1, '$4.25M', ' ask'],
-    ['Didn’t sell', 0, '—', ''],
-  ]);
+  ], 'no comps that didn’t sell: no tile');
   const coop = statusTiles(run(NO_SIZE, { type: 'coop' }).results.on_facts, false);
   assert.deepEqual(coop.map((t) => [t.name, t.n, t.value, t.unit]), [
     ['Sold', 3, '$4.65M', ' median'],
     ['In contract', 2, '$4.67M', ' median ask'],
     ['Active', 1, '$4.25M', ' ask'],
-    ['Didn’t sell', 0, '—', ''],
   ]);
+  // A status with only 2nd-tier comps says so, not "0 / —".
+  const r = run(KNOWN_SIZE).results.on_facts;
+  const secondOnly = { ...r, evidence: { ...r.evidence, off_market: { ...r.evidence.off_market, counts: { ...r.evidence.off_market.counts, secondary: 2, included: 0 } } } };
+  assert.deepEqual(statusTiles(secondOnly, true).at(-1), { status: 'off_market', name: 'Didn’t sell', n: 0, value: '—', unit: ' 2 in the 2nd tier' });
 });
 
 test('small words', () => {

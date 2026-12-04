@@ -135,7 +135,17 @@ function HomeRow({ ws, home, refused }: { ws: Workspace; home: LinkReadView | nu
         </span>
       )}
       {!reading && !read && !ws.readOnly && !adding && (
-        <button type="button" className="nc-se" onClick={() => setAdding(true)}>+ Add its {SE_LOGO} link</button>
+        // After a failed read, the link that failed is already in the box, to read again or correct (2026-12-04 walk, #16).
+        <button
+          type="button"
+          className="nc-se"
+          onClick={() => {
+            if (home?.status === 'failed' && home.url && !link) setLink(home.url);
+            setAdding(true);
+          }}
+        >
+          {home?.status === 'failed' ? <>Try its {SE_LOGO} link again</> : <>+ Add its {SE_LOGO} link</>}
+        </button>
       )}
     </div>
   );

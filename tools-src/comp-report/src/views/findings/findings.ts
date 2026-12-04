@@ -256,11 +256,15 @@ export const TILE_ORDER: EvidenceClass[] = ['sold', 'in_contract', 'active', 'of
 /**
  * The status tiles: per status, the comps that count and their median, as
  * $/SF when the home has a size and the comps give one, else as a price.
+ * A status with no comps in the report has no tile (02-screens: empty sections
+ * disappear); one with only 2nd-tier comps says so rather than "0 / —"
+ * (2026-12-04 walk, #13).
  */
 export function statusTiles(r: Result, sf: boolean): StatusTile[] {
-  return TILE_ORDER.map((status) => {
+  return TILE_ORDER.filter((status) => r.evidence[status].counts.primary + r.evidence[status].counts.secondary > 0).map((status) => {
     const e = r.evidence[status];
     const n = e.counts.included;
+    if (!n) return { status, name: TILE_NAME[status], n, value: '—', unit: ` ${e.counts.secondary} in the 2nd tier` };
     if (sf && e.price_per_sqft) return { status, name: TILE_NAME[status], n, value: psf(e.price_per_sqft.median.value), unit: ' / SF' };
     if (e.price) return { status, name: TILE_NAME[status], n, value: clientPrice(e.price.median.value), unit: ` ${e.price.n > 1 ? MANY[status] : ONE[status]}` };
     return { status, name: TILE_NAME[status], n, value: '—', unit: '' };

@@ -37,7 +37,17 @@ export function TypeMismatch({ ws }: { ws: Workspace }) {
           type="button"
           className="btn"
           onClick={() => {
-            for (const c of odd) if (c.judgment) void ws.editComp(c.judgment.reportCompId, { removed: true }).catch(() => undefined);
+            // Like one comp's ×, it says what it did and offers Undo (2026-12-04 walk, #12), and a failure is said.
+            const rcs = odd.flatMap((c) => (c.judgment ? [c.judgment.reportCompId] : []));
+            const put = (removed: boolean) => Promise.allSettled(rcs.map((rc) => ws.editComp(rc, { removed })))
+              .then((r) => r.filter((x) => x.status === 'rejected').length);
+            void put(true).then((failed) => {
+              if (failed) return ws.toast(`${failed} of ${rcs.length} not taken out. Try again.`);
+              ws.toast(`${rcs.length === 1 ? named : `${rcs.length} comps`} out of the report.`, {
+                label: 'Undo',
+                run: () => void put(false).then((f) => { if (f) ws.toast(`${f} not put back: use Removed, at the bottom of Sort.`); }),
+              });
+            });
           }}
         >
           Take {n === 1 ? 'it' : 'them'} out

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ResultKind } from '../../../engine/index.ts';
 import { cleanPhotoUrls } from '../../../engine/index.ts';
 import { ApiError, clientWordsApi, narrativesApi, type EmailPhotos, type HubertEmailEdit, type NarrativeView } from '../../api.ts';
-import { buildEmail, countedComps, firstName, hasHomeSize, headlineDrafts, leadIn, rangeWords, type EmailDraft, type EmailLength, type WrittenSections } from '../../../workspace/email.ts';
+import { buildEmail, countedComps, firstName, hasHomeSize, headlineDrafts, isLeadIn, leadIn, rangeWords, withRange, type EmailDraft, type EmailLength, type WrittenSections } from '../../../workspace/email.ts';
 import { psf, sqft } from '../../../workspace/format.ts';
 import { draftChecks, ledgerFor, qaRecord, qaStatus, syncHeadline, type Acknowledgment } from '../../../workspace/qa.ts';
 import { answerResult, estimatesChangeTheAnswer, fact, homeName } from '../../../workspace/reading.ts';
@@ -184,6 +184,9 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   // The writer's headlines, cut to lead-ins (the design pass): the ones that don't lead into a price drop out.
   const writerPicks = written ? written.headlines.map(leadIn).filter((x): x is string => Boolean(x)) : [];
   const headlinePicks = writerPicks.length ? [...new Set(writerPicks)] : codeDrafts;
+  // A lead-in headline ("…put 17L at:") gets the range in the email; the field shows it whole (2026-12-04 walk, #14).
+  const headlineText = send.headline?.value ?? '';
+  const headlineInEmail = o && isLeadIn(headlineText) ? withRange(headlineText, o, result) : null;
 
   const outById = new Map(o.comps.map((c) => [c.id, c]));
   const homeRead = ws.reads.filter((r) => r.purpose === 'subject' && r.status === 'done').at(-1);
@@ -511,6 +514,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
     everWritten,
     draftOutOfDate,
     headlinePicks,
+    headlineInEmail,
     checks,
     issues,
     status,

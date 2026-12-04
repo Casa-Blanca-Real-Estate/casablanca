@@ -202,9 +202,13 @@ function CheckBanner({ ws, total, left, onNext }: { ws: Workspace; total: number
       <span className="so-banner-text">
         <span className="so-banner-title">
           {left ? `${left} comp${left === 1 ? '' : 's'} to check against ${left === 1 ? 'its page' : 'their pages'}, then a tier for each.` : `All ${total} checked. Give each a tier, then Review comps.`}
-        </span>
-        <span className="so-banner-sub">
-          {left ? 'Hubert read their pages; the facts he read carry a dot. Anything off: Fix a fact, or Remove.' : '★ is the closest comp, one per report. ✕ leaves a comp out of the numbers.'}
+          {' '}
+          {/* The how-to sits behind the ⓘ (Kimani 2026-12-04): the line itself is the task. */}
+          <Info
+            text={left ? 'Hubert read their pages; the facts he read carry a dot. Anything off: Fix a fact, or Remove.' : '★ is the closest comp, one per report. ✕ leaves a comp out of the numbers.'}
+            label={left ? 'How checking works' : 'What ★ and ✕ do'}
+            align="left"
+          />
         </span>
       </span>
       <span className="so-banner-meter">

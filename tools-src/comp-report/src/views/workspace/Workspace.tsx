@@ -767,6 +767,11 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     ws.fillSample = async (which) => {
       if (!canSample) return false;
       if (ownValues(which) && !confirm('Replace what you’ve entered here with the sample (100 Barclay #17L)?')) return false;
+      // The sample sort marks a real report Sample for good, and sorts the agent's own comps with placeholders:
+      // one misclick on a real report shouldn't do that unasked (2026-12-04 walk, #15).
+      const realComps = (data?.comps ?? []).filter((c) => !c.removedAt).length;
+      if ((which === 'sort' || which === 'all') && !data?.report.sampleData && realComps
+        && !confirm(`This report has ${realComps} comp${realComps === 1 ? '' : 's'} of its own. The sample marks it Sample, not for clients, and sorts ${realComps === 1 ? 'that comp' : 'those comps'} with placeholders. Go ahead?`)) return false;
       const all = which === 'all';
       // ws.run catches a failure for the error line, so this says whether the fill got to the end.
       let filled = false;
