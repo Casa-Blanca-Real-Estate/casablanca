@@ -1205,7 +1205,7 @@
     if(st.state==='queued'){signinShow('Waiting its turn (the service does one thing at a time)…');f.hidden=true;}
     else if(st.state==='signing-in'){signinShow('Signing in as '+name+'…');f.hidden=true;}
     else if(st.state==='waiting-for-code'){
-      signinShow('StreetEasy texted a code to the phone ending '+(st.phoneEnding||'(not shown)')+'. Type it below.');
+      signinShow(st.rejected?'StreetEasy rejected that code. Type the newest code texted to the phone ending '+(st.phoneEnding||'(not shown)')+'.':'StreetEasy texted a code to the phone ending '+(st.phoneEnding||'(not shown)')+'. Type it below.',st.rejected?'bad':null);
       if(f.hidden){f.hidden=false;$('signinCode').value='';$('signinCode').focus();}
     }
     else if(st.state==='checking-code'){signinShow('Checking the code with StreetEasy…');f.hidden=true;}
