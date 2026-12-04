@@ -221,6 +221,22 @@
   .msgs .shots img{max-width:min(100%,520px);border:1px solid var(--line);border-radius:8px;display:block}
   .msgs .shots figcaption{font-size:11px;color:var(--muted)}
   #p-se .msgs{max-width:900px}
+  #p-shots{max-width:1400px}
+  .dropzone{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;background:var(--surface);cursor:pointer}
+  .dropzone.over{border-color:var(--ink)}
+  .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .thumbs figure{margin:0;position:relative}
+  .thumbs img{height:70px;border:1px solid var(--line);border-radius:6px;display:block}
+  .thumbs button{position:absolute;top:2px;right:2px;padding:0 6px;font-size:11px}
+  .jobs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  .jobs button[aria-pressed=true]{border-color:var(--ink);font-weight:800}
+  .shottable{width:100%;border-collapse:collapse;font-size:12px}
+  .shottable th,.shottable td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+  .shottable th{font-size:11px;color:var(--muted);font-weight:800;position:sticky;top:0;background:var(--bg)}
+  .shottable input[type=text],.shottable select{width:100%;min-width:90px;font-size:12px;padding:3px 5px}
+  .shottable tr.off td{opacity:.55}
+  .shotwrap{overflow-x:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}
+
 
   /* ===== The Dec 1 layout (design canvas A): masthead, health, tabs, tour ===== */
   h2{font-size:18px;font-weight:800;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:0}
@@ -367,6 +383,7 @@
     <button type="button" role="tab" id="t-runs" data-tab="runs" aria-controls="p-runs" aria-selected="true">Runs and agents</button>
     <button type="button" role="tab" id="t-msgs" data-tab="msgs" aria-controls="p-msgs" aria-selected="false" tabindex="-1">Client messages <span class="count" id="msgCount" hidden></span></button>
     <button type="button" role="tab" id="t-se" data-tab="se" aria-controls="p-se" aria-selected="false" tabindex="-1">StreetEasy statuses <span class="count" id="seCount" hidden></span></button>
+    <button type="button" role="tab" id="t-shots" data-tab="shots" aria-controls="p-shots" aria-selected="false" tabindex="-1">FileMaker screenshots <span class="count" id="shotCount" hidden></span></button>
     <button type="button" role="tab" id="t-settings" data-tab="settings" aria-controls="p-settings" aria-selected="false" tabindex="-1">Settings</button>
     <button type="button" role="tab" id="t-guide" data-tab="guide" aria-controls="p-guide" aria-selected="false" tabindex="-1">How it works</button>
   </nav>
@@ -448,6 +465,20 @@
     <p class="small muted" style="max-width:80ch;margin:0 0 10px">When an agent changes a lead’s role or status in FileMaker, FileMaker sends it here, and the service sets it on the agent’s StreetEasy: Buyer or Seller first, then the status, then reloads to check it held. Renter, Agent and Spam cards are locked on StreetEasy, so those are stored but skipped. Newest first.</p>
     <div class="sesw" id="seSwitch"></div>
     <ul class="msgs" id="seList"><li class="empty">Loading…</li></ul>
+  </section>
+  <section id="p-shots" role="tabpanel" aria-labelledby="t-shots" hidden>
+    <p class="small muted" style="max-width:85ch;margin:0 0 10px">Screenshots of InCasa’s Enquiries list, run on StreetEasy: Claude reads every row, each lead’s agent is matched to their StreetEasy login, and you check the rows before running them. Rows already done at the same role and status are left out. Renter, Agent and Spam rows are skipped by StreetEasy itself.</p>
+    <div class="dropzone" id="shotDrop" tabindex="0" role="button" aria-label="Add screenshots: drop, paste or choose">Drop screenshots here, paste them (Ctrl/⌘ V), or <u>choose files</u>
+      <input type="file" id="shotFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    </div>
+    <div class="thumbs" id="shotThumbs"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="primary" id="shotRead" disabled>Read screenshots</button>
+      <span class="small muted" id="shotNote"></span>
+    </div>
+    <p class="small muted" id="shotWatch" style="margin:12px 0 0"></p>
+    <div class="jobs" id="shotJobs" aria-label="Recent jobs"></div>
+    <div id="shotJob"></div>
   </section>
   <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
     <div class="sgrid">
@@ -1209,6 +1240,152 @@
       .then(function(j){$('signinSend').disabled=false; if(!j.ok) signinShow(j.message||'The service wasn’t waiting for a code.','bad'); else {$('signinCodeForm').hidden=true;signinShow('Code sent. Checking with StreetEasy…');}},
         function(err){$('signinSend').disabled=false;signinShow(err.message,'bad');});
   });
+
+  /* ---------- FileMaker screenshots (Dec 4): add, read, check, run, results ---------- */
+  var shots={pending:[],jobs:[],agents:[],watch:null,autoRun:false,reading:true,sel:null,job:null,poll:null,edits:{}};
+  var SHOT_RES={applied:['Changed','ok'],already:['Already matched',''],skipped:['Skipped','warn'],failed:['Failed','bad'],stored:['Stored only',''],queued:['Waiting','observe']};
+  function shotAdd(files){
+    [].forEach.call(files||[],function(f){
+      if(!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) return;
+      if(f.size>5*1024*1024){showNotice(f.name+' is over 5 MB.');return;}
+      if(shots.pending.length>=10){showNotice('Up to 10 screenshots per job.');return;}
+      var r=new FileReader();
+      r.onload=function(){var url=String(r.result);shots.pending.push({name:f.name||'pasted.png',mediaType:f.type,data:url.split(',')[1],url:url});shotThumbs();};
+      r.readAsDataURL(f);
+    });
+  }
+  function shotThumbs(){
+    var t=$('shotThumbs'); t.innerHTML='';
+    shots.pending.forEach(function(p,i){
+      var fig=el('figure'),img=el('img'); img.src=p.url; img.alt=p.name; fig.appendChild(img);
+      var x=el('button',null,'×'); x.type='button'; x.setAttribute('aria-label','Remove '+p.name);
+      x.addEventListener('click',function(){shots.pending.splice(i,1);shotThumbs();}); fig.appendChild(x); t.appendChild(fig);
+    });
+    $('shotRead').disabled=!shots.pending.length||isGuest();
+    $('shotNote').textContent=shots.pending.length?shots.pending.length+' screenshot'+(shots.pending.length>1?'s':'')+' ready':'';
+  }
+  (function(){
+    var dz=$('shotDrop'),fi=$('shotFile');
+    dz.addEventListener('click',function(){fi.click();});
+    dz.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click();}});
+    fi.addEventListener('change',function(){shotAdd(fi.files);fi.value='';});
+    dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('over');});
+    dz.addEventListener('dragleave',function(){dz.classList.remove('over');});
+    dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('over');shotAdd(e.dataTransfer.files);});
+    document.addEventListener('paste',function(e){
+      if($('p-shots').hidden) return;
+      var items=(e.clipboardData&&e.clipboardData.files)||[]; if(items.length){e.preventDefault();shotAdd(items);}
+    });
+  })();
+  $('shotRead').addEventListener('click',function(){
+    var b=$('shotRead'); b.disabled=true; $('shotNote').textContent='Sending…';
+    var images=shots.pending.map(function(p){return {name:p.name,mediaType:p.mediaType,data:p.data};});
+    api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screenshots:{images:images}})})
+      .then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'The service refused them.');return j;});})
+      .then(function(j){shots.pending=[];shotThumbs();shots.sel=j.id;shots.edits={};loadShots();},
+        function(e){$('shotNote').textContent=e.message;b.disabled=false;});
+  });
+  function shotWatchLine(){
+    var w=shots.watch, p=$('shotWatch'); p.innerHTML='';
+    if(!shots.reading){p.appendChild(el('span','pill bad','Not set up'));p.appendChild(document.createTextNode(' Reading screenshots needs ANTHROPIC_API_KEY in Railway.'));return;}
+    if(!w||!w.configured){p.textContent='Drive folder watch: not set up yet (needs a Google service account with the folder shared to it).';return;}
+    p.appendChild(document.createTextNode('Watching the Drive folder as '+w.account+(w.lastCheck?', last checked '+ago(w.lastCheck):'')+(w.lastError?'. Last error: '+w.lastError:'')+'. Folder screenshots '+(shots.autoRun?'run straight away. ':'wait here for a look. ')));
+    if(isGuest()) return;
+    var b=el('button','btn',shots.autoRun?'Wait for a look instead':'Run them straight away'); b.type='button';
+    b.addEventListener('click',function(){
+      api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screenshotAutoRun:!shots.autoRun})})
+        .then(function(x){return x.json();}).then(function(j){shots.autoRun=j.screenshotAutoRun===true;shotWatchLine();},function(e){showNotice(e.message);});
+    });
+    p.appendChild(b);
+  }
+  function shotJobsList(){
+    var box=$('shotJobs'); box.innerHTML='';
+    var waiting=shots.jobs.filter(function(j){return j.state==='review';}).length, c=$('shotCount');
+    c.hidden=!waiting; c.textContent=String(waiting); c.setAttribute('aria-label',waiting+' waiting for a look');
+    shots.jobs.slice(0,12).forEach(function(j){
+      var parts=[ny(j.createdAt),/^drive/.test(j.source)?'Drive':'Added here',{reading:'reading…',review:'to check',running:'running…',done:'done',failed:'failed'}[j.state]||j.state,j.rows?j.rows+' rows':''];
+      var b=el('button','btn',parts.filter(Boolean).join(' · ')); b.type='button'; b.setAttribute('aria-pressed',String(j.id===shots.sel));
+      b.addEventListener('click',function(){shots.sel=j.id;shots.edits={};shotJobsList();loadShotJob();});
+      box.appendChild(b);
+    });
+  }
+  function shotAgentSelect(row,disabled){
+    var sel=el('select'); sel.disabled=disabled; sel.setAttribute('aria-label','Agent for '+(row.lead||'this row'));
+    var o=el('option',null,row.agentEmail?'':'(pick the agent)'); o.value=''; sel.appendChild(o);
+    shots.agents.slice().sort(function(a,b){return String(a.name||a.email).localeCompare(String(b.name||b.email));}).forEach(function(a){
+      var op=el('option',null,(a.name||a.email)+(a.name?' · '+a.email:'')); op.value=a.email; sel.appendChild(op);
+    });
+    sel.value=row.agentEmail||''; return sel;
+  }
+  function shotCsv(job){
+    var head=['Lead','Email','Phone','Role','FileMaker status','Originator','Agent','Address','StreetEasy before','StreetEasy now','Result','Note','StreetEasy last updated'];
+    var lines=[head].concat(job.rows.map(function(r){var x=r.result||{};return [r.lead,r.email,r.phone,r.role,r.status,r.originator,r.agentEmail||'',r.address,x.from||'',x.now||'',x.state||(r.include?'not run':'left out'),x.reason||r.error||r.flags.join('; '),(x.lastUpdatedAfter||'').replace(/^Last updated /,'').replace(/\.$/,'')];}));
+    var csv=lines.map(function(l){return l.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n');
+    var a=el('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='streeteasy-statuses-'+job.id+'.csv'; a.click();
+  }
+  function renderShotJob(){
+    var box=$('shotJob'); box.innerHTML=''; var job=shots.job; if(!job) return;
+    var editable=job.state==='review'&&!isGuest();
+    var head=el('div'); head.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0';
+    var msg={reading:'Reading the screenshots…',review:'Check the rows, then run them.',running:'Running on StreetEasy, one at a time (about a minute each)…',done:'Done.',failed:'Couldn’t read these: '+(job.error||'no reason given')}[job.state]||job.state;
+    head.appendChild(el('b',null,msg));
+    if(job.state==='review'){
+      var n=job.rows.filter(function(r){var e=shots.edits[r.i]||{};return (e.include!==undefined?e.include:r.include);}).length;
+      var run=el('button','primary','Run '+n+' row'+(n===1?'':'s')+' on StreetEasy'); run.type='button'; run.disabled=!n||isGuest();
+      run.addEventListener('click',function(){
+        if(!confirm('Set these '+n+' rows on StreetEasy?')) return; run.disabled=true;
+        var rows=job.rows.map(function(r){var e=shots.edits[r.i]||{};return Object.assign({i:r.i,include:r.include,lead:r.lead,email:r.email,phone:r.phone,role:r.role,status:r.status,address:r.address,agentEmail:r.agentEmail||''},e);});
+        api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screenshotRun:{id:job.id,rows:rows}})})
+          .then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'The service refused it.');return j;});})
+          .then(function(){shots.edits={};loadShotJob();loadShots();},function(e){showNotice(e.message);run.disabled=false;});
+      });
+      head.appendChild(run);
+    }
+    if(job.rows.length){var dl=el('button','btn','Download CSV');dl.type='button';dl.addEventListener('click',function(){shotCsv(job);});head.appendChild(dl);}
+    box.appendChild(head);
+    if(!job.rows.length) return;
+    var counts={}; job.rows.forEach(function(r){var k=r.result?r.result.state:(r.include?'to run':'left out');counts[k]=(counts[k]||0)+1;});
+    box.appendChild(el('p','small muted',Object.keys(counts).map(function(k){return counts[k]+' '+((SHOT_RES[k]||[k])[0]).toLowerCase();}).join(' · ')));
+    var wrap=el('div','shotwrap'), t=el('table','shottable'), thead=el('thead'), hr=el('tr');
+    ['Run','Lead','Email','Phone','Role','FileMaker status','Agent','Address','Check','StreetEasy','Result'].forEach(function(h){hr.appendChild(el('th',null,h));});
+    thead.appendChild(hr); t.appendChild(thead); var tb=el('tbody');
+    job.rows.forEach(function(r){
+      var e=shots.edits[r.i]||(shots.edits[r.i]={}), sent=!!r.updateId, can=editable&&!sent;
+      var inc=e.include!==undefined?e.include:r.include;
+      var tr=el('tr',inc||sent?null:'off');
+      var td=el('td'); var cb=el('input'); cb.type='checkbox'; cb.checked=sent||inc; cb.disabled=!can; cb.setAttribute('aria-label','Run '+(r.lead||'this row'));
+      cb.addEventListener('change',function(){e.include=cb.checked;renderShotJob();}); td.appendChild(cb); tr.appendChild(td);
+      ['lead','email','phone','role','status'].forEach(function(f){
+        var c=el('td');
+        if(can){var i=el('input');i.type='text';i.value=e[f]!==undefined?e[f]:r[f]||'';i.setAttribute('aria-label',f+' for '+(r.lead||'row'));i.addEventListener('change',function(){e[f]=i.value;});c.appendChild(i);}
+        else c.textContent=r[f]||'';
+        tr.appendChild(c);
+      });
+      var ac=el('td'); if(can){var s=shotAgentSelect({lead:r.lead,agentEmail:e.agentEmail!==undefined?e.agentEmail:r.agentEmail},false);s.addEventListener('change',function(){e.agentEmail=s.value;if(s.value&&e.include===undefined&&!r.include&&r.status)e.include=true;renderShotJob();});ac.appendChild(s);}
+      else ac.textContent=r.agentEmail?agentLabel(r.agentEmail):'—';
+      ac.appendChild(el('div','small muted',r.originator||'')); tr.appendChild(ac);
+      tr.appendChild(el('td',null,r.address||''));
+      var fl=el('td','small'); if(r.done) fl.appendChild(el('span','pill','done before')); (r.flags||[]).forEach(function(f){fl.appendChild(el('div',/not matched|no status/.test(f)?'small':'small muted',f));}); if(r.error) fl.appendChild(el('div','small',r.error)); tr.appendChild(fl);
+      var x=r.result, se=el('td','small'); if(x&&(x.from||x.now)) se.textContent=(x.from||'?')+(x.now&&x.now!==x.from?' → '+x.now:''); tr.appendChild(se);
+      var rc=el('td'); if(x){var st=SHOT_RES[x.state]||[x.state,''];rc.appendChild(el('span','pill '+st[1],st[0]));if(x.reason)rc.appendChild(el('div','small muted',x.reason));} tr.appendChild(rc);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
+  }
+  function loadShotJob(){
+    clearTimeout(shots.poll); if(!shots.sel){shots.job=null;renderShotJob();return Promise.resolve();}
+    return getJson('?view=screenshot&id='+encodeURIComponent(shots.sel)).then(function(j){
+      shots.job=j; renderShotJob();
+      if(j.state==='reading'||j.state==='running') shots.poll=setTimeout(function(){loadShotJob();if(j.state==='reading')loadShots();},3000);
+    },function(e){$('shotJob').textContent=e.message;});
+  }
+  function loadShots(){
+    return getJson('?view=screenshots').then(function(b){
+      shots.jobs=b.jobs||[];shots.agents=b.agents||[];shots.watch=b.watch||null;shots.autoRun=b.autoRun===true;shots.reading=b.reading!==false;
+      if(!shots.sel&&shots.jobs.length) shots.sel=shots.jobs[0].id;
+      shotWatchLine();shotJobsList(); if(!shots.job||shots.job.id!==shots.sel) loadShotJob();
+    },function(e){$('shotWatch').textContent=/doesn’t have/.test(e.message)?'This version of the service doesn’t take screenshots yet.':e.message;});
+  }
   /* ---------- StreetEasy statuses: FileMaker's role and status updates, and what happened on StreetEasy ---------- */
   var seRows=null, seErr='', seOpen={};
   var SE_STATE={applied:['Changed','ok'],already:['Already matched',''],skipped:['Skipped','warn'],failed:['Failed','bad'],stored:['Stored only','']};
@@ -1545,7 +1722,7 @@
   }
 
   /* ---------- tabs ---------- */
-  var TABS=['runs','msgs','se','settings','guide'];
+  var TABS=['runs','msgs','se','shots','settings','guide'];
   function showTab(name,focus){
     TABS.forEach(function(t){var on=t===name, b=$('t-'+t); b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; $('p-'+t).hidden=!on;});
     try{localStorage.setItem('cb.leadAccept.tab',name);}catch(e){}
@@ -1629,13 +1806,13 @@
       },function(e){state.status=null;showNotice(e.message);})
       .then(function(){renderStatus();renderAgentFilter();renderRuns();renderDetail();renderAgents();renderRecipients();renderFileMaker();renderInbox();focusLinkedRun();$('refresh').disabled=false;});
   }
-  $('refresh').addEventListener('click',function(){load();loadMake();loadInbox();loadSe();});
+  $('refresh').addEventListener('click',function(){load();loadMake();loadInbox();loadSe();loadShots();});
 
   window.CBStudio.ready.then(function(user){
     if(!user) return;
     load().then(maybeFirstTour);
     loadMake();
-    loadInbox(); loadSe();
+    loadInbox(); loadSe(); loadShots();
     loadGuide();
     setInterval(function(){if(!document.hidden&&$('confirm').hidden){load();loadInbox();loadSe();}if(!document.hidden&&makeAsk===null)loadMake();},60000);
   });
