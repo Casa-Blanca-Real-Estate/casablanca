@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LISTING_EXTRACT_SCHEMA } from '../engine/index.ts';
 import { checkListingLink, firecrawlReader, newYorkToday, readLimit, titleFromLink } from './links.ts';
+import { forHome } from '../workspace/links.ts';
 
 test('only StreetEasy sale listings are read, canonical and without tracking', () => {
   const ok = (raw: string) => {
@@ -161,4 +162,11 @@ test('the home’s own listing is refused as one of its comps, and only as a com
   inserted.length = 0;
   await queueReads(tx as never, user, 'rep', [HOME], 'subject', 60);
   assert.deepEqual(inserted, [HOME]);
+});
+
+test('a read’s message for the home points at its fields, not at typing a comp in (2026-12-04 walk, #24)', () => {
+  assert.equal(forHome('The page couldn’t be read just now. Try the link again, or type it in.'), 'The page couldn’t be read just now. Try the link again, or fill the fields in yourself.');
+  assert.equal(forHome('Nothing could be read from that page. Type it in instead.'), 'Nothing could be read from that page. Fill the fields in yourself.');
+  assert.equal(forHome('Only StreetEasy listing links can be read. Paste a StreetEasy link, or type it in.'), 'Only StreetEasy listing links can be read. Paste a StreetEasy link, or fill the fields in yourself.');
+  assert.equal(forHome('Too many reads at once.'), 'Too many reads at once.');
 });

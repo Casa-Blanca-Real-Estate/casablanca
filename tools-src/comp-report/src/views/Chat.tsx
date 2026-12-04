@@ -6,7 +6,7 @@ import seLogo from '../assets/streeteasy-logo.svg';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError, chatApi, streamTurn, type HubertEmailEdit, type HubertHomeEdit, type HubertView, type ShownMessage, type TrailEntry, type TrailSource } from '../api.ts';
 import type { Chip } from './hubert/copy.ts';
-import { pastStep, type Guide } from './hubert/guides.ts';
+import { askPlaceholder, pastStep, type Guide } from './hubert/guides.ts';
 import type { GuideStep } from '../../workspace/state.ts';
 import { HubertNote, HubertText } from './hubert/markdown.tsx';
 import { CARDS_PER_SEARCH, isListingPage } from '../../server/web-search.ts';
@@ -535,7 +535,7 @@ export function Chat({ reportId, readOnly = false, onCount, intro, chips = [], o
           <textarea
             ref={input}
             aria-label="Ask Hubert"
-            placeholder="Ask Hubert about the listings…"
+            placeholder={askPlaceholder(step)}
             rows={1}
             value={draft}
             onChange={(e) => {

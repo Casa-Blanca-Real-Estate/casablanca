@@ -2,7 +2,7 @@
 // features in its intake without losing what the pickers can't show.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanFeatures, homeFeatures, isTag, sharedCount, toggleFeature, withHomeFeatures } from './features.ts';
+import { chipWord, cleanFeatures, homeFeatures, isTag, sharedCount, toggleFeature, withHomeFeatures } from './features.ts';
 import type { Intake } from './state.ts';
 
 const AS_OF = '2026-10-15';
@@ -22,7 +22,7 @@ test('toggling: a single group switches or clears, a multi group adds or removes
 });
 
 test('the home: a picked chip is written; what the pickers can’t show stays', () => {
-  // A home read from its listing: outdoor space of no named kind with its size, a river view and a city one, a doorman.
+  // A home read from its listing: outdoor space of no named kind (it picks Other, #31) with its size, a river view and a city one, a doorman.
   const intake: Intake = {
     outdoorKind: { value: 'outdoor_space', asOf: AS_OF, from: 'listing' } as Intake['outdoorKind'],
     outdoorSqft: { value: 300, asOf: AS_OF },
@@ -30,7 +30,7 @@ test('the home: a picked chip is written; what the pickers can’t show stays', 
     building: { value: ['Doorman'], asOf: AS_OF },
   };
   const f = homeFeatures(intake);
-  assert.deepEqual(f, { outdoor: [], views: ['City'], building: ['Doorman'], wellness: [], shared_outdoor: [] });
+  assert.deepEqual(f, { outdoor: ['Other'], views: ['City'], building: ['Doorman'], wellness: [], shared_outdoor: [] });
   // Adding a gym touches nothing else.
   const gym = withHomeFeatures(intake, toggleFeature(f, 'building', 'Gym'), AS_OF);
   assert.equal(gym.outdoorKind?.value, 'outdoor_space');
@@ -168,7 +168,7 @@ test('a pasted link fills the home: neighborhood, rooms, Building, policies, cor
   assert.deepEqual(f.building, ['Doorman', 'Elevator', 'Live-in super', 'Laundry in building', 'Bike room', 'Storage', 'Parking']);
   assert.deepEqual(f.wellness, ['Gym']);
   assert.deepEqual(f.shared_outdoor, ['Roof deck', 'Courtyard']);
-  assert.deepEqual(f.corner, ['Corner unit']);
+  assert.deepEqual(f.corner, ['Yes']);
   assert.deepEqual(f.outdoor, ['Balcony']);
   // The agent's own values stand.
   const mine = homeFromListing(listingFixture(COOP), { asOf: '2026-10-21', url: COOP_URL }, {
@@ -196,7 +196,7 @@ test('comps get the same pickers from their records — a link’s, and a stored
     wellness: ['Gym'],
     shared_outdoor: ['Roof deck', 'Courtyard'],
     policies: ['Pets allowed', 'Smoke-free', 'Pied-à-terre allowed', 'Sublets allowed', 'Guarantors accepted'],
-    corner: ['Corner unit'],
+    corner: ['Yes'],
     outdoor: ['Balcony'],
     views: ['City'],
   });
@@ -233,4 +233,13 @@ test('the home’s kind label and its flags (NB-2 A): filled from the read, the 
   assert.equal(read({ property_type: 'Mansion' }).kind, undefined, 'a type the tool doesn’t know sets no kind');
   assert.equal(homeKindLabel({}), null);
   assert.equal(kindFromListing(compRecordFromListing({ address: '1 Test Street' }, { as_of: '2026-10-21' }).record), null);
+});
+
+test('Corner takes Yes and No, a stored "Corner unit" reads as Yes, and the home’s outdoor space has Other (2026-12-04 walk, #31)', () => {
+  assert.deepEqual(cleanFeatures({ corner: ['Corner unit'] }).corner, ['Yes']);
+  assert.deepEqual(cleanFeatures({ corner: ['No'] }).corner, ['No']);
+  assert.equal(chipWord('corner', 'Yes'), 'Corner unit');
+  assert.equal(chipWord('corner', 'No'), null);
+  assert.equal(chipWord('outdoor', 'None'), null);
+  assert.deepEqual(cleanFeatures({ outdoor: ['Other'] }).outdoor, ['Other']);
 });

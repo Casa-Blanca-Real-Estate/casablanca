@@ -1,7 +1,7 @@
 // Hubert's step guides: a past step's note folds (Kimani, 2026-12-04).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pastStep, reachedGuides } from './guides.ts';
+import { askPlaceholder, pastStep, reachedGuides } from './guides.ts';
 
 test('a step is past once the agent is on a later one; one comp at a time is part of Sort', () => {
   assert.equal(pastStep('home', 'comps'), true);
@@ -16,4 +16,10 @@ test('a step is past once the agent is on a later one; one comp at a time is par
 test('the guides reached, oldest first', () => {
   const g = reachedGuides({ sort: '2026-12-04T10:05:00Z', home: '2026-12-04T10:00:00Z' }, 'buyer');
   assert.deepEqual(g.map((x) => x.step), ['home', 'sort']);
+});
+
+test('the chat box asks about the step the agent is on', () => {
+  assert.equal(askPlaceholder('send'), 'Ask Hubert about the email…');
+  assert.equal(askPlaceholder('sort'), 'Ask Hubert about the comps…');
+  assert.equal(askPlaceholder(null), 'Ask Hubert about the listings…');
 });

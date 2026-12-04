@@ -10,11 +10,11 @@
 // word them (src/views/findings/findings.ts).
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import type { CompOut, EngineOutput, Figure, ListingStatus, PairOut, Result, ResultKind } from '../../../engine/index.ts';
-import { clientPrice, countWord, pct, psf, sqft, usd } from '../../../workspace/format.ts';
+import { clientPrice, columnPrice, countWord, pct, psf, sqft, usd } from '../../../workspace/format.ts';
 import { answerResult, estimatesChangeTheAnswer } from '../../../workspace/reading.ts';
 import { noteOf } from '../../../workspace/state.ts';
 import { at, fixedAxis, span } from '../findings/axis.ts';
-import { engineWhy, hubertTake, positionLine, statusTiles, stillNeeded, type TakeSegment } from '../findings/findings.ts';
+import { engineWhy, gapWords, hubertTake, positionLine, statusTiles, stillNeeded, type TakeSegment } from '../findings/findings.ts';
 import { MoneyInput } from '../findings/MoneyInput.tsx';
 import { Info } from '../newcomp/Frame.tsx';
 import { compAddress, compPrice, compStatus, listingUrl, rowPsf, STATUS_LABEL, STATUS_ORDER } from './comps.tsx';
@@ -372,7 +372,7 @@ function PriceTable({ ws, r }: { ws: Workspace; r: Result }) {
             <div key={row.step} className={`fi-pt-cell fi-pt-${row.step}`} title={who || undefined}>
               <span className="fi-pt-step">{STEP[row.step]}</span>
               <span className="fi-pt-rate">{psf(row.per_sqft.value)} / sq ft</span>
-              <span className="fi-pt-price" title={usd(row.price.value)}>{clientPrice(row.price.value)}</span>
+              <span className="fi-pt-price" title={usd(row.price.value)}>{columnPrice(row.price.value)}</span>
               {who && <span className="fi-pt-who">{who}</span>}
             </div>
           );
@@ -547,34 +547,36 @@ function WorkedOut({ ws, output, both, kind }: { ws: Workspace; output: EngineOu
         </Row>
       )}
       {kinds.map((k) => <Pairs key={`pairs:${k}`} ws={ws} r={output.results[k]} label={both ? output.results[k].label : null} />)}
+      {needed.fillable.length > 0 && (
       <div className="fi-sub">
         <span className="fi-sub-k">What the tool still needs</span>
-        {needed.fillable.length === 0 ? <p className="fi-quiet">Nothing you can fill in.</p> : (
           <ul className="fi-plain">
             <li className="fi-needed-sum">{needed.words}.</li>
             {needed.fillable.map((g, i) => (
               <li key={i}>
-                {engineWhy(g.message)}{g.results.length === 1 ? <span className="fi-quiet-inline"> ({RESULT_WORDS[g.results[0]!]})</span> : null}
+                {gapWords(g)}{g.results.length === 1 ? <span className="fi-quiet-inline"> ({RESULT_WORDS[g.results[0]!]})</span> : null}
                 {g.target === 'subject' && !ws.readOnly && <> <button type="button" className="link" onClick={() => ws.openStart('details')}>Fill it in</button></>}
                 {g.target && g.target !== 'subject' && byId.get(g.target) && <span className="fi-quiet-inline"> — {compAddress(byId.get(g.target)!)}</span>}
               </li>
             ))}
           </ul>
-        )}
       </div>
+      )}
       {warnings.length + needed.rest.length > 0 && (
         <div className="fi-sub">
           <span className="fi-sub-k">Warnings</span>
           <ul className="fi-plain">
             {needed.rest.map((g, i) => (
               <li key={`gap:${i}`}>
-                {engineWhy(g.message)}{g.results.length === 1 ? <span className="fi-quiet-inline"> ({RESULT_WORDS[g.results[0]!]})</span> : null}
+                {gapWords(g)}{g.results.length === 1 ? <span className="fi-quiet-inline"> ({RESULT_WORDS[g.results[0]!]})</span> : null}
                 {g.target && g.target !== 'subject' && byId.get(g.target) && <span className="fi-quiet-inline"> — {compAddress(byId.get(g.target)!)}</span>}
               </li>
             ))}
-            {warnings.map((w, i) => (
-              <li key={i}>{engineWhy(w.message)}{w.comp_ids.length > 0 && <span className="fi-quiet-inline"> — {w.comp_ids.map((id) => (byId.get(id) ? compAddress(byId.get(id)!) : id)).join('; ')}</span>}</li>
-            ))}
+            {warnings.map((w, i) => {
+              // A warning that already names its comp doesn't name it again (2026-12-04 walk).
+              const names = w.comp_ids.map((id) => (byId.get(id) ? compAddress(byId.get(id)!) : id)).filter((n) => !w.message.includes(n));
+              return <li key={i}>{engineWhy(w.message)}{names.length > 0 && <span className="fi-quiet-inline"> — {names.join('; ')}</span>}</li>;
+            })}
           </ul>
         </div>
       )}
@@ -607,7 +609,7 @@ function Pairs({ ws, r, label }: { ws: Workspace; r: Result; label: string | nul
         ? <ul className="fi-plain">{p.clean_pair_evidence.filter((e) => ws.sf || !/sq ?ft/i.test(e.summary)).map((e) => <li key={`${e.evidence_class}:${e.key}`}>{e.summary}</li>)}</ul>
         : <p className="fi-quiet">No clean pairs yet: every pair differs in more than one factor, so none shows what one factor is worth here.</p>}
       <details className="fi-pairs">
-        <summary>All {p.pairs.length} pair{p.pairs.length === 1 ? '' : 's'}</summary>
+        <summary>{p.pairs.length === 1 ? 'The one pair' : `All ${p.pairs.length} pairs`}</summary>
         <ul className="fi-plain">
           {p.pairs.map((x) => (
             <li key={`${x.evidence_class}:${x.higher}:${x.lower}`}>

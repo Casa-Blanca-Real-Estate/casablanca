@@ -195,7 +195,8 @@ export function SortStep({ ws }: StepProps) {
 
 /** "3 comps to check against its page, then a tier for each", n of n checked, CHECK THE NEXT → (comps.md §4). */
 function CheckBanner({ ws, total, left, onNext }: { ws: Workspace; total: number; left: number; onNext: () => void }) {
-  if (!total || ws.readOnly) return null;
+  // Everything checked and sorted: nothing left for the banner to ask (2026-12-04 walk, #27).
+  if (!total || ws.readOnly || (!left && !ws.readiness.incomplete.length)) return null;
   const done = total - left;
   return (
     <div className={`so-banner${left ? ' open' : ''}`} role="status">

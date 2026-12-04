@@ -201,7 +201,7 @@ export function DealTerms({ ws }: StepProps) {
   return (
     <div className="fi-terms">
       <div className="fi-terms-head">
-        <span className="fi-k">Terms <DecisionTag id="D-10" /></span>
+        <span className="fi-k">Deal terms <DecisionTag id="D-10" /></span>
         <select
           aria-label="Deal terms template"
           className="fi-select"
@@ -213,7 +213,8 @@ export function DealTerms({ ws }: StepProps) {
             else if (next !== terms?.template) ws.setDealTerms({ template: next });
           }}
         >
-          <option value="">None</option>
+          {/* "None" read as an empty value beside the label (2026-12-04 walk, #25): this is a choice to add them. */}
+          <option value="">Not added</option>
           {offered.map((o) => <option key={o} value={o}>{TEMPLATE_LABEL[o]}</option>)}
         </select>
       </div>

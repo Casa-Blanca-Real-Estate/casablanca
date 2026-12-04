@@ -89,3 +89,13 @@ const RANK: Record<GuideStep, number> = { home: 0, details: 1, comps: 2, sort: 3
 export function pastStep(step: GuideStep, now: GuideStep | null | undefined): boolean {
   return now ? RANK[step] < RANK[now] : false;
 }
+
+const ASK_ABOUT: Record<GuideStep, string> = {
+  home: 'the home', details: 'the home', comps: 'the comps', sort: 'the comps', review: 'the comps',
+  gate: 'your number', findings: 'the findings', send: 'the email', done: 'the report',
+};
+
+/** The chat box's placeholder for the step the agent is on (2026-12-04 walk, #28): "Ask Hubert about the email…" on Send. */
+export function askPlaceholder(now: GuideStep | null | undefined): string {
+  return `Ask Hubert about ${now ? ASK_ABOUT[now] : 'the listings'}…`;
+}
