@@ -141,7 +141,7 @@ export async function startNotebookServer(opts: { port?: number; env?: Record<st
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = await startNotebookServer({ port: Number(process.argv[2] ?? 8899) });
   console.log(`dev notebook (local): ${s.url}/tools/dev-notebook/`);
 }

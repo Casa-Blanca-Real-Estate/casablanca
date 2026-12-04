@@ -6,7 +6,8 @@ import seLogo from '../assets/streeteasy-logo.svg';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError, chatApi, streamTurn, type HubertEmailEdit, type HubertHomeEdit, type HubertView, type ShownMessage, type TrailEntry, type TrailSource } from '../api.ts';
 import type { Chip } from './hubert/copy.ts';
-import type { Guide } from './hubert/guides.ts';
+import { askPlaceholder, pastStep, type Guide } from './hubert/guides.ts';
+import type { GuideStep } from '../../workspace/state.ts';
 import { HubertNote, HubertText } from './hubert/markdown.tsx';
 import { CARDS_PER_SEARCH, isListingPage } from '../../server/web-search.ts';
 
@@ -255,17 +256,26 @@ export function friendlyError(err: unknown): string {
   return raw || 'Hubert couldn’t be reached.';
 }
 
-/** A step guide (hubert/guides.ts): a new section of the chat, with Hubert's preset note for the step. */
-function GuideNote({ guide }: { guide: Guide }) {
+/**
+ * A step guide (hubert/guides.ts): a new section of the chat, with Hubert's preset note for the step. Once the
+ * agent is past its step, the note folds to its title (Kimani, 2026-12-04); the title opens it again.
+ */
+function GuideNote({ guide, past }: { guide: Guide; past: boolean }) {
+  const [open, setOpen] = useState(!past);
+  useEffect(() => {
+    setOpen(!past);
+  }, [past]);
   return (
-    <div className="hb-guide" role="note">
-      <div className="hb-guide-rule"><span>{guide.title}</span></div>
-      <div className="hb-bubble hb-guide-text">{guide.text}</div>
+    <div className={`hb-guide${open ? '' : ' folded'}`} role="note">
+      <button type="button" className="hb-guide-rule" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? 'Fold this step’s note' : 'Show this step’s note'}>
+        <span>{guide.title} <span className="hb-guide-caret" aria-hidden="true">{open ? '▾' : '▸'}</span></span>
+      </button>
+      {open && <div className="hb-bubble hb-guide-text">{guide.text}</div>}
     </div>
   );
 }
 
-export function Chat({ reportId, readOnly = false, onCount, intro, chips = [], onAction, beforeAsk, onAsk, onEmailEdit, onHomeEdit, onCompsChanged, onJump, undo, finds, view, guides = [], queued, onQueuedTaken }: {
+export function Chat({ reportId, readOnly = false, onCount, intro, chips = [], onAction, beforeAsk, onAsk, onEmailEdit, onHomeEdit, onCompsChanged, onJump, undo, finds, view, guides = [], step, queued, onQueuedTaken }: {
   reportId: string;
   readOnly?: boolean;
   /** How many messages the agent has sent, after each load. */
@@ -295,6 +305,8 @@ export function Chat({ reportId, readOnly = false, onCount, intro, chips = [], o
   view?: () => HubertView;
   /** The step guides reached, oldest first: each sits among the messages at the time the agent reached its step. */
   guides?: (Guide & { at: string })[];
+  /** The step the agent is on: the guides of steps before it fold. */
+  step?: GuideStep | null;
   /** A question another screen asked him (Send's "Ask Hubert to review"): asked once he's free, then taken. */
   queued?: string | null;
   onQueuedTaken?: () => void;
@@ -476,7 +488,7 @@ export function Chat({ reportId, readOnly = false, onCount, intro, chips = [], o
           const out: ReactNode[] = [];
           const guide = () => {
             const it = guides[g++]!;
-            out.push(<GuideNote key={`g-${it.step}`} guide={it} />);
+            out.push(<GuideNote key={`g-${it.step}`} guide={it} past={pastStep(it.step, step)} />);
           };
           for (const m of shown) {
             while (g < guides.length && guides[g]!.at <= m.createdAt) guide();
@@ -523,7 +535,7 @@ export function Chat({ reportId, readOnly = false, onCount, intro, chips = [], o
           <textarea
             ref={input}
             aria-label="Ask Hubert"
-            placeholder="Ask Hubert about the listings…"
+            placeholder={askPlaceholder(step)}
             rows={1}
             value={draft}
             onChange={(e) => {

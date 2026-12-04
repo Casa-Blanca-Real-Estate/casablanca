@@ -10,8 +10,8 @@ phone width.
 At the start, typecheck and the engine tests passed and the comp report tests were 449/450 (the failure
 is #29).
 
-Status: **Fixed** (in this PR, branch `claude/comp-report-walk-fixes`), **Open** (not started), or
-**Check** (needs a look with the real model or on production).
+Status: **Fixed** (in the first PR, branch `claude/comp-report-walk-fixes`, unless it says the second PR,
+`claude/comp-report-walk-fixes-2`), **Open** (not started), or **Check** (needs a look with the real model or on production).
 
 ## Bugs
 
@@ -47,6 +47,8 @@ Status: **Fixed** (in this PR, branch `claude/comp-report-walk-fixes`), **Open**
 | Sort's banner: "Hubert read their pages; the facts he read carry a dot. Anything off: Fix a fact, or Remove." goes behind an ⓘ beside the banner's line (and the all-checked line's ★ / ✕ note with it). | **Done** (`workspace/SortStep.tsx`) |
 | Obvious subtitles go ("no-shit-Sherlock lines"): deleted, or behind an ⓘ when they carry real how-to. So far: "· the email’s first line" under Headline, and the "Email preview" label. | **Done**, and a standing rule for these sessions |
 | A Sort row's "Needs tier" label goes by the tier picker, and the second yellow square beside the picker folds into it: one square per row, under the picker. | **Done** (`sort/SortTable.tsx`, `styles/sort.css`) |
+| In Hubert's chat, a step's note folds to its title once the agent is past that step. The title opens it again (second PR). | **Done** (`views/Chat.tsx`, `hubert/guides.ts` `pastStep`) |
+| More obvious lines, second PR: the Home amenities notes hint repeated its placeholder, and "Nothing you can fill in." | **Done** |
 
 ## Layout
 
@@ -63,18 +65,18 @@ Status: **Fixed** (in this PR, branch `claude/comp-report-walk-fixes`), **Open**
 
 | # | Finding | Status |
 |---|---|---|
-| 24 | **Read errors are wrapped twice:** "…or type the comp in.. Fill the fields…", the bot-wall message says why twice, and both say "comp" when it's the home (`newcomp/Window.tsx`, `server/links.ts`). | Open |
-| 25 | **Small wording bugs:** "1 reports", "All 1 pair", "Terms: None · Buyer's terms" showing empty. | Open |
-| 26 | **Money formatting varies:** `$4.3M` beside `$4.23M`; `$6.1M` in one place, `$6.10M` in another. | Open |
-| 27 | **Status repeated three times on Sort** ("8 to finish", "8 to check", "0 of 8"); the card keeps saying "Give each a tier, then Review comps" after everything is tiered. | Open |
-| 28 | **Smaller copy:** the Findings warning about the home's unit type is jargon beside "Nothing you can fill in"; Hubert's placeholder says "Ask Hubert about the listings…" on every step, Send included; "Things to consider" was drafted from one comp's note, so the same text appears twice in the email. | Open; the last one is **Check** with the real model |
+| 24 | **Read errors are wrapped twice:** "…or type the comp in.. Fill the fields…", the bot-wall message says why twice, and both say "comp" when it's the home (`newcomp/Window.tsx`, `server/links.ts`). | **Fixed** (second PR). Each read error says why once. The home's errors say "fill the fields in yourself", and a comp's say "type it in" (`workspace/links.ts` `forHome`, `server/links.ts`, `newcomp/Window.tsx`, `AddCompsScreen.tsx`). |
+| 25 | **Small wording bugs:** "1 reports", "All 1 pair", "Terms: None · Buyer's terms" showing empty. | **Fixed** (second PR). "1 report", "The one pair", and "Deal terms" with "Not added" for an empty choice. |
+| 26 | **Money formatting varies:** `$4.3M` beside `$4.23M`; `$6.1M` in one place, `$6.10M` in another. | **Fixed** (second PR). Findings' price table keeps the zeros (`$4.30M` under `$4.23M`, `columnPrice`). Sentences keep `$4.3M`. That's the three-figure rule in §6.1, and the tests hold it. |
+| 27 | **Status repeated three times on Sort** ("8 to finish", "8 to check", "0 of 8"); the card keeps saying "Give each a tier, then Review comps" after everything is tiered. | **Fixed** (second PR). The header no longer repeats "to check" or "All checked". The card goes once every comp is checked and the report is complete. |
+| 28 | **Smaller copy:** the Findings warning about the home's unit type is jargon beside "Nothing you can fill in"; Hubert's placeholder says "Ask Hubert about the listings…" on every step, Send included; "Things to consider" was drafted from one comp's note, so the same text appears twice in the email. | **Fixed** (second PR), except the last item. Hubert's placeholder follows the step ("Ask Hubert about the email…" on Send, "…the home…" in the setup window). A gap the agent can't fill reads "The home's unit type (penthouse, duplex, loft) isn't compared: the tool has no field for it yet." One the agent can fill says what to add (`findings.ts` `gapWords`). "What the tool still needs" is hidden when there's nothing to fill. A warning that names its comp doesn't name it again. "Things to consider" stays **Check** with the real model. |
 
 ## Code and dev setup
 
 | # | Finding | Status |
 |---|---|---|
-| 29 | **Paths with a space break dev scripts.** `effects.test.ts` fails; the three stand-ins, the notebook CLI and local server, and the agent-pics import exit silently. `new URL(...).pathname` and `import.meta.url === \`file://${argv[1]}\`` don't decode "%20"; `fileURLToPath` fixes it. | Open |
-| 30 | **The design doc has drifted from the build:** 3 setup steps vs 6; Primary/Secondary vs 1st/2nd; the note as the only reason vs tags plus a note. Update `02-screens.md`, or confirm the changes were meant. | Open |
-| 31 | **Home and building options don't match.** Building outdoor space has "Other", the home's doesn't; "Corner" is a single chip with no No. | Open |
-| 32 | **The dev server logs 404s** for `/api/dev/notebook/session` and the stand-in photo links. Noise that hides real errors. | Open |
-| 33 | **Too much is tucked away.** The Access panel holds Studio-wide tool settings inside the comp report; the Mentee tab says "No reports yet" without saying whether there are mentees; "Archived (0)" shows when nothing is archived. | Open |
+| 29 | **Paths with a space break dev scripts.** `effects.test.ts` fails; the three stand-ins, the notebook CLI and local server, and the agent-pics import exit silently. `new URL(...).pathname` and `import.meta.url === \`file://${argv[1]}\`` don't decode "%20"; `fileURLToPath` fixes it. | **Fixed** (second PR). Every script now uses `fileURLToPath`. `effects.test.ts` passes, and the notebook CLI runs from a path with a space. |
+| 30 | **The design doc has drifted from the build:** 3 setup steps vs 6; Primary/Secondary vs 1st/2nd; the note as the only reason vs tags plus a note. Update `02-screens.md`, or confirm the changes were meant. | **Noted** (second PR). A box at the top of `02-screens.md` lists the three places the build moved on, and says the build and the later feedback win. The rest of the doc is unchanged. |
+| 31 | **Home and building options don't match.** Building outdoor space has "Other", the home's doesn't; "Corner" is a single chip with no No. | **Fixed** (second PR). The home's outdoor space has "Other" (the engine's unnamed outdoor space, which used to show as nothing picked). Corner unit is Yes / No, and a stored "Corner unit" reads as Yes (`workspace/features.ts`). |
+| 32 | **The dev server logs 404s** for `/api/dev/notebook/session` and the stand-in photo links. Noise that hides real errors. | **Half fixed** (second PR). The notebook isn't asked for under the Vite dev server, so there's no 404. The stand-in photos stay: the fakes give made-up StreetEasy image URLs on purpose, so the host checks run as on a real read. `CR_DEV_PHOTO_FILE` covers the email's copy. |
+| 33 | **Too much is tucked away.** The Access panel holds Studio-wide tool settings inside the comp report; the Mentee tab says "No reports yet" without saying whether there are mentees; "Archived (0)" shows when nothing is archived. | **Partly fixed** (second PR). "Archived" shows only when something is archived. The everyone view's empty state says "No agent has a report yet", and a mentor with no mentees already gets the line saying so. Moving the Access panel out of the comp report is a design call for Kimani, so it's left as it is. |

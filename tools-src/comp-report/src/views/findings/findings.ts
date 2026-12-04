@@ -321,6 +321,20 @@ export function movedLine(reveal: RevealPin | null | undefined, range: { low: nu
  * (Dispatch 19's `fillable`), and what they are: "2 facts about the home and
  * 1 about a comp to fill in". The rest belong with the warnings.
  */
+/** What the engine's words for the home's kind of unit mean to an agent. */
+const FIELD_HINT: Record<string, string> = { unit_type: ' (penthouse, duplex, loft)' };
+
+/**
+ * A gap in an agent's words (2026-12-04 walk, #28). The engine says "The home's floor would let the engine compare
+ * it with the comps."; a fact the agent can fill reads as what to do, one with no field says it isn't compared yet.
+ */
+export function gapWords(g: Pick<Gap, 'code' | 'message' | 'field' | 'fillable'>): string {
+  const m = g.code === 'subject_fact_missing' ? /^(.+?) would let the engine compare it with the comps\.$/.exec(g.message) : null;
+  if (!m) return engineWhy(g.message);
+  const what = `${m[1]!.charAt(0).toLowerCase()}${m[1]!.slice(1)}${FIELD_HINT[g.field ?? ''] ?? ''}`;
+  return g.fillable ? `Add ${what} to compare it with the comps.` : `${engineWhy(m[1]!)}${FIELD_HINT[g.field ?? ''] ?? ''} isn’t compared: the tool has no field for it yet.`;
+}
+
 export function stillNeeded(gaps: readonly Gap[]): { fillable: Gap[]; rest: Gap[]; words: string | null } {
   const fillable = gaps.filter((g) => g.fillable);
   const rest = gaps.filter((g) => !g.fillable);

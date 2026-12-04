@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CompOut, Tier } from '../../../engine/index.ts';
 import { compDistance } from '../../../workspace/distance.ts';
-import { groupsFor, isTag } from '../../../workspace/features.ts';
+import { chipWord, groupsFor, isTag } from '../../../workspace/features.ts';
 import { psf } from '../../../workspace/format.ts';
 import { latest, reviewOrder, stepDone, takeUnlocked, weakFlag, type ReviewEntry } from '../../../workspace/review.ts';
 import { TagPicker } from '../comp/Pickers.tsx';
@@ -324,7 +324,7 @@ function Step({ ws, row, out, draft, onDraft, save, saving, opened, onOpened, na
     ...(distance?.kind === 'same_building' ? [['Distance', 'Same bldg']] as [string, string][] : []),
   ];
   // 'None' and 'Other' say nothing on a chip without their group: the checks carry what matters.
-  const picked = groups.map((g) => ({ g, opts: (features[g.key] ?? []).filter((o) => o !== 'None' && o !== 'Other') })).filter((x) => x.opts.length);
+  const picked = groups.map((g) => ({ g, opts: (features[g.key] ?? []).filter((o) => o !== 'Other').map((o) => chipWord(g.key, o)).filter((o): o is string => o !== null) })).filter((x) => x.opts.length);
 
   return (
     <>

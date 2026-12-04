@@ -9,6 +9,7 @@
 // The pages it knows are listed below. A page it doesn't know is a 404; the
 // "blocked" one is StreetEasy's bot wall.
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -116,7 +117,7 @@ export async function startFakeFirecrawl(port = 0, opts: { delayMs?: number } = 
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = await startFakeFirecrawl(Number(process.argv[2] ?? 8792));
   console.log(`fake Firecrawl: ${s.url} — pages: ${Object.keys(PAGES).length}`);
 }

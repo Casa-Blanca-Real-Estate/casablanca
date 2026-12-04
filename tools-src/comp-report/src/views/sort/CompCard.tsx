@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
 import type { CompOut } from '../../../engine/index.ts';
 import { workspaceApi, type CompEdit } from '../../api.ts';
 import { compDistance } from '../../../workspace/distance.ts';
-import { cleanFeatures, featuresFromRecord, groupsFor, sharedCount, toggleTag, type Features, type Tag } from '../../../workspace/features.ts';
+import { chipWord, cleanFeatures, featuresFromRecord, groupsFor, sharedCount, toggleTag, type Features, type Tag } from '../../../workspace/features.ts';
 import { isoDay, psf } from '../../../workspace/format.ts';
 import { OVERRIDE_KEYS, type OverrideKey } from '../../../workspace/state.ts';
 import { weakFlag } from '../../../workspace/review.ts';
@@ -525,7 +525,7 @@ export function CompCard({ ws, row, out, id, onEditing, start, collapseAsk = 0, 
           ) : (
             // One row of chips, the shared ones first (the design pass, 2026-11-06): what the comp has, at a glance.
             (() => {
-              const chips = groups.flatMap((g) => (features[g.key] ?? []).filter((o) => o !== 'None').map((o) => ({ key: `${g.key}:${o}`, label: o, shared: Boolean(ws.homeFeatures[g.key]?.includes(o)), group: g.label })));
+              const chips = groups.flatMap((g) => (features[g.key] ?? []).filter((o) => chipWord(g.key, o) !== null).map((o) => ({ key: `${g.key}:${o}`, label: chipWord(g.key, o)!, shared: Boolean(ws.homeFeatures[g.key]?.includes(o)), group: g.label })));
               chips.sort((a, b) => Number(b.shared) - Number(a.shared));
               return chips.length ? (
                 <div className="so-fflat">

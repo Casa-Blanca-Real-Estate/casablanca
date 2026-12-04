@@ -302,6 +302,7 @@ export function Hubert({ ws, side = 'right' }: { ws: Workspace; side?: 'left' | 
         onCompsChanged={ws.reloadComps}
         // In the New comp window each step says its own piece (NewCompBubbles): the step guides wait for the workspace.
         guides={windowStep ? [] : reachedGuides(ws.stepsAt, ws.side)}
+        step={windowStep ? 'details' : ws.guideStep}
         view={ws.view}
         queued={ws.hubertQuestion}
         onQueuedTaken={() => ws.askHubert(null)}

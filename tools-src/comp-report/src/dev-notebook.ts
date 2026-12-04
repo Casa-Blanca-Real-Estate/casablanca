@@ -66,7 +66,8 @@ export function offerDevNotebook(me: Me, identityToken?: () => Promise<string | 
     if (!team || localStorage.getItem(NOTEBOOK_OFF) === '1' || document.querySelector('script[data-cb-dev-notebook]')) return;
     if (hasSession()) return loadBox();
     const refused = Number(localStorage.getItem(REFUSED) || 0);
-    if (!identityToken || Date.now() - refused < 86_400_000) return;
+    // The Vite dev server has no notebook function: asking only logs a 404 (2026-12-04 walk, #32).
+    if (import.meta.env.DEV || !identityToken || Date.now() - refused < 86_400_000) return;
     void identityToken()
       .then((t) => (t ? renewSession(t) : false))
       .then((ok) => ok && loadBox(), () => undefined);

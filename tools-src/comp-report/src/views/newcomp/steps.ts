@@ -52,7 +52,7 @@ export const STEPS: readonly StepDef[] = [
     asks: ['Laundry room on the floor, shared roof deck', 'Is a balcony worth as much as a terrace?'],
   },
   {
-    key: 'amenities', label: 'Home amenities', title: 'Home amenities', notes: 'notes', notesHint: 'light, views, condition, layout',
+    key: 'amenities', label: 'Home amenities', title: 'Home amenities', notes: 'notes', notesHint: '', // the placeholder says it (no obvious subtitles, 2026-12-04)
     notesPlaceholder: 'Light, views, condition, layout, storage', optional: true,
     hubert: 'Tell me about the home in your own words (“renovated, south light, a dishwasher”) and I’ll pick the chips.',
     asks: ['Renovated kitchen, south and west light', 'What counts as “Mint”?'],
