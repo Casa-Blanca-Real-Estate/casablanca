@@ -78,3 +78,14 @@ export function reachedGuides(stepsAt: Partial<Record<GuideStep, string>> | unde
     .map(([step, at]) => ({ step, at, ...GUIDES[step](side) }))
     .sort((a, b) => a.at.localeCompare(b.at));
 }
+
+/** Where each step sits in the flow: one comp at a time is part of Sort. */
+const RANK: Record<GuideStep, number> = { home: 0, details: 1, comps: 2, sort: 3, review: 3, gate: 4, findings: 5, send: 6, done: 7 };
+
+/**
+ * The agent has gone past this guide's step (Kimani, 2026-12-04): its note folds to its title in the chat,
+ * so the step they're on reads first. Going back to a step opens its note again.
+ */
+export function pastStep(step: GuideStep, now: GuideStep | null | undefined): boolean {
+  return now ? RANK[step] < RANK[now] : false;
+}
