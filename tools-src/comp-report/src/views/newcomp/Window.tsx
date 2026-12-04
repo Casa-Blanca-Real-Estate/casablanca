@@ -336,7 +336,8 @@ export function NewCompWindow({ ws, screen, onScreen, onDone, onReports }: {
   const last = index === steps.length - 1;
   const hubOpen = ws.drawerOpen;
   const head = editing ? 'EDIT TARGET PROPERTY' : 'TARGET PROPERTY';
-  const saved = error ? null : ws.busy ? ws.busy : reading ? 'The report is made: anything you type is kept.' : ws.readOnly ? 'Read only' : '✓ Saved as you go';
+  // Edit details has Cancel, which puts back what was changed, so it never claims the changes are already kept.
+  const saved = error ? null : ws.busy ? ws.busy : reading ? 'The report is made: anything you type is kept.' : ws.readOnly ? 'Read only' : editing ? null : '✓ Saved as you go';
 
   let content: ReactNode;
   // While the home's page is read (CR-17, Kimani 2026-11-11): Next waits, but the rail opens every step. What the

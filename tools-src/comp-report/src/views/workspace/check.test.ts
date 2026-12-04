@@ -33,3 +33,13 @@ test('flags: distance, age, the floor band, an estimated size', () => {
   const fine = comp({ status_date: '2026-09-01', floor: 15, area_sqft: 1950 });
   assert.deepEqual(guidanceFlags(fine, home, { sameBuilding: true, miles: null }, '17L', 'condo', '2026-11-18'), []);
 });
+
+test('flags: any type but the report’s, which the numbers leave out, says so on the comp', () => {
+  const at = (t: string, type: 'condo' | 'coop' = 'condo') =>
+    guidanceFlags(comp({ status_date: '2026-09-01', floor: 15, area_sqft: 1950, property_type: t }), home, { sameBuilding: true, miles: null }, '17L', type, '2026-11-18').map((f) => f.short);
+  assert.deepEqual(at('coop'), ['A co-op, not a condo']);
+  assert.deepEqual(at('condo', 'coop'), ['A condo, not a co-op']);
+  assert.deepEqual(at('townhouse'), ['A townhouse, not a condo']);
+  assert.deepEqual(at('other'), ['Another type, not a condo']);
+  assert.deepEqual(at('condo'), []);
+});

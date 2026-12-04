@@ -54,7 +54,8 @@ export function SortStep({ ws }: StepProps) {
   // The rows top to bottom, for Hubert's get_view: "comps 1 and 2" counts as Sort shows them.
   const order = groups.flatMap((g) => g.rows.map((r) => r.rcId)).filter((x): x is string => Boolean(x)).join(',');
   // The comps still to check, top to bottom as Sort shows them (all of them, whatever the filter).
-  const unchecked = groupRows(rows).flatMap((g) => g.rows).filter((r) => r.c.unconfirmed && r.group !== 'unsortable');
+  // Each group in the same order as its rows on screen, so Looks right opens the row below, not one further down.
+  const unchecked = groupRows(rows).flatMap((g) => sortRows(g.rows, sort)).filter((r) => r.c.unconfirmed && r.group !== 'unsortable');
   const [checking, setChecking] = useState<string | null>(() => (ws.readOnly ? null : unchecked[0]?.c.id ?? null));
   const [jump, setJump] = useState(0);
   // Until the agent opens or closes one, the first unchecked comp as Sort shows them is the one open.

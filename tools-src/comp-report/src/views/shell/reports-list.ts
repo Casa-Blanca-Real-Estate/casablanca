@@ -120,15 +120,20 @@ export const STAGE_LABEL: Record<Stage, string> = { sort: 'Sort', findings: 'Fin
 /** The status square's class (the shared .sq set): Send ink, Sort yellow, Findings lavender, Sent hollow. */
 export const STAGE_SQUARE: Record<Stage, string> = { sort: 'yellow', findings: 'in_contract', send: 'sold', sent: 'sent' };
 
-/** "Sort · 3 unsorted" while comps still need a tier; the stage's name otherwise. */
+/** Still sorting with no comps in yet: the report was left before any came in, so it's on Add comps. */
+const noCompsYet = (r: Report): boolean => stageOf(r) === 'sort' && r.comps === 0;
+
+/** "Add comps" before any are in; "Sort · 3 unsorted" while comps still need a tier; the stage's name otherwise. */
 export function stageLabel(r: Report): string {
   const stage = stageOf(r);
+  if (noCompsYet(r)) return 'Add comps';
   if (stage === 'sort' && r.unsorted) return `Sort · ${r.unsorted} unsorted`;
   return STAGE_LABEL[stage];
 }
 
 /** The screen a row opens on: where the report got to. Sort is the default, so it needs no step. */
 export function screenFor(r: Report): ScreenId | undefined {
+  if (noCompsYet(r)) return 'comps';
   const stage = stageOf(r);
   return stage === 'sent' ? 'done' : stage === 'sort' ? undefined : stage;
 }

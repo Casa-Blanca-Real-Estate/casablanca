@@ -228,6 +228,13 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
       (d) => {
         if (!live) return;
         setData(d);
+        // Opened with no step named and nothing in yet (left during New comp, or a bare link): Add comps, not an empty Sort.
+        const q = new URLSearchParams(location.search);
+        if (!q.get('step') && !q.get('start') && d.comps.length === 0 && d.imports.length === 0 && !d.reads.some((r) => r.purpose === 'comp')) {
+          screenRef.current = 'comps';
+          setScreen('comps');
+          setDrawerOpen(true);
+        }
         setBriefState((d.brief ?? {}) as Brief);
         setCallState(d.call as CallState | null);
         setTargetState(d.target as TargetState | null);

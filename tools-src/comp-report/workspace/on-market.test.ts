@@ -48,3 +48,17 @@ test('nothing known is null', () => {
   assert.equal(onMarket(record({}), '2026-10-28'), null);
   assert.equal(onMarketLine(null), null);
 });
+
+test('a delisted listing’s ask is its last, not “now”, and the line says when it came off', () => {
+  const m = onMarket(record({
+    status: 'off_market',
+    facts: { original_list_price: 4_150_000 },
+    history: [
+      { date: '2025-03-03', event: 'Listed', kind: 'listed', price: 4_150_000 },
+      { date: '2025-05-12', event: 'Price decreased', kind: 'price_change', price: 3_995_000 },
+      { date: '2025-08-30', event: 'Delisted', kind: 'off_market', price: null },
+    ],
+  }), '2026-12-04');
+  assert.equal(m?.live, false);
+  assert.equal(onMarketLine(m), 'First asking $4,150,000 · 1 price cut, last $3,995,000 · taken off the market Aug 30, 2025.');
+});

@@ -18,6 +18,7 @@ import type { ListingStatus } from '../../../engine/index.ts';
 import type { WorkspaceComp } from '../../../workspace/engine-input.ts';
 import { addressOf, urlOf, type EmailStatus } from '../../../workspace/email.ts';
 import { clientPrice, psf, sqft } from '../../../workspace/format.ts';
+import { sizeEstimated } from '../workspace/check.ts';
 import { DISCLAIMER, HEADLINE_PLACEHOLDER, SAMPLE_BANNER } from '../../../workspace/frame.ts';
 
 // ─── Reading the Full draft back ─────────────────────────────────────────────
@@ -199,7 +200,8 @@ export function designedComps(
     const parts = [`${STATUS_WORD[status]}${when}`];
     if (sameStreet(comp.record.identity.address.street, args.homeStreet)) parts.push('Same building');
     else if (f.floor) parts.push(`Floor ${f.floor.value}`);
-    if (args.sf && f.area_sqft) parts.push(sqft(f.area_sqft.value));
+    // An estimated size keeps its "~" for the client, as it shows everywhere else.
+    if (args.sf && f.area_sqft) parts.push(sqft(f.area_sqft.value, sizeEstimated(comp)));
     const price = status === 'sold' ? clientPrice(f.sale_price?.value) : `${clientPrice(f.list_price?.value)} ask`;
     const rate = args.sf ? args.rate?.(comp) ?? null : null;
     const photo = args.photo ? args.photo(comp) ?? null : comp.judgment?.photos?.[0] ?? null;

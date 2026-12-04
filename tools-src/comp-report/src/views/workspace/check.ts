@@ -24,7 +24,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const word = (n: number) => WORDS[n] ?? String(n);
 
-function sizeEstimated(c: WorkspaceComp): boolean {
+/** The comp's size is its source's estimate (StreetEasy's "~"), unless the agent put in their own. */
+export function sizeEstimated(c: WorkspaceComp): boolean {
   const a = c.record.facts.area_sqft;
   return Boolean(a && (c.record.flags.approx_area || a.confidence === 'approx' || a.confidence === 'guesstimate'));
 }
@@ -70,6 +71,11 @@ function monthsBetween(from: string, to: string): number {
   return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth()) - (b.getUTCDate() < a.getUTCDate() ? 1 : 0);
 }
 
+/** A comp's type as a flag says it: "a co-op", "a townhouse"; "another type" for a type the page didn't name. */
+const TYPE_WORD: Record<string, string> = {
+  condo: 'a condo', coop: 'a co-op', condop: 'a condop', townhouse: 'a townhouse', multi_family: 'a multi-family', other: 'another type',
+};
+
 /**
  * What doesn't fit the guidance, first the strongest: distance, age, a floor outside the band, an estimated size,
  * a different type. `home` is the home's short name (17L); `type` the report's pricing basis.
@@ -111,11 +117,14 @@ export function guidanceFlags(c: WorkspaceComp, intake: Intake, where: Where, ho
       long: 'The listing gives its size as an estimate, so its $/ft counts only in the result with estimates.',
     });
   }
+  // Any type but the report's: the engine keeps it out of every number (like for like only), so the comp says so.
   const t = f.property_type?.value;
-  if (t && (t === 'condo' || t === 'coop') && t !== type) {
+  if (t && t !== type) {
+    const kind = TYPE_WORD[t] ?? 'another type';
+    const mine = type === 'coop' ? 'co-op' : 'condo';
     out.push({
-      short: `A ${t === 'coop' ? 'co-op' : 'condo'}, not a ${type === 'coop' ? 'co-op' : 'condo'}`,
-      long: `It’s a ${t === 'coop' ? 'co-op' : 'condo'}, and this report prices a ${type === 'coop' ? 'co-op' : 'condo'}. The two sell differently: keep it as context, or take it out.`,
+      short: `${kind[0]!.toUpperCase()}${kind.slice(1)}, not a ${mine}`,
+      long: `It’s ${kind}, and this report prices a ${mine}. Only ${mine}s count in the numbers, so this one is kept as context only: keep it for that, or take it out.`,
     });
   }
   return out;

@@ -510,7 +510,7 @@ function WorkedOut({ ws, output, both, kind }: { ws: Workspace; output: EngineOu
       <Row k="Range from">{r.range ? `The ${n === 1 ? 'closest sale' : `${n} closest sales`}, 1st tier only` : `No range yet: ${engineWhy(r.range_unavailable_because ?? 'the analysis needs more to go on')}`}</Row>
       {ws.sf && size && (
         <Row k="Size" flag={Boolean(size.estimate)}>
-          {sqft(size.value)}{size.estimate ? ', your estimate. Confirm with the floor plan' : size.from === 'listing' ? ', from StreetEasy' : ''}
+          {sqft(size.value, Boolean(size.approx || size.estimate))}{size.estimate ? ', your estimate. Confirm with the floor plan' : size.from === 'listing' ? (size.approx ? ', StreetEasy’s estimate' : ', from StreetEasy') : ''}
         </Row>
       )}
       <Row k="Why your number" flag={!call?.note?.trim()}>
