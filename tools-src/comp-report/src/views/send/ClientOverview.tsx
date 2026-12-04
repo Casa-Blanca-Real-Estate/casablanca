@@ -182,7 +182,7 @@ export function YourLines({ ws, m }: { ws: Workspace; m: SendModel }) {
 
       <div className="se-field se-line">
         <span className="se-line-head">
-          <label className="fh" htmlFor="cw-headline">Headline <span className="opt">· the email’s first line</span></label>
+          <label className="fh" htmlFor="cw-headline">Headline</label>
           <HeadlineDrafts m={m} />
         </span>
         <textarea

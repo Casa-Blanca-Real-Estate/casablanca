@@ -45,17 +45,18 @@ Status: **Fixed** (in this PR, branch `claude/comp-report-walk-fixes`), **Open**
 | What | Status |
 |---|---|
 | Sort's banner: "Hubert read their pages; the facts he read carry a dot. Anything off: Fix a fact, or Remove." goes behind an ⓘ beside the banner's line (and the all-checked line's ★ / ✕ note with it). | **Done** (`workspace/SortStep.tsx`) |
+| Obvious subtitles go ("no-shit-Sherlock lines"): deleted, or behind an ⓘ when they carry real how-to. So far: "· the email’s first line" under Headline, and the "Email preview" label. | **Done**, and a standing rule for these sessions |
 | A Sort row's "Needs tier" label goes by the tier picker, and the second yellow square beside the picker folds into it: one square per row, under the picker. | **Done** (`sort/SortTable.tsx`, `styles/sort.css`) |
 
 ## Layout
 
 | # | Finding | Status |
 |---|---|---|
-| 18 | **Errors collide with other text.** The start box's link error overlaps the hint under it; on "your number", fixing the error shifts the button, so a click missed Lock it in. | Open |
-| 19 | **The Send writer isn't a real overlay.** It's pinned inside the panel: the header and stepper stay live, Next is two scroll levels down, and "Read the full email" shows through. | Open |
-| 20 | **Hubert overlaps the email when open.** "EMAIL PREVIEW" and Edit run into the email's header. | Open |
-| 21 | **Widths are inconsistent.** Add comps' bottom bar is narrower and offset; rows still reading are half-width; the page width changes between Sort and Findings. | Open |
-| 22 | **The setup modal jumps vertically** between tabs as its height changes. | Open |
+| 18 | **Errors collide with other text.** The start box's link error overlaps the hint under it; on "your number", fixing the error shifts the button, so a click missed Lock it in. | **Fixed.** The start box's message sits under the field in the flow and pushes the list down; "The low is above the high" sits in the gap under the fields, so nothing moves when it comes or goes. |
+| 19 | **The Send writer isn't a real overlay.** It's pinned inside the panel: the header and stepper stay live, Next is two scroll levels down, and "Read the full email" shows through. | **Fixed.** The cause: the screen's slide-in held a `translateX(0)`, which made the screen the box every `position: fixed` thing inside it is placed in. The animation no longer holds it (`backwards`), and the writer, Review comps and the shell's dialogs render on the page itself (a portal). |
+| 20 | **Hubert overlaps the email when open.** "EMAIL PREVIEW" and Edit run into the email's header. | **Fixed.** When the preview has no room beside the email, Edit sits in a bar above it. The "Email preview" label is gone (an obvious one). |
+| 21 | **Widths are inconsistent.** Add comps' bottom bar is narrower and offset; rows still reading are half-width; the page width changes between Sort and Findings. | **Fixed.** The footer was trapped by the same held transform as #19; it now spans the window beside Hubert as designed. Rows still reading measure the same as the rest. Sort and Findings measure the same moving inside the app; a fresh load can differ only by whether Hubert's panel opens. |
+| 22 | **The setup modal jumps vertically** between tabs as its height changes. | **Fixed.** The window is anchored to the top, so a step of another height grows down instead of moving it. |
 | 23 | **Phones aren't supported** ("Narrow windows aren't laid out yet"; the header overflows). Known. | Open (known) |
 
 ## Copy and cleanup

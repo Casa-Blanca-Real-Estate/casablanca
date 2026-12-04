@@ -1,5 +1,6 @@
 // A small dialog on the dark scrim (Duplicate report, Settings; 2026-11-06): a title, ✕, the body and a
 // footer. Escape and a click on the scrim close it; the page behind doesn't scroll while it's open.
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 export function Dialog({ title, onClose, children, footer, wide = false, testId }: {
@@ -26,7 +27,8 @@ export function Dialog({ title, onClose, children, footer, wide = false, testId 
       removeEventListener('keydown', onKey);
     };
   }, []);
-  return (
+  // On the page itself: the screen's slide-in leaves a transform, which would pin a fixed overlay inside it (2026-12-04 walk, #19).
+  return createPortal(
     <div className="sh-dlg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`sh-dlg${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box} data-testid={testId}>
         <div className="sh-dlg-head">
@@ -36,6 +38,7 @@ export function Dialog({ title, onClose, children, footer, wide = false, testId 
         <div className="sh-dlg-body">{children}</div>
         {footer && <div className="sh-dlg-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

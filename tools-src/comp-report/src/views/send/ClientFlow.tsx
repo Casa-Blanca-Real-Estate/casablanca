@@ -12,6 +12,7 @@
 // they first open a comp, and edits or approves it; they can tell him what to
 // change and redraft. The paragraph is saved on the comp (clientLine) as they
 // leave each step, with who wrote it: the agent, the writer, or both.
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   clientSteps, latestRound, lineBy, MAX_CLIENT_LINE, MAX_LISTING_LINE, OVERVIEW, overviewDone, versionUnlocked, type ClientRound,
@@ -130,7 +131,8 @@ export function ClientFlow({ ws, m, startAt, onClose }: { ws: Workspace; m: Send
     : <button type="button" className="btn primary" disabled={saving} onClick={() => void close()}>See the email</button>;
   const nav = { back, next, error };
 
-  return (
+  // On the page itself: the screen's slide-in leaves a transform, which would pin a fixed overlay inside it (2026-12-04 walk, #19).
+  return createPortal(
     <div className="rv-scrim">
       <div className="rv-modal cw-modal" role="dialog" aria-modal="true" aria-label="Write it for the client" tabIndex={-1} ref={dialog}>
         <div className="rv-head">
@@ -163,7 +165,8 @@ export function ClientFlow({ ws, m, startAt, onClose }: { ws: Workspace; m: Send
           />
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -38,7 +38,8 @@ body:has(.nc-hub.resizing) { cursor: col-resize; user-select: none; }
 /* ─── The stage and the window ────────────────────────────────────────── */
 .nc-stage {
   position: absolute; top: 0; bottom: 0; right: 0; left: var(--nc-hub-w, 0px);
-  display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box;
+  /* Top-anchored, not centred: a step of another height grows down instead of moving the window (2026-12-04 walk, #22). */
+  display: flex; align-items: flex-start; justify-content: center; padding: clamp(24px, 7vh, 80px) 16px 24px; box-sizing: border-box;
   transition: left .3s cubic-bezier(.2,.7,.2,1);
 }
 body:has(.nc-hub.resizing) .nc-stage { transition: none; }

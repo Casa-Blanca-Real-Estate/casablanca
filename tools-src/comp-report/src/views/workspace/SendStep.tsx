@@ -690,7 +690,6 @@ function Preview({ ws, m, onRead, stepButton }: { ws: Workspace; m: SendModel; o
     >
       <div className="se2-sticky-top">
         <div className="se2-tools">
-          <span className="se2-preview-label">Email preview</span>
           {!m.off && (
             <button
               type="button"

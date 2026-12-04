@@ -87,8 +87,9 @@ export function Gate({ ws }: StepProps) {
             <span className="gt-label">Your high</span>
             <MoneyInput id="gt-high" className="gt-money" value={high} onChange={setHigh} placeholder="$" disabled={off} />
           </label>
+          {/* In the gap under the fields, so fixing it doesn't move Lock it in from under the pointer (2026-12-04 walk, #18). */}
+          {low !== null && high !== null && low > high && <p className="gt-error" role="alert">The low is above the high.</p>}
         </div>
-        {low !== null && high !== null && low > high && <p className="gt-error" role="alert">The low is above the high.</p>}
         <div className="gt-why">
           <label className="gt-label" htmlFor="gt-why-text">{practice ? 'Why: which comps, and how you weighed them' : 'Why · optional'}</label>
           <textarea
