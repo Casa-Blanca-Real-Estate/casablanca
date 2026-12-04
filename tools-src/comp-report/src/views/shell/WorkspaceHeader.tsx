@@ -124,7 +124,7 @@ export function StepCta({ ws, className = 'sh-cta' }: { ws: Workspace; className
   if (toCheck > 0) {
     return (
       <span className={className}>
-        <span className="sh-left" aria-live="polite">{toCheck} to check</span>
+        {/* The count is the banner's ("n of n checked"); said here too it was the third time (2026-12-04 walk, #27). */}
         <button type="button" className="btn primary sh-next" disabled title="Check each comp first: CHECK on its row">Review comps →</button>
       </span>
     );
@@ -137,7 +137,6 @@ export function StepCta({ ws, className = 'sh-cta' }: { ws: Workspace; className
   const toReview = ws.screen === 'sort' && !ws.readOnly ? ws.comps.filter((c) => c.judgment && !c.unsortable && !stepDone(c, ws.level)).length : 0;
   return (
     <span className={className}>
-      {ws.screen === 'sort' && !ws.readOnly && ws.comps.length > 0 && <span className="sh-left">All checked</span>}
       {sampleSort && (
         <button type="button" className="btn sh-sample-sort" disabled={Boolean(ws.busy)} onClick={() => void ws.fillSample('sort')}>
           Sort with sample

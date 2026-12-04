@@ -125,3 +125,12 @@ test('the date reads Oct 9, 4:12 PM with an ordinary space, and carries the year
   assert.equal(updatedLabel(new Date(2025, 11, 3, 9, 5).toISOString(), now), 'Dec 3, 2025');
   assert.equal(updatedLabel('not a date', now), '');
 });
+
+test('a report left before any comps came in reads Add comps, and opens there', () => {
+  const empty = r('empty', { stage: 'sort', unsorted: 0, comps: 0 });
+  assert.equal(stageLabel(empty), 'Add comps');
+  assert.equal(screenFor(empty), 'comps');
+  // An older list without the count still reads Sort.
+  assert.equal(stageLabel(r('old', { stage: 'sort', unsorted: 0 })), 'Sort');
+  assert.equal(screenFor(r('old', { stage: 'sort' })), undefined);
+});

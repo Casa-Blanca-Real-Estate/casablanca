@@ -24,7 +24,7 @@ export function checkListingLink(raw: string): LinkCheck {
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`;
   const ref = parseStreetEasyUrl(withScheme);
   if (!ref || !/^https:\/\/streeteasy\.com\//.test(ref.url)) {
-    return { ok: false, reason: 'Only StreetEasy listing links can be read. Paste a StreetEasy link, or type the comp in.' };
+    return { ok: false, reason: 'Only StreetEasy listing links can be read. Paste a StreetEasy link, or type it in.' };
   }
   if (ref.kind === 'rental') return { ok: false, reason: 'That’s a rental listing. Comps are sales.' };
   if (ref.kind === 'building') return { ok: false, reason: 'That’s the building’s page. Paste the unit’s listing.' };
@@ -45,4 +45,14 @@ export function titleFromLink(url: string): string | null {
     .join(' ');
   if (!street) return null;
   return ref.unit_slug ? `${street} #${ref.unit_slug.toUpperCase()}` : street;
+}
+
+/**
+ * A read's message for the home, whose way round a failed read is its fields, not a typed-in comp (2026-12-04
+ * walk, #24): "…Try the link again, or type it in." → "…Try the link again, or fill the fields in yourself."
+ */
+export function forHome(message: string): string {
+  return message.trim()
+    .replace(/,? or type (?:it|the comp) in(?: instead)?\.$/i, ', or fill the fields in yourself.')
+    .replace(/\bType (?:it|the comp) in(?: instead)?\.$/, 'Fill the fields in yourself.');
 }

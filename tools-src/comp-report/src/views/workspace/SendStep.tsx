@@ -7,7 +7,7 @@
 //   preview, each with Hide/Show in the email and, where the words are the fix,
 //   Fix in place; the client's words still to write; Ask Hubert to review),
 //   1 · Email subject (the subject, Copy & open in Gmail, copy only, Gmail
-//   draft · soon, the plain-text fallbacks), 2 · Text msg (opens once the
+//   draft later, the plain-text fallbacks), 2 · Text msg (opens once the
 //   email is out).
 //
 //   The preview: the designed email, filling the window's height and
@@ -329,10 +329,9 @@ function IssueRow({ i, m, canChange }: { i: SendIssue; m: SendModel; canChange: 
   );
 }
 
-/** 1 · Email subject: the subject, Copy & open in Gmail, copy only, Gmail draft · soon, and the plain text. */
+/** 1 · Email subject: the subject, Copy & open in Gmail, copy only, and the plain text. */
 function EmailCard({ ws, m, flow, onWrite }: { ws: Workspace; m: SendModel; flow: Flow; onWrite: () => void }) {
   const [tip, setTip] = useState(false);
-  const [draftTip, setDraftTip] = useState(false);
   const [plain, setPlain] = useState(false);
   const locked = !flow.read;
   const blocked = !m.copyable;
@@ -383,16 +382,7 @@ function EmailCard({ ws, m, flow, onWrite }: { ws: Workspace; m: SendModel; flow
           </span>
         )}
       </div>
-      <div className="se2-help">
-        <button type="button" className="se2-soon" aria-disabled="true" onMouseEnter={() => setDraftTip(true)} onMouseLeave={() => setDraftTip(false)} onFocus={() => setDraftTip(true)} onBlur={() => setDraftTip(false)}>
-          Gmail draft · soon
-        </button>
-        {draftTip && (
-          <span role="tooltip" className="se2-tipcard">
-            Coming: puts the finished email straight into your Gmail drafts, formatted and addressed, with nothing to paste. It needs Casa’s Google sign-in first.
-          </span>
-        )}
-      </div>
+      {/* Gmail draft (NB-28, NW-102) returns here when it works; a button that does nothing was dead UI (2026-12-04 walk, #17). */}
       <button type="button" className="lk se2-plain-link" onClick={() => setPlain(!plain)}>{plain ? 'Hide plain text' : 'Plain text (Full · Short)'}</button>
       {plain && (
         <div className="se2-plain">
@@ -700,7 +690,6 @@ function Preview({ ws, m, onRead, stepButton }: { ws: Workspace; m: SendModel; o
     >
       <div className="se2-sticky-top">
         <div className="se2-tools">
-          <span className="se2-preview-label">Email preview</span>
           {!m.off && (
             <button
               type="button"

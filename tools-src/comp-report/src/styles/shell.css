@@ -182,20 +182,21 @@ body:has(.sh-account) #cb-chrome-r .cb-whoami { display: none; }
 .sh-pick-stage .sq.sent { border-color: #fff; }
 .sh-pick-go { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 /* + NEW COMP morphs (new-comp.md §1, 2026-11-11): a field grows out to its left and it becomes START →. */
-.sh-nc { display: inline-flex; align-items: flex-end; gap: 12px; }
+/* The message sits under the field in the flow, so it never lands on what's below (2026-12-04 walk, #18). */
+.sh-nc { display: inline-flex; align-items: flex-start; gap: 12px; }
 .sh-nc-field { position: relative; display: block; overflow: hidden; max-width: 0; opacity: 0; transition: max-width .42s cubic-bezier(.2,.7,.2,1), opacity .3s ease; }
 .sh-nc.open .sh-nc-field { max-width: 520px; opacity: 1; transition: max-width .42s cubic-bezier(.2,.7,.2,1), opacity .3s ease .12s; overflow: visible; }
 .sh-nc-input {
   width: 520px; max-width: 100%; box-sizing: border-box; min-width: 320px; border: 0; border-bottom: 1px solid var(--cb-black);
-  background: transparent; font: inherit; font-size: 14px; padding: 10px 0; outline: none;
+  background: transparent; font: inherit; font-size: 14px; height: 44px; padding: 10px 0; outline: none;
 }
 .sh-nc-input::placeholder { color: var(--cb-mid); }
 .sh-nc-input:focus { border-bottom: 2px solid var(--cb-deep); padding-bottom: 9px; }
-.sh-nc-msg { position: absolute; left: 0; top: calc(100% + 6px); font-size: 12px; color: var(--cb-deep); white-space: nowrap; }
-.sh-nc-msg.error { color: var(--cb-red); white-space: normal; width: 100%; }
+.sh-nc-msg { display: block; margin-top: 6px; max-width: 520px; font-size: 12px; line-height: 1.4; color: var(--cb-deep); text-align: left; }
+.sh-nc-msg.error { color: var(--cb-red); }
 .sh-nc-go { min-width: 132px; height: 44px; }
 .sh-nc-x-wrap { display: block; overflow: hidden; width: 0; opacity: 0; transition: width .3s ease, opacity .25s ease; }
-.sh-nc.open .sh-nc-x-wrap { width: 36px; opacity: 1; }
+.sh-nc.open .sh-nc-x-wrap { width: 36px; opacity: 1; margin-top: 4px; }
 .sh-nc-x { width: 36px; height: 36px; border: 0; background: none; font-size: 18px; color: var(--cb-mid); cursor: pointer; transition: background-color .15s, color .15s; }
 .sh-nc-x:hover { background: #f1effa; color: var(--cb-black); }
 @media (prefers-reduced-motion: reduce) { .sh-nc-field, .sh-nc-x-wrap { transition: none; } }
@@ -586,8 +587,10 @@ body:has(.nc-hub.resizing) .sh-page { transition: none; }
 /* Content slides in from the right going forward, from the left going back (comps.md §5). */
 @keyframes sh-in-f { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 @keyframes sh-in-b { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-.sh-screen.in-f { animation: sh-in-f .32s cubic-bezier(.2,.7,.2,1) both; }
-.sh-screen.in-b { animation: sh-in-b .32s cubic-bezier(.2,.7,.2,1) both; }
+/* backwards, not both: a held translateX(0) would make the screen the box every fixed thing inside it is placed in
+   (Add comps' footer, the writer's scrim), so they'd sit inside the screen, not the window (2026-12-04 walk, #19, #21). */
+.sh-screen.in-f { animation: sh-in-f .32s cubic-bezier(.2,.7,.2,1) backwards; }
+.sh-screen.in-b { animation: sh-in-b .32s cubic-bezier(.2,.7,.2,1) backwards; }
 @media (prefers-reduced-motion: reduce) { .sh-screen.in-f, .sh-screen.in-b, .sh-details { animation: none; } .sh-page { transition: none; } }
 
 /* The thin white scrollbar with a black edge, on Hubert's panel (comps.md §5). */

@@ -311,7 +311,6 @@ label.se-field { display: flex; flex-direction: column; gap: 6px; font-size: 13p
 .se2-tip:hover, .se2-tip:focus-visible { border-color: var(--cb-black); color: var(--cb-black); }
 .se2-tipcard { position: absolute; top: 26px; left: 0; right: 0; z-index: 1000; background: var(--cb-black); color: #fff; padding: 10px 12px; font-size: 12px; line-height: 1.5; font-weight: 400; }
 .se2-tipcard.static { position: static; width: 220px; }
-.se2-soon { flex: 1 1 120px; background: var(--cb-surface); border: 1px dashed var(--cb-mid); color: #6f6d68; padding: 12px 10px; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; cursor: default; }
 .se2-plain { display: flex; gap: 8px; }
 .se2-plain .btn { flex: 1; }
 .se2-writer { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--cb-line); }
@@ -327,12 +326,18 @@ label.se-field { display: flex; flex-direction: column; gap: 6px; font-size: 13p
 .se2-preview {
   flex: 999 1 560px; min-width: 0; position: relative; overflow: auto;
   height: calc(100vh - 224px); min-height: 520px; border: 1px solid var(--cb-border); background: var(--cb-outer);
+  container-type: inline-size;
 }
 .se2-sticky-top { position: sticky; top: 0; height: 0; z-index: 5; }
 .se2-tools { position: absolute; top: 18px; left: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.se2-preview-label { font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; width: 86px; line-height: 1.4; }
 .btn.se2-edit { width: 86px; min-height: 36px; padding: 9px 12px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
 .se2-email { display: flex; justify-content: center; padding: 40px 0; }
+/* No room beside the email (Hubert open, a narrow window): Edit sits in a bar above it, never over its header (2026-12-04 walk, #20). */
+@container (max-width: 840px) {
+  .se2-sticky-top { position: static; height: auto; }
+  .se2-tools { position: static; flex-direction: row; align-items: center; padding: 14px 18px 0; }
+  .se2-email { padding-top: 14px; }
+}
 .se2-email > table { width: 600px !important; max-width: 600px; flex: none; box-shadow: 0 1px 0 var(--cb-border); }
 .se2-sticky-foot { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; padding: 14px 18px; pointer-events: none; }
 .se2-sticky-foot > * { pointer-events: auto; box-shadow: 0 4px 16px rgba(15, 15, 15, .18); }

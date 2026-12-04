@@ -115,3 +115,16 @@ test('a hard fair-housing term is marked hard and can’t be answered away', () 
   assert.deepEqual(fh!.answers, []);
   assert.deepEqual(fh!.body, [{ start: body.indexOf('Adults only'), end: body.indexOf('Adults only') + 'Adults only'.length }]);
 });
+
+test('an email with no name to sign with is held: it would reach the client signed “[your name]”', () => {
+  const checks = draftChecks({ text: `${SUBJECT}\n${BODY}`, headline: HEADLINE, ledger, result, output, sample: false, acks: [] });
+  const unsigned = sendIssues({ checks, body: BODY, headline: HEADLINE, ledger, output, result, acks: [], signer: '' });
+  const issue = unsigned.find((i) => i.key === 'signer');
+  assert.ok(issue?.blocking);
+  assert.equal(issue?.target, 'end');
+  const signed = sendIssues({ checks, body: BODY, headline: HEADLINE, ledger, output, result, acks: [], signer: 'Kimani' });
+  assert.equal(signed.some((i) => i.key === 'signer'), false);
+  const placeholder = `${BODY.replace('Kimani', '[your name]')}`;
+  const marked = sendIssues({ checks, body: placeholder, headline: HEADLINE, ledger, output, result, acks: [], signer: 'Kimani' }).find((i) => i.key === 'signer');
+  assert.deepEqual(marked?.body, [{ start: placeholder.indexOf('[your name]'), end: placeholder.indexOf('[your name]') + 11 }]);
+});

@@ -110,22 +110,24 @@
 
 /* The tier: ★ yellow, 1st ink, 2nd lavender, ✕ sage. Always visible (NW-026). */
 .so-seg { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--cb-border); cursor: default; }
-/* No tier yet: the yellow marker, just outside the control (NW-038). */
-.so-seg-need { position: absolute; left: -12px; top: 50%; margin-top: -3.5px; }
-.so-seg button {
+/* What the row still needs, right under its tier picker: the one yellow square on the row. */
+.so-tier-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 0; }
+.so-tier-cell > .so-seg { align-self: stretch; }
+.so-seg-needs { white-space: nowrap; }
+.so-seg > button {
   font: inherit; font-size: 11px; font-weight: 800; line-height: 1.5; text-align: center; padding: 6px 0;
   background: var(--cb-surface); color: var(--cb-mid); border: none; border-radius: 0; cursor: pointer;
 }
-.so-seg button + button { border-left: 1px solid var(--cb-border); }
-.so-seg button.excluded { color: var(--cb-black); }
-.so-seg button:hover:not(:disabled) { background: var(--cb-bg); }
-.so-seg button.primary.on { background: var(--cb-black); color: #fff; }
-.so-seg button.secondary.on { background: var(--cb-lavender); color: var(--cb-deep); }
-.so-seg button.excluded.on { background: var(--cb-sand); }
-.so-seg button.star { font-size: 13px; }
-.so-seg button.star.on { background: var(--cb-yellow); color: var(--cb-black); }
-.so-seg button:disabled { cursor: default; }
-.so-seg button:disabled:not(.on) { color: var(--cb-border); }
+.so-seg > button + button { border-left: 1px solid var(--cb-border); }
+.so-seg > button.excluded { color: var(--cb-black); }
+.so-seg > button:hover:not(:disabled) { background: var(--cb-bg); }
+.so-seg > button.primary.on { background: var(--cb-black); color: #fff; }
+.so-seg > button.secondary.on { background: var(--cb-lavender); color: var(--cb-deep); }
+.so-seg > button.excluded.on { background: var(--cb-sand); }
+.so-seg > button.star { font-size: 13px; }
+.so-seg > button.star.on { background: var(--cb-yellow); color: var(--cb-black); }
+.so-seg > button:disabled { cursor: default; }
+.so-seg > button:disabled:not(.on) { color: var(--cb-border); }
 .so-confirm { display: flex; align-items: center; gap: 10px; cursor: default; }
 .so-confirm-btn {
   font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.5;

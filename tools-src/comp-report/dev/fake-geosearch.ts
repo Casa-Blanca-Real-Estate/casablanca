@@ -7,6 +7,7 @@
 //   node tools-src/comp-report/dev/fake-geosearch.ts 8793
 //   CR_DEV_GEOSEARCH_BASE_URL=http://127.0.0.1:8793 npm run dev:comp-report
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -34,7 +35,7 @@ export async function startFakeGeoSearch(port = 0, opts: { delayMs?: number } = 
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = await startFakeGeoSearch(Number(process.argv[2] ?? 8793));
   console.log(`fake GeoSearch: ${s.url} — streets: ${BY_TEXT.size}`);
 }

@@ -277,13 +277,14 @@ function Archived({ refresh, busy, onAct }: { refresh: number; busy: boolean; on
       (e) => setError(e.message),
     );
   }, [refresh]);
+  // Nothing archived: no fold at all, not "Archived (0)" (2026-12-04 walk, #33).
+  if (rows?.length === 0 && !error) return null;
   return (
     <details className="sh-access sh-archived">
       <summary>Archived{rows ? ` (${rows.length})` : ''}</summary>
       <div className="sh-access-body">
         {error && <p className="sh-note error" role="alert">{error}</p>}
         {rows === null && !error && <StateLine>Loading…</StateLine>}
-        {rows?.length === 0 && <p className="sh-help">Nothing archived.</p>}
         {rows && rows.length > 0 && (
           <ul className="sh-access-list">
             {rows.map((r) => (
@@ -435,7 +436,7 @@ export function Reports({ me, onOpen }: { me: Me; onOpen: (id: string, start?: S
           {reports && !empty && (
             <div className="sh-stats">
               {numbers.map(([n, label]) => (
-                <span key={label} className="sh-stat"><span className="sh-stat-n">{n}</span><span className="sh-stat-l">{label}</span></span>
+                <span key={label} className="sh-stat"><span className="sh-stat-n">{n}</span><span className="sh-stat-l">{n === 1 ? label.replace(/s$/, '') : label}</span></span>
               ))}
               {onEveryone && mentor && mentees && (
                 <button type="button" className="link sh-stat-link" onClick={() => setPicking(true)}>
@@ -511,7 +512,7 @@ export function Reports({ me, onOpen }: { me: Me; onOpen: (id: string, start?: S
 
         {empty && onEveryone && (
           <div className="sh-empty">
-            <p className="sh-empty-title">{byMentees ? 'Your mentees have no reports yet' : 'No reports yet'}</p>
+            <p className="sh-empty-title">{byMentees ? 'Your mentees have no reports yet' : 'No agent has a report yet'}</p>
           </div>
         )}
 
@@ -617,12 +618,35 @@ export function Reports({ me, onOpen }: { me: Me; onOpen: (id: string, start?: S
         {!onEveryone && <Archived refresh={refresh} busy={busy} onAct={(x, a) => void act(x, a)} />}
 
         {me.user.role === 'admin' && (
-          <details className="sh-access" onToggle={(e) => { if (e.currentTarget.open) trackScreen('access'); }}>
-            <summary>Access · admins only</summary>
+          <AccessFold>
             <Access me={me} reports={sorted} />
-          </details>
+          </AccessFold>
         )}
       </main>
     </>
+  );
+}
+
+/**
+ * The Access panel's fold. The Studio dashboard links here with ?access=1 (its Admin tab and the account
+ * menu; Kimani, 2026-12-01: access shouldn't be buried in the comp report): then it opens and scrolls into
+ * view, and the parameter is taken off the address so a reload doesn't do it again.
+ */
+function AccessFold({ children }: { children: React.ReactNode }) {
+  const fold = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('access') === null || !fold.current) return;
+    params.delete('access');
+    const rest = params.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+    fold.current.open = true;
+    fold.current.scrollIntoView({ block: 'start' });
+  }, []);
+  return (
+    <details ref={fold} id="access" className="sh-access" onToggle={(e) => { if (e.currentTarget.open) trackScreen('access'); }}>
+      <summary>Access · admins only</summary>
+      {children}
+    </details>
   );
 }

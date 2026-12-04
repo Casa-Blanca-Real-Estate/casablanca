@@ -112,7 +112,8 @@ function FailedRow({ ws, r }: { ws: Workspace; r: LinkReadView }) {
         <span className="ac-thumb" aria-hidden="true" />
         <span className="ac-text">
           <span className="ac-addr">{readTitle(r)}</span>
-          <span className="ac-err">StreetEasy didn’t let this page be read{r.errorMessage ? `: ${r.errorMessage}` : ''}</span>
+          {/* The read's own message says why and what to do; a prefix said it twice (2026-12-04 walk, #24). */}
+          <span className="ac-err">{r.errorMessage ?? 'StreetEasy didn’t let this page be read.'}</span>
           {!ws.readOnly && (
             <span className="ac-fix">
               {mayRetry(r) && (

@@ -72,7 +72,12 @@ export interface IssueArgs {
   output: EngineOutput;
   result: ResultKind;
   acks: Acknowledgment[];
+  /** The name the email signs with (the signature card's, else the sign-off's); empty means it would go out as "[your name]". */
+  signer?: string | null;
 }
+
+/** What the email writes where the agent's name is missing (workspace/email.ts, designed.ts). */
+export const NAME_PLACEHOLDER = '[your name]';
 
 /** The issues on a draft, in the order the agent meets them: the headline first, then down the body. */
 export function sendIssues(a: IssueArgs): SendIssue[] {
@@ -185,6 +190,14 @@ export function sendIssues(a: IssueArgs): SendIssue[] {
       key: 'placeholder', text: 'The email still holds the headline’s placeholder. Put your headline in its place.',
       blocking: true, hard: false, body: occurrences(a.body, HEADLINE_PLACEHOLDER), headline: [], target: null,
       fix: { kind: 'placeholder' }, answers: [],
+    });
+  }
+
+  // No name to sign with: the email would reach the client signed "[your name]".
+  if ((a.signer !== undefined && !a.signer?.trim()) || a.body.includes(NAME_PLACEHOLDER)) {
+    list.push({
+      key: 'signer', text: 'The email isn’t signed: it would go out as “[your name]”. Write your name in Signed.',
+      blocking: true, hard: false, body: occurrences(a.body, NAME_PLACEHOLDER), headline: [], target: 'end', fix: null, answers: [],
     });
   }
 

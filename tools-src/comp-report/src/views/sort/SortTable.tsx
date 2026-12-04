@@ -234,6 +234,20 @@ function SortRow({ ws, row, out, checkOpen = false, onCheck, jump = 0 }: {
   const hubertFind = rcId ? ws.reads.find((r) => r.reportCompId === rcId && r.foundBy === 'hubert') : undefined;
   const needLinks = row.needs.filter((n): n is Exclude<RowNeed, 'confirm'> => n !== 'confirm');
 
+  // What the row still needs, under its tier picker (Kimani 2026-12-04): one yellow square, beside the control it asks for.
+  const needsEl = incomplete && !toCheck ? (row.needs.includes('confirm') || ws.readOnly ? (
+              <span className="so-need so-seg-needs"><span className="so-need-sq" aria-hidden="true" />{needText(row.needs)}</span>
+            ) : (
+              <span className="so-need so-seg-needs" onClick={stop}>
+                <span className="so-need-sq" aria-hidden="true" />Needs{' '}
+                {needLinks.map((n, i) => (
+                  <span key={n}>
+                    <button type="button" className="so-need-link" onClick={() => goTo(n)}>{NEED_WORD[n]}</button>
+                    {i < needLinks.length - 1 ? ', ' : ''}
+                  </span>
+                ))}
+              </span>
+            )) : null;
   return (
     <div ref={wrapRef} className={`so-row-wrap${incomplete ? ' incomplete' : ''}${toCheck ? ' to-check' : ''}${checkOpen ? ' checking' : ''}${flash ? ' hb-focus' : ''}`}>
       <div className={`so-row so-cols${ws.sf ? ' sf' : ''}`} onClick={toggle}>
@@ -260,19 +274,6 @@ function SortRow({ ws, row, out, checkOpen = false, onCheck, jump = 0 }: {
                 Hubert’s find ↗
               </a>
             )}
-            {incomplete && !toCheck && (row.needs.includes('confirm') || ws.readOnly ? (
-              <span className="so-need"><span className="so-need-sq" aria-hidden="true" />{needText(row.needs)}</span>
-            ) : (
-              <span className="so-need" onClick={stop}>
-                <span className="so-need-sq" aria-hidden="true" />Needs{' '}
-                {needLinks.map((n, i) => (
-                  <span key={n}>
-                    <button type="button" className="so-need-link" onClick={() => goTo(n)}>{NEED_WORD[n]}</button>
-                    {i < needLinks.length - 1 ? ', ' : ''}
-                  </span>
-                ))}
-              </span>
-            ))}
             {row.group === 'unsortable' && <span className="so-unsortable">{row.c.unsortable ?? 'This comp can’t be sorted.'}</span>}
           </span>
         </div>
@@ -311,33 +312,35 @@ function SortRow({ ws, row, out, checkOpen = false, onCheck, jump = 0 }: {
             )}
           </span>
         ) : (
-          <span className="so-seg" role="group" aria-label={`Tier for ${row.address}`} onClick={stop} ref={tierRef}>
-            {row.needs.includes('tier') && <span className="so-seg-need so-need-sq" aria-hidden="true" title="Needs a tier" />}
-            <button
-              type="button"
-              className={`star${anchor ? ' on' : ''}`}
-              aria-pressed={anchor}
-              aria-label="Main comp"
-              title={STAR_HINT}
-              disabled={ws.readOnly}
-              onClick={star}
-            >
-              ★
-            </button>
-            {TIERS.map((t) => (
+          <span className="so-tier-cell">
+            <span className="so-seg" role="group" aria-label={`Tier for ${row.address}`} onClick={stop} ref={tierRef}>
               <button
-                key={t.tier}
                 type="button"
-                className={`${t.tier}${tier === t.tier ? ' on' : ''}`}
-                aria-pressed={tier === t.tier}
-                aria-label={TIER_NAME[t.tier]}
-                title={t.hint}
+                className={`star${anchor ? ' on' : ''}`}
+                aria-pressed={anchor}
+                aria-label="Main comp"
+                title={STAR_HINT}
                 disabled={ws.readOnly}
-                onClick={() => pickTier(t.tier)}
+                onClick={star}
               >
-                {t.label}
+                ★
               </button>
-            ))}
+              {TIERS.map((t) => (
+                <button
+                  key={t.tier}
+                  type="button"
+                  className={`${t.tier}${tier === t.tier ? ' on' : ''}`}
+                  aria-pressed={tier === t.tier}
+                  aria-label={TIER_NAME[t.tier]}
+                  title={t.hint}
+                  disabled={ws.readOnly}
+                  onClick={() => pickTier(t.tier)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </span>
+            {needsEl}
           </span>
         )}
       </div>

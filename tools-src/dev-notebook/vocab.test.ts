@@ -55,7 +55,7 @@ test("the CLI's first line", () => {
 });
 
 test('the dev emails: Kimani’s two by default, or DEV_NOTEBOOK_EMAILS', () => {
-  assert.deepEqual(devEmails({}), ['casacalliste@gmail.com', 'creative@email.casa-blanca.com']);
+  assert.deepEqual(devEmails({}), ['casacalliste@gmail.com', 'creative@email.casa-blanca.com', 'creative@casa-blanca.com']);
   assert.deepEqual(devEmails({ DEV_NOTEBOOK_EMAILS: ' A@x.com, b@y.com ,' }), ['a@x.com', 'b@y.com']);
 });
 

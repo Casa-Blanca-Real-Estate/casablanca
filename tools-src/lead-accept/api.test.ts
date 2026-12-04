@@ -466,3 +466,51 @@ test('filemaker-check passes through to the service', async () => {
   assert.equal((await res.json()).ok, true);
   assert.equal(seen[0], 'https://svc.test/admin/filemaker/check');
 });
+
+test('status updates: the list passes through; the StreetEasy switch is team-only and takes a boolean', async () => {
+  const { d, seen } = deps(KIMANI, () => Response.json([{ id: 'a1', status: 'Appointment Set' }]));
+  assert.equal((await handleLeadAccept(get('?view=status-updates&limit=9999'), d)).status, 200);
+  assert.equal(seen[0]?.url, `${BASE}/admin/status-updates?limit=500`);
+  assert.equal((await handleLeadAccept(post({ applyStatus: false }), d)).status, 200);
+  assert.equal(seen[1]?.url, `${BASE}/admin/settings`);
+  assert.equal(seen[1]?.body, JSON.stringify({ applyStatus: false }));
+  assert.equal((await handleLeadAccept(post({ applyStatus: 'off' }), d)).status, 400);
+  assert.equal((await handleLeadAccept(post({ applyStatus: true }), deps(GUEST).d)).status, 403);
+});
+
+test('text-code sign-in: start, follow and hand over the code; bad input refused before any call; guests can only look', async () => {
+  const { d, seen } = deps(KIMANI, () => Response.json({ state: 'queued' }));
+  assert.equal((await handleLeadAccept(post({ signIn: { agent: 'e.darmadi@email.casa-blanca.com' } }), d)).status, 200);
+  assert.equal(seen[0]?.url, `${BASE}/admin/sign-in`);
+  assert.equal(seen[0]?.body, JSON.stringify({ agent: 'e.darmadi@email.casa-blanca.com' }));
+  assert.equal((await handleLeadAccept(get('?view=sign-in&agent=e.darmadi%40email.casa-blanca.com'), d)).status, 200);
+  assert.equal(seen[1]?.url, `${BASE}/admin/sign-in?agent=e.darmadi%40email.casa-blanca.com`);
+  assert.equal((await handleLeadAccept(post({ signInCode: { agent: 'e.darmadi@email.casa-blanca.com', code: '417 643' } }), d)).status, 200);
+  assert.equal(seen[2]?.body, JSON.stringify({ agent: 'e.darmadi@email.casa-blanca.com', code: '417643' }));
+  assert.equal((await handleLeadAccept(post({ signInCode: { agent: 'e.darmadi@email.casa-blanca.com', code: 'abc' } }), d)).status, 400);
+  assert.equal((await handleLeadAccept(post({ signIn: { agent: 'nobody' } }), d)).status, 400);
+  assert.equal(seen.length, 3);
+  assert.equal((await handleLeadAccept(post({ signIn: { agent: 'e.darmadi@email.casa-blanca.com' } }), deps(GUEST).d)).status, 403);
+});
+
+test('FileMaker screenshots: read, run, list and one job pass through; bad input is refused before any call', async () => {
+  const { d, seen } = deps(KIMANI, () => Response.json({ id: 'abc123', state: 'reading' }, { status: 202 }));
+  const img = { name: 'a.png', mediaType: 'image/png', data: 'iVBORw0KGgo=' };
+  assert.equal((await handleLeadAccept(post({ screenshots: { images: [img] } }), d)).status, 202);
+  assert.equal(seen[0]?.url, `${BASE}/admin/screenshots`);
+  assert.equal((await handleLeadAccept(post({ screenshotRun: { id: 'abc123', rows: [] } }), d)).status, 202);
+  assert.equal(seen[1]?.url, `${BASE}/admin/screenshots/abc123/run`);
+  assert.equal((await handleLeadAccept(get('?view=screenshot&id=abc123'), d)).status, 200);
+  assert.equal(seen[2]?.url, `${BASE}/admin/screenshots/abc123`);
+  assert.equal((await handleLeadAccept(post({ screenshots: { images: [{ ...img, mediaType: 'text/html' }] } }), d)).status, 400);
+  assert.equal((await handleLeadAccept(post({ screenshots: { images: [] } }), d)).status, 400);
+  assert.equal((await handleLeadAccept(get('?view=screenshot&id=../x'), d)).status, 400);
+  assert.equal(seen.length, 3);
+});
+
+test('a service error carries its own message through', async () => {
+  const { d } = deps(KIMANI, () => Response.json({ message: 'Reading screenshots needs ANTHROPIC_API_KEY in Railway.' }, { status: 503 }));
+  const res = await handleLeadAccept(post({ screenshots: { images: [{ name: 'a.png', mediaType: 'image/png', data: 'x' }] } }), d);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).message, /ANTHROPIC_API_KEY/);
+});

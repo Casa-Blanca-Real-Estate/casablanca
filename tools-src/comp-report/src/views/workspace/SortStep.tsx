@@ -54,7 +54,8 @@ export function SortStep({ ws }: StepProps) {
   // The rows top to bottom, for Hubert's get_view: "comps 1 and 2" counts as Sort shows them.
   const order = groups.flatMap((g) => g.rows.map((r) => r.rcId)).filter((x): x is string => Boolean(x)).join(',');
   // The comps still to check, top to bottom as Sort shows them (all of them, whatever the filter).
-  const unchecked = groupRows(rows).flatMap((g) => g.rows).filter((r) => r.c.unconfirmed && r.group !== 'unsortable');
+  // Each group in the same order as its rows on screen, so Looks right opens the row below, not one further down.
+  const unchecked = groupRows(rows).flatMap((g) => sortRows(g.rows, sort)).filter((r) => r.c.unconfirmed && r.group !== 'unsortable');
   const [checking, setChecking] = useState<string | null>(() => (ws.readOnly ? null : unchecked[0]?.c.id ?? null));
   const [jump, setJump] = useState(0);
   // Until the agent opens or closes one, the first unchecked comp as Sort shows them is the one open.
@@ -194,16 +195,21 @@ export function SortStep({ ws }: StepProps) {
 
 /** "3 comps to check against its page, then a tier for each", n of n checked, CHECK THE NEXT → (comps.md §4). */
 function CheckBanner({ ws, total, left, onNext }: { ws: Workspace; total: number; left: number; onNext: () => void }) {
-  if (!total || ws.readOnly) return null;
+  // Everything checked and sorted: nothing left for the banner to ask (2026-12-04 walk, #27).
+  if (!total || ws.readOnly || (!left && !ws.readiness.incomplete.length)) return null;
   const done = total - left;
   return (
     <div className={`so-banner${left ? ' open' : ''}`} role="status">
       <span className="so-banner-text">
         <span className="so-banner-title">
           {left ? `${left} comp${left === 1 ? '' : 's'} to check against ${left === 1 ? 'its page' : 'their pages'}, then a tier for each.` : `All ${total} checked. Give each a tier, then Review comps.`}
-        </span>
-        <span className="so-banner-sub">
-          {left ? 'Hubert read their pages; the facts he read carry a dot. Anything off: Fix a fact, or Remove.' : '★ is the closest comp, one per report. ✕ leaves a comp out of the numbers.'}
+          {' '}
+          {/* The how-to sits behind the ⓘ (Kimani 2026-12-04): the line itself is the task. */}
+          <Info
+            text={left ? 'Hubert read their pages; the facts he read carry a dot. Anything off: Fix a fact, or Remove.' : '★ is the closest comp, one per report. ✕ leaves a comp out of the numbers.'}
+            label={left ? 'How checking works' : 'What ★ and ✕ do'}
+            align="left"
+          />
         </span>
       </span>
       <span className="so-banner-meter">

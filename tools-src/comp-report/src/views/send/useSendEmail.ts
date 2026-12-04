@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ResultKind } from '../../../engine/index.ts';
 import { cleanPhotoUrls } from '../../../engine/index.ts';
 import { ApiError, clientWordsApi, narrativesApi, type EmailPhotos, type HubertEmailEdit, type NarrativeView } from '../../api.ts';
-import { buildEmail, countedComps, firstName, hasHomeSize, headlineDrafts, leadIn, rangeWords, type EmailDraft, type EmailLength, type WrittenSections } from '../../../workspace/email.ts';
+import { buildEmail, countedComps, firstName, hasHomeSize, headlineDrafts, isLeadIn, leadIn, rangeWords, withRange, type EmailDraft, type EmailLength, type WrittenSections } from '../../../workspace/email.ts';
 import { psf, sqft } from '../../../workspace/format.ts';
 import { draftChecks, ledgerFor, qaRecord, qaStatus, syncHeadline, type Acknowledgment } from '../../../workspace/qa.ts';
 import { answerResult, estimatesChangeTheAnswer, fact, homeName } from '../../../workspace/reading.ts';
@@ -81,9 +81,11 @@ const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 export const shortMonthOf = (isoDay: string) => `${SHORT_MONTHS[Number(isoDay.slice(5, 7)) - 1] ?? ''} ${isoDay.slice(0, 4)}`.trim();
 
 /** "3 bd, 3 ba · 2,000 SF": the hero's details; the size only where the report shows one (never a co-op). */
-export function heroSub(intake: { beds?: { value: number }; baths?: { value: number }; areaSqft?: { value: number } }, sf: boolean): string {
+export function heroSub(intake: { beds?: { value: number }; baths?: { value: number }; areaSqft?: { value: number; approx?: boolean; estimate?: boolean } }, sf: boolean): string {
   const rooms = [intake.beds ? `${intake.beds.value} bd` : null, intake.baths ? `${intake.baths.value} ba` : null].filter(Boolean).join(', ');
-  const size = sf && intake.areaSqft ? sqft(intake.areaSqft.value).replace(/ sq ft$/, ' SF') : null;
+  // An estimated size ("~", the listing's or the agent's) stays marked for the client.
+  const area = intake.areaSqft;
+  const size = sf && area ? sqft(area.value, Boolean(area.approx || area.estimate)).replace(/ sq ft$/, ' SF') : null;
   return [rooms || null, size].filter(Boolean).join(' · ');
 }
 
@@ -174,12 +176,17 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   const acks = send.acks ?? [];
   const headline = send.headline?.value ?? '';
   const checks = draftChecks({ text: `${shown.subject}\n${shown.text}`, headline: send.headline?.value, ledger, result, output: o, sample: ws.report.sampleData, acks });
-  const issues = sendIssues({ checks, body: shown.text, headline, ledger, output: o, result, acks });
+  // The signature card's name: the roster's, else the sign-in's, else what the agent signed with.
+  const signatureName = ws.agentCard?.name || ws.agentName || signedAs || '';
+  const issues = sendIssues({ checks, body: shown.text, headline, ledger, output: o, result, acks, signer: signatureName });
   const status = qaStatus(checks);
   const copyable = status.ready && issues.every((i) => !i.blocking);
   // The writer's headlines, cut to lead-ins (the design pass): the ones that don't lead into a price drop out.
   const writerPicks = written ? written.headlines.map(leadIn).filter((x): x is string => Boolean(x)) : [];
   const headlinePicks = writerPicks.length ? [...new Set(writerPicks)] : codeDrafts;
+  // A lead-in headline ("…put 17L at:") gets the range in the email; the field shows it whole (2026-12-04 walk, #14).
+  const headlineText = send.headline?.value ?? '';
+  const headlineInEmail = o && isLeadIn(headlineText) ? withRange(headlineText, o, result) : null;
 
   const outById = new Map(o.comps.map((c) => [c.id, c]));
   const homeRead = ws.reads.filter((r) => r.purpose === 'subject' && r.status === 'done').at(-1);
@@ -223,7 +230,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
       email: parsed,
       anchor,
       others,
-      agent: { name: ws.agentCard?.name || ws.agentName, title: ws.agentCard?.title ?? null, office: OFFICE, email: ws.agentCard?.email || ws.report.ownerEmail || null, phone: ws.agentCard?.phone ?? null, photo: ws.agentCard?.photo ?? null },
+      agent: { name: signatureName, title: ws.agentCard?.title ?? null, office: OFFICE, email: ws.agentCard?.email || ws.report.ownerEmail || null, phone: ws.agentCard?.phone ?? null, photo: ws.agentCard?.photo ?? null },
       cta: designedCta(ws.side),
       subject: full.subject,
       homePhoto: copies ? (copies.home ? `${location.origin}${copies.home}` : homePhoto) : homePhoto,
@@ -507,6 +514,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
     everWritten,
     draftOutOfDate,
     headlinePicks,
+    headlineInEmail,
     checks,
     issues,
     status,

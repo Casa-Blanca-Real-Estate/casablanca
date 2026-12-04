@@ -8,7 +8,7 @@ import type { Me } from './api.ts';
 import { NOTEBOOK_OFF } from './dev-settings.ts';
 
 // The old dev sign-in's list, as studio-auth.js keeps it.
-const TEAM = ['creative@email.casa-blanca.com', 'derek@casa-blanca.com', 'd.prestly@casa-blanca.com', 'emma@casa-blanca.com', 'erez@casa-blanca.com'];
+const TEAM = ['creative@email.casa-blanca.com', 'creative@casa-blanca.com', 'derek@casa-blanca.com', 'd.prestly@casa-blanca.com', 'emma@casa-blanca.com', 'erez@casa-blanca.com'];
 
 /** Admins, a preview's guest, and the old team list: who studio-auth.js calls the team. */
 export function isStudioTeam(me: Me): boolean {
@@ -66,7 +66,8 @@ export function offerDevNotebook(me: Me, identityToken?: () => Promise<string | 
     if (!team || localStorage.getItem(NOTEBOOK_OFF) === '1' || document.querySelector('script[data-cb-dev-notebook]')) return;
     if (hasSession()) return loadBox();
     const refused = Number(localStorage.getItem(REFUSED) || 0);
-    if (!identityToken || Date.now() - refused < 86_400_000) return;
+    // The Vite dev server has no notebook function: asking only logs a 404 (2026-12-04 walk, #32).
+    if (import.meta.env.DEV || !identityToken || Date.now() - refused < 86_400_000) return;
     void identityToken()
       .then((t) => (t ? renewSession(t) : false))
       .then((ok) => ok && loadBox(), () => undefined);
