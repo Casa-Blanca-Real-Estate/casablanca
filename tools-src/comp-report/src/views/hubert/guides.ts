@@ -78,3 +78,24 @@ export function reachedGuides(stepsAt: Partial<Record<GuideStep, string>> | unde
     .map(([step, at]) => ({ step, at, ...GUIDES[step](side) }))
     .sort((a, b) => a.at.localeCompare(b.at));
 }
+
+/** Where each step sits in the flow: one comp at a time is part of Sort. */
+const RANK: Record<GuideStep, number> = { home: 0, details: 1, comps: 2, sort: 3, review: 3, gate: 4, findings: 5, send: 6, done: 7 };
+
+/**
+ * The agent has gone past this guide's step (Kimani, 2026-12-04): its note folds to its title in the chat,
+ * so the step they're on reads first. Going back to a step opens its note again.
+ */
+export function pastStep(step: GuideStep, now: GuideStep | null | undefined): boolean {
+  return now ? RANK[step] < RANK[now] : false;
+}
+
+const ASK_ABOUT: Record<GuideStep, string> = {
+  home: 'the home', details: 'the home', comps: 'the comps', sort: 'the comps', review: 'the comps',
+  gate: 'your number', findings: 'the findings', send: 'the email', done: 'the report',
+};
+
+/** The chat box's placeholder for the step the agent is on (2026-12-04 walk, #28): "Ask Hubert about the email…" on Send. */
+export function askPlaceholder(now: GuideStep | null | undefined): string {
+  return `Ask Hubert about ${now ? ASK_ABOUT[now] : 'the listings'}…`;
+}

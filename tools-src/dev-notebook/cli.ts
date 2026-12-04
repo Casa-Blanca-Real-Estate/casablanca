@@ -21,6 +21,7 @@
 // Environment: DEV_NOTEBOOK_KEY (required; never printed), DEV_NOTEBOOK_URL
 // (defaults to production).
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -190,7 +191,7 @@ export async function main(argv: string[], env: Record<string, string | undefine
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2), process.env, (s) => console.log(s)).then(
     (code) => process.exit(code),
     (error) => {

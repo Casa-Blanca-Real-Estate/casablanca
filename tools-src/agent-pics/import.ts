@@ -27,6 +27,7 @@
 // Only name is required. slug defaults to firstname-lastinitial. instagram is a
 // handle or a profile link (FB-2); formerNames keeps an old name searchable (PP-10).
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { PLACEMENT_STATES, PLACEMENTS, type PlacementKey, type PlacementState, type RosterRow } from './record.ts';
 
 export interface ImportRow {
@@ -257,4 +258,4 @@ async function main(argv: string[]) {
   if (result.failed) { console.log('Fix what failed and run it again: what already went in is skipped.'); process.exit(1); }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main(process.argv.slice(2));
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

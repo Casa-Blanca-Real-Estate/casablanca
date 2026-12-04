@@ -12,7 +12,7 @@
 .gt-title { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
 .gt-lead { margin: 0; font-size: 14px; line-height: 1.55; color: #555550; }
 .gt-actions { border-top: 1px solid var(--cb-line); padding-top: 20px; }
-.gt-range { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 12px; align-items: end; }
+.gt-range { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 12px; align-items: end; }
 label.gt-field, .gt-label {
   display: flex; flex-direction: column; gap: 6px;
   font-size: 12px; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--cb-mid);
@@ -26,7 +26,7 @@ label.gt-field, .gt-label {
 .gt-money[aria-invalid='true'] { border-bottom-color: var(--cb-red); }
 .gt-money:disabled { color: var(--cb-black); }
 .gt-dash { text-align: center; padding-bottom: 10px; color: var(--cb-mid); }
-.gt-error { margin: -16px 0 0; font-size: 12px; font-weight: 800; color: var(--cb-red); }
+.gt-error { position: absolute; left: 0; top: calc(100% + 6px); margin: 0; font-size: 12px; font-weight: 800; color: var(--cb-red); }
 .gt-why { display: flex; flex-direction: column; gap: 6px; }
 .gt-textarea {
   width: 100%; border: 1px solid var(--cb-border); border-bottom: 2px solid var(--cb-black); border-radius: 0;
@@ -116,7 +116,8 @@ label.gt-field, .gt-label {
 .fi-change { align-self: flex-start; font-size: 12px; color: var(--cb-mid); margin-top: 2px; }
 
 /* The status tiles: the 2px gaps show the page. */
-.fi-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+/* One column per status the report has: a status with no comps has no tile (statusTiles). */
+.fi-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
 .fi-tile { background: var(--cb-surface); padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .fi-tile-name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; }
 .fi-n { color: var(--cb-mid); font-weight: 400; }

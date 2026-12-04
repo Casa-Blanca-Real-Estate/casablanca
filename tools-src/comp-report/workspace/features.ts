@@ -102,11 +102,11 @@ export interface FeatureGroup {
  * is safe, renaming is not.
  */
 export const FEATURE_GROUPS: readonly FeatureGroup[] = [
-  { key: 'outdoor', label: 'Private outdoor space', options: ['None', 'Balcony', 'Terrace', 'Private roof', 'Garden', 'Patio'], single: true, scope: 'unit' },
+  { key: 'outdoor', label: 'Private outdoor space', options: ['None', 'Balcony', 'Terrace', 'Private roof', 'Garden', 'Patio', 'Other'], single: true, scope: 'unit' },
   { key: 'views', label: 'Views', options: ['Water', 'City', 'Open', 'Partial', 'Courtyard'], single: false, scope: 'unit' },
   { key: 'exposure', label: 'Exposure', options: ['North', 'South', 'East', 'West'], single: false, scope: 'unit' },
   { key: 'condition', label: 'Unit condition', options: ['Needs work', 'Original', 'Well kept', 'Updated', 'Renovated', 'Mint'], single: true, scope: 'unit' },
-  { key: 'corner', label: 'Corner', options: ['Corner unit'], single: false, scope: 'unit', types: APARTMENT },
+  { key: 'corner', label: 'Corner unit', options: ['Yes', 'No'], single: true, scope: 'unit', types: APARTMENT },
   {
     key: 'building', label: 'Services and facilities', single: false, scope: 'building',
     options: ['Doorman', 'Concierge', 'Elevator', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room', 'Storage', 'Parking', 'Wheelchair access'],
@@ -159,7 +159,8 @@ export function cleanFeatures(raw: unknown): Features {
   };
   const moved = (given('building') ?? []).filter((o): o is string => typeof o === 'string' && o in MOVED_FROM_BUILDING);
   for (const g of FEATURE_GROUPS) {
-    const v = given(g.key);
+    // Corner was one chip, "Corner unit", until it took Yes and No (2026-12-04 walk, #31).
+    const v = g.key === 'corner' ? given(g.key)?.map((o) => (o === 'Corner unit' ? 'Yes' : o)) : given(g.key);
     const extra = moved.filter((o) => MOVED_FROM_BUILDING[o] === g.key);
     if (!v && extra.length === 0) continue;
     const picked = g.options.filter((o) => (v ?? []).includes(o) || extra.includes(o));
@@ -175,6 +176,13 @@ export function toggleFeature(f: Features, key: FeatureKey, option: string): Fea
   const on = cur.includes(option);
   const next = g.single ? (on ? [] : [option]) : on ? cur.filter((o) => o !== option) : [...cur, option];
   return { ...f, [key]: next };
+}
+
+/** A picked option as a chip says it on its own, or null where it says nothing there: "None", Corner's "No". */
+export function chipWord(key: FeatureKey, option: string): string | null {
+  if (option === 'None') return null;
+  if (key === 'corner') return option === 'Yes' ? 'Corner unit' : null;
+  return option;
 }
 
 /** How many of a comp's features the home has too: "8 shared with 17L". */
@@ -257,7 +265,7 @@ function featuresFromTags(tags: CompRecord['tags']): Features {
       if (hit) add('policies', hit[0]);
     }
   }
-  if (tags.features.some((t) => /\bcorner\b/.test(normalizeTag(t)) && !NEGATED.test(normalizeTag(t)))) add('corner', 'Corner unit');
+  if (tags.features.some((t) => /\bcorner\b/.test(normalizeTag(t)) && !NEGATED.test(normalizeTag(t)))) add('corner', 'Yes');
   // In each group's own order, so a filled picker reads like a picked one.
   for (const key of Object.keys(out) as FeatureKey[]) out[key] = GROUP[key].options.filter((o) => out[key]!.includes(o));
   return out;
@@ -266,10 +274,10 @@ function featuresFromTags(tags: CompRecord['tags']): Features {
 // ─── The home's features, in its intake ─────────────────────────────────────
 
 export const OUTDOOR_TO_LABEL: Record<string, string> = {
-  none: 'None', balcony: 'Balcony', terrace: 'Terrace', roof_deck: 'Private roof', garden: 'Garden', patio: 'Patio',
+  none: 'None', balcony: 'Balcony', terrace: 'Terrace', roof_deck: 'Private roof', garden: 'Garden', patio: 'Patio', outdoor_space: 'Other',
 };
 const LABEL_TO_OUTDOOR: Record<string, OutdoorChoice> = {
-  None: 'none', Balcony: 'balcony', Terrace: 'terrace', 'Private roof': 'roof_deck', Garden: 'garden', Patio: 'patio',
+  None: 'none', Balcony: 'balcony', Terrace: 'terrace', 'Private roof': 'roof_deck', Garden: 'garden', Patio: 'patio', Other: 'outdoor_space',
 };
 
 /** The home's features from its intake (older reports' exposure was one line of text). */
@@ -281,7 +289,7 @@ export function homeFeatures(intake: Intake | undefined): Features {
   if (i.exposures) out.exposure = i.exposures.value.filter((v) => GROUP.exposure.options.includes(v));
   else if (i.exposure) out.exposure = GROUP.exposure.options.filter((o) => new RegExp(`\\b${o}\\b`, 'i').test(i.exposure!.value));
   if (i.condition) out.condition = CONDITION_TO_LABEL[i.condition.value] ? [CONDITION_TO_LABEL[i.condition.value]] : [];
-  if (i.corner) out.corner = i.corner.value ? ['Corner unit'] : [];
+  if (i.corner) out.corner = [i.corner.value ? 'Yes' : 'No'];
   if (i.building) {
     const picked = i.building.value;
     for (const key of BUILDING_KEYS) out[key] = GROUP[key].options.filter((o) => picked.includes(o));
@@ -323,7 +331,7 @@ export function withHomeFeatures(intake: Intake, f: Features, asOf: string): Int
     delete next.exposure;
   }
   if (changed('condition')) set('condition', f.condition![0] ? entry(LABEL_TO_CONDITION[f.condition![0]]!) : undefined);
-  if (changed('corner')) set('corner', f.corner!.length ? entry(true) : undefined);
+  if (changed('corner')) set('corner', f.corner![0] ? entry(f.corner![0] === 'Yes') : undefined);
   if (BUILDING_KEYS.some(changed)) {
     const all = BUILDING_KEYS.flatMap((k) => f[k] ?? was[k] ?? []);
     set('building', all.length ? entry(all) : undefined);
@@ -342,7 +350,7 @@ export function intakeFeaturesFromRecord(record: CompRecord): { building: string
   return {
     building: BUILDING_KEYS.flatMap((k) => f[k] ?? []),
     policies: f.policies ?? [],
-    corner: Boolean(f.corner?.length),
+    corner: f.corner?.[0] === 'Yes',
   };
 }
 

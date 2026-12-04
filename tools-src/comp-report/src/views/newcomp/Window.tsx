@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cleanPhotoUrls, compRecordFromListing } from '../../../engine/index.ts';
 import { typeFromListing } from '../../../workspace/features.ts';
-import { checkListingLink } from '../../../workspace/links.ts';
+import { checkListingLink, forHome } from '../../../workspace/links.ts';
 import { onMarket, onMarketLine } from '../../../workspace/on-market.ts';
 import { linksApi, type LinkReadView } from '../../api.ts';
 import { HubertOpenTab, HubertPanel, useHubWidth } from '../shell/HubertPanel.tsx';
@@ -72,9 +72,9 @@ function HomeRow({ ws, home, refused }: { ws: Workspace; home: LinkReadView | nu
   const sub = reading
     ? 'Reading its StreetEasy page…'
     : home?.status === 'failed'
-      ? `Its StreetEasy page couldn’t be read: ${home.errorMessage ?? 'try the link again'}. Fill the fields in yourself.`
+      ? (home.errorMessage ? forHome(home.errorMessage) : 'Its StreetEasy page couldn’t be read. Try the link again, or fill the fields in yourself.')
       : !home && refused
-        ? `Its StreetEasy page wasn’t read: ${refused} Fill the fields in yourself.`
+        ? forHome(refused)
         : home
           ? [kind, i.neighborhood?.value, i.beds && `${i.beds.value} bd`, i.baths && `${i.baths.value} ba`, i.floor && `Fl ${i.floor.value}`].filter(Boolean).join(' · ')
           : 'Typed address · no listing to read, so every field is yours to fill';
@@ -135,7 +135,17 @@ function HomeRow({ ws, home, refused }: { ws: Workspace; home: LinkReadView | nu
         </span>
       )}
       {!reading && !read && !ws.readOnly && !adding && (
-        <button type="button" className="nc-se" onClick={() => setAdding(true)}>+ Add its {SE_LOGO} link</button>
+        // After a failed read, the link that failed is already in the box, to read again or correct (2026-12-04 walk, #16).
+        <button
+          type="button"
+          className="nc-se"
+          onClick={() => {
+            if (home?.status === 'failed' && home.url && !link) setLink(home.url);
+            setAdding(true);
+          }}
+        >
+          {home?.status === 'failed' ? <>Try its {SE_LOGO} link again</> : <>+ Add its {SE_LOGO} link</>}
+        </button>
       )}
     </div>
   );
@@ -336,7 +346,8 @@ export function NewCompWindow({ ws, screen, onScreen, onDone, onReports }: {
   const last = index === steps.length - 1;
   const hubOpen = ws.drawerOpen;
   const head = editing ? 'EDIT TARGET PROPERTY' : 'TARGET PROPERTY';
-  const saved = error ? null : ws.busy ? ws.busy : reading ? 'The report is made: anything you type is kept.' : ws.readOnly ? 'Read only' : '✓ Saved as you go';
+  // Edit details has Cancel, which puts back what was changed, so it never claims the changes are already kept.
+  const saved = error ? null : ws.busy ? ws.busy : reading ? 'The report is made: anything you type is kept.' : ws.readOnly ? 'Read only' : editing ? null : '✓ Saved as you go';
 
   let content: ReactNode;
   // While the home's page is read (CR-17, Kimani 2026-11-11): Next waits, but the rail opens every step. What the

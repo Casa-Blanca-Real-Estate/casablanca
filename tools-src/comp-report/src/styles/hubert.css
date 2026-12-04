@@ -102,6 +102,13 @@
 .hb-guide { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .hb-guide-rule { display: flex; align-items: center; gap: 10px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--cb-mid); }
 .hb-guide-rule::before, .hb-guide-rule::after { content: ''; flex: 1; border-top: 1px solid var(--cb-line); }
+/* The title is the fold's toggle: a past step's note folds to it (Kimani, 2026-12-04). */
+button.hb-guide-rule { width: 100%; background: none; border: 0; padding: 2px 0; font-family: inherit; cursor: pointer; }
+button.hb-guide-rule:hover { color: var(--cb-black); }
+button.hb-guide-rule:focus-visible { outline: 2px solid var(--cb-lavender); outline-offset: 2px; }
+.hb-guide-caret { font-size: 10px; letter-spacing: 0; }
+.hb-guide.folded .hb-guide-rule { color: var(--cb-mid); }
+.hb-guide.folded { margin-top: 0; }
 .hb-guide-text { border-left: 3px solid var(--cb-lavender); }
 
 /* Start with Hubert's note beside step 2 (the wiring pass, 2026-11-06): the side he defaulted, switchable in place. */

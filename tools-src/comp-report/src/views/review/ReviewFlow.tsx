@@ -12,10 +12,11 @@
 // full agent sees his take on first opening a comp, can copy it into their
 // note or tell him what he's missing and ask again. Either way the agent sets
 // the tier: his is a suggestion, and his weak flag never changes it.
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CompOut, Tier } from '../../../engine/index.ts';
 import { compDistance } from '../../../workspace/distance.ts';
-import { groupsFor, isTag } from '../../../workspace/features.ts';
+import { chipWord, groupsFor, isTag } from '../../../workspace/features.ts';
 import { psf } from '../../../workspace/format.ts';
 import { latest, reviewOrder, stepDone, takeUnlocked, weakFlag, type ReviewEntry } from '../../../workspace/review.ts';
 import { TagPicker } from '../comp/Pickers.tsx';
@@ -165,7 +166,8 @@ export function ReviewFlow({ ws, startAt, onClose }: { ws: Workspace; startAt: s
     ? <button type="button" className="btn primary" disabled={saving} onClick={() => void go(i + 1)}>Next →</button>
     : <button type="button" className="btn primary" disabled={saving} onClick={() => void close()}>Done</button>;
 
-  return (
+  // On the page itself: the screen's slide-in leaves a transform, which would pin a fixed overlay inside it (2026-12-04 walk, #19).
+  return createPortal(
     <div className="rv-scrim">
       <div className="rv-modal" role="dialog" aria-modal="true" aria-label="Review comps" tabIndex={-1} ref={dialog}>
         <div className="rv-head">
@@ -203,7 +205,8 @@ export function ReviewFlow({ ws, startAt, onClose }: { ws: Workspace; startAt: s
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -321,7 +324,7 @@ function Step({ ws, row, out, draft, onDraft, save, saving, opened, onOpened, na
     ...(distance?.kind === 'same_building' ? [['Distance', 'Same bldg']] as [string, string][] : []),
   ];
   // 'None' and 'Other' say nothing on a chip without their group: the checks carry what matters.
-  const picked = groups.map((g) => ({ g, opts: (features[g.key] ?? []).filter((o) => o !== 'None' && o !== 'Other') })).filter((x) => x.opts.length);
+  const picked = groups.map((g) => ({ g, opts: (features[g.key] ?? []).filter((o) => o !== 'Other').map((o) => chipWord(g.key, o)).filter((o): o is string => o !== null) })).filter((x) => x.opts.length);
 
   return (
     <>

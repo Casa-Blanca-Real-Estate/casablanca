@@ -7,7 +7,7 @@ import { SAMPLE_EXPORT } from '../../../server/sample/barclay-17l-export.ts';
 import { SAMPLE_INTAKE, SAMPLE_TIERS } from '../../../server/sample/barclay-17l.ts';
 import { engineInput, namedPrices, workspaceComps } from '../../../workspace/engine-input.ts';
 import type { CallState, Intake } from '../../../workspace/state.ts';
-import { daysOnMarketLine, engineWhy, hubertTake, listWords, monthYear, movedLine, saleToAskLine, statusTiles, stillNeeded, takeText, verdictLine } from './findings.ts';
+import { daysOnMarketLine, engineWhy, gapWords, hubertTake, listWords, monthYear, movedLine, saleToAskLine, statusTiles, stillNeeded, takeText, verdictLine } from './findings.ts';
 
 const parsed = parseExport(new TextEncoder().encode(SAMPLE_EXPORT.csv), { as_of: SAMPLE_EXPORT.asOf });
 /** The same export as co-ops with no sizes: what a co-op walk imports. */
@@ -121,15 +121,17 @@ test('the status tiles: $/SF with a size, prices without, counted comps only', (
     ['Sold', 3, '$2,269', ' / SF'],
     ['In contract', 2, '$2,393', ' / SF'],
     ['Active', 1, '$4.25M', ' ask'],
-    ['Didn’t sell', 0, '—', ''],
-  ]);
+  ], 'no comps that didn’t sell: no tile');
   const coop = statusTiles(run(NO_SIZE, { type: 'coop' }).results.on_facts, false);
   assert.deepEqual(coop.map((t) => [t.name, t.n, t.value, t.unit]), [
     ['Sold', 3, '$4.65M', ' median'],
     ['In contract', 2, '$4.67M', ' median ask'],
     ['Active', 1, '$4.25M', ' ask'],
-    ['Didn’t sell', 0, '—', ''],
   ]);
+  // A status with only 2nd-tier comps says so, not "0 / —".
+  const r = run(KNOWN_SIZE).results.on_facts;
+  const secondOnly = { ...r, evidence: { ...r.evidence, off_market: { ...r.evidence.off_market, counts: { ...r.evidence.off_market.counts, secondary: 2, included: 0 } } } };
+  assert.deepEqual(statusTiles(secondOnly, true).at(-1), { status: 'off_market', name: 'Didn’t sell', n: 0, value: '—', unit: ' 2 in the 2nd tier' });
 });
 
 test('small words', () => {
@@ -177,4 +179,12 @@ test('still needed: only what the agent can fill in, and what it is', () => {
   assert.equal(stillNeeded([gap('subject', true), gap('subject', true), gap('rc1', true), gap(null, false)]).words, '2 facts about the home and 1 about a comp to fill in');
   assert.equal(stillNeeded([gap('rc1', true), gap('rc2', true)]).words, '2 facts about your comps to fill in');
   assert.equal(stillNeeded([gap(null, false)]).words, null);
+});
+
+test('gapWords: a fact to fill says what to do; one with no field says it is not compared yet', () => {
+  const g = { code: 'subject_fact_missing', field: 'floor', fillable: true, message: "The home's floor would let the engine compare it with the comps." };
+  assert.equal(gapWords(g), "Add the home's floor to compare it with the comps.");
+  assert.equal(gapWords({ ...g, field: 'unit_type', fillable: false, message: "The home's unit type would let the engine compare it with the comps." }),
+    "The home's unit type (penthouse, duplex, loft) isn’t compared: the tool has no field for it yet.");
+  assert.equal(gapWords({ ...g, code: 'comp_floor_missing', message: 'x — y' }), 'x: y');
 });

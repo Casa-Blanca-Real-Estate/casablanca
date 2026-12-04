@@ -62,7 +62,8 @@ export function needsOf(c: WorkspaceComp, level: Level): Need[] {
   if (!j?.tier) needs.push('tier');
   if (noteRequired(level) && !noteOf(j)) needs.push('note');
   // Only the list's tags count (Dispatch 20): an agent's own tag says something, but not what the list asks.
-  if (!(j?.tags ?? []).some(isTag)) needs.push('tag');
+  // A comp marked ✕ is out of the numbers and the email, so it needs no tags (2026-12-04 walk, #11); its note stays.
+  if (j?.tier !== 'excluded' && !(j?.tags ?? []).some(isTag)) needs.push('tag');
   return needs;
 }
 

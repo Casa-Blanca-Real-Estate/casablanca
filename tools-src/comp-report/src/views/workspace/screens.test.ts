@@ -27,6 +27,11 @@ test('a full agent needs a tier and tags; the note is optional', () => {
   assert.equal(r.ready, true);
 });
 
+test('a comp marked ✕ needs no tags: it’s out of the numbers and the email; a practice agent still writes its note', () => {
+  assert.deepEqual(needsOf(comp({ tier: 'excluded' }), 'full'), []);
+  assert.deepEqual(needsOf(comp({ tier: 'excluded' }), 'practice'), ['note']);
+});
+
 test('the helper line says what’s left at each level', () => {
   const todo = [comp({}), comp({ tier: 'secondary' })];
   assert.equal(readinessLine(sortReadiness(todo, 'practice')), '2 comps need a tier, note or tags');

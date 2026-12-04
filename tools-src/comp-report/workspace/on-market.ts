@@ -25,6 +25,10 @@ export interface OnMarket {
   priceChanges: PriceChange[];
   /** The ask now (the last ask, for a listing that's sold or in contract). */
   ask: number | null;
+  /** Still on the market: its ask is "now". Sold, in contract or taken off, it's the "last" ask. */
+  live: boolean;
+  /** Taken off the market: when, if this period ends with it coming off (a delisting). */
+  offSince: IsoDate | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -63,7 +67,10 @@ export function onMarket(record: CompRecord, asOf: IsoDate): OnMarket | null {
   }
   const originalAsk = f.original_list_price?.value ?? null;
   if (days === null && !listed && originalAsk === null && !priceChanges.length) return null;
-  return { listed, days, daysBasis, originalAsk, priceChanges, ask: f.list_price?.value ?? null };
+  const last = period.at(-1);
+  const offSince = last?.kind === 'off_market' ? last.date ?? null : null;
+  const live = active && last?.kind !== 'off_market';
+  return { listed, days, daysBasis, originalAsk, priceChanges, ask: f.list_price?.value ?? null, live, offSince };
 }
 
 /** For Hubert (get_numbers): plain fields, dates as written. */
@@ -84,16 +91,19 @@ export function onMarketLine(m: OnMarket | null): string | null {
   const head = m.days !== null ? `on the market ${m.days.toLocaleString('en-US')} day${m.days === 1 ? '' : 's'}${since}` : m.listed ? `listed ${isoDay(m.listed)}` : null;
   const first = m.originalAsk ?? m.priceChanges[0]?.from ?? null;
   const now = m.priceChanges.at(-1)?.to ?? m.ask;
+  // Only a live listing has an ask "now"; sold, in contract or taken off, it's the last one it had.
+  const nowWord = m.live === false ? 'last' : 'now';
   // One ask, unchanged: "asking". A first ask the page gives with no history of the change: "first asking, now".
   const askText = first === null ? null
     : m.priceChanges.length || now === null || now === first ? (m.priceChanges.length ? `first asking ${usd(first)}` : `asking ${usd(first)}`)
-      : `first asking ${usd(first)}, now ${usd(now)}`;
+      : `first asking ${usd(first)}, ${nowWord} ${usd(now)}`;
   const lead = [head, askText].filter(Boolean).join(', ');
   const cuts = m.priceChanges.filter((c) => c.to < c.from).length;
   const rises = m.priceChanges.length - cuts;
   const changes = m.priceChanges.length
-    ? `${[cuts && `${cuts} price cut${cuts === 1 ? '' : 's'}`, rises && `${rises} price increase${rises === 1 ? '' : 's'}`].filter(Boolean).join(', ')}, now ${usd(now)}`
+    ? `${[cuts && `${cuts} price cut${cuts === 1 ? '' : 's'}`, rises && `${rises} price increase${rises === 1 ? '' : 's'}`].filter(Boolean).join(', ')}, ${nowWord} ${usd(now)}`
     : '';
-  const line = [lead, changes].filter(Boolean).join(' · ');
+  const off = m.offSince ? `taken off the market ${isoDay(m.offSince)}` : '';
+  const line = [lead, changes, off].filter(Boolean).join(' · ');
   return line ? `${line[0]!.toUpperCase()}${line.slice(1)}.` : null;
 }

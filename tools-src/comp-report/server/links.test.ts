@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LISTING_EXTRACT_SCHEMA } from '../engine/index.ts';
 import { checkListingLink, firecrawlReader, newYorkToday, readLimit, titleFromLink } from './links.ts';
+import { forHome } from '../workspace/links.ts';
 
 test('only StreetEasy sale listings are read, canonical and without tracking', () => {
   const ok = (raw: string) => {
@@ -135,4 +136,37 @@ test('without a key nothing is sent', async () => {
   const read = await firecrawlReader({ apiKey: undefined, fetch: fn }).read('https://streeteasy.com/sale/1');
   assert.deepEqual(read.ok ? null : read.code, 'not_configured');
   assert.equal(sent.length, 0);
+});
+
+test('the home’s own listing is refused as one of its comps, and only as a comp', async () => {
+  const { queueReads } = await import('./api/links.ts');
+  const HOME = 'https://streeteasy.com/building/100-barclay-street-new_york/17l';
+  const inserted: string[] = [];
+  const tx = {
+    async query(text: string, params: unknown[] = []) {
+      if (text.includes("purpose = 'subject'")) return { rows: [{ url: HOME }], rowCount: 1 };
+      if (text.includes('count(*)')) return { rows: [{ n: '0' }], rowCount: 1 };
+      if (text.startsWith('insert')) {
+        inserted.push(String(params[2]));
+        return { rows: [{ id: `r${inserted.length}` }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    },
+  };
+  const user = { email: 'agent@casa-blanca.com' } as Parameters<typeof queueReads>[1];
+  const comp = 'https://streeteasy.com/building/200-chambers-street-new_york/10a';
+  const r = await queueReads(tx as never, user, 'rep', [`${HOME}?sst=x`, comp], 'comp', 60);
+  assert.deepEqual(inserted, [comp]);
+  assert.equal(r.refused.length, 1);
+  assert.match(r.refused[0]!.reason, /home’s own listing/);
+  inserted.length = 0;
+  await queueReads(tx as never, user, 'rep', [HOME], 'subject', 60);
+  assert.deepEqual(inserted, [HOME]);
+});
+
+test('a read’s message for the home points at its fields, not at typing a comp in (2026-12-04 walk, #24)', () => {
+  assert.equal(forHome('The page couldn’t be read just now. Try the link again, or type it in.'), 'The page couldn’t be read just now. Try the link again, or fill the fields in yourself.');
+  assert.equal(forHome('Nothing could be read from that page. Type it in instead.'), 'Nothing could be read from that page. Fill the fields in yourself.');
+  assert.equal(forHome('Only StreetEasy listing links can be read. Paste a StreetEasy link, or type it in.'), 'Only StreetEasy listing links can be read. Paste a StreetEasy link, or fill the fields in yourself.');
+  assert.equal(forHome('Too many reads at once.'), 'Too many reads at once.');
 });

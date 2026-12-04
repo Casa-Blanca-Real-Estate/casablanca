@@ -32,7 +32,17 @@ export function clientPrice(value: number | null | undefined): string {
   return `$${three}`;
 }
 
-const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/**
+ * A client price for a column of them, zeros kept so the figures line up: $4.30M under $4.23M, where a sentence
+ * says $4.3M (2026-12-04 walk, #26). Prices under a million read as clientPrice does.
+ */
+export function columnPrice(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return '—';
+  const three = Number(value.toPrecision(3));
+  return three >= 1_000_000 ? `$${(three / 1_000_000).toPrecision(3)}M` : clientPrice(value);
+}
+
+const COUNT_WORDS =['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 /** A small count as a sentence says it: "the two closest sales". */
 export function countWord(n: number): string {

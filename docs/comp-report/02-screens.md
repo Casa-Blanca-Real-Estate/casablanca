@@ -11,6 +11,16 @@ isn't a visual design; that's Kimani's (Claude Design), on top of this. It build
 
 The master design (`01-design.md` v0.5) points here for the screens.
 
+> **Where the build has moved on (noted 2026-12-04, local walk #30).** This doc is the 09-29 plan. Since then
+> Noble's walk-through (10-15), the bosses' demo (10-22) and Kimani's decisions changed three things. Where they
+> differ, the build and those notes win:
+> - **The setup window has six steps, not three:** Basics, General, Own or shared, Home amenities,
+>   Building amenities, Client info (`tools-src/comp-report/src/views/newcomp/steps.ts`). Add comps
+>   follows as its own screen.
+> - **The tiers read 1st tier, 2nd tier and ✕ on screen,** not Primary / Secondary / Excluded. The
+>   engine and the data keep `primary`, `secondary` and `excluded`.
+> - **A comp's reason is its tags plus a note** (NB-5), not the note alone. A comp marked ✕ needs neither.
+
 ## What changes from the scaffold
 
 - **The start is one guided flow, in a modal:** the home, then its details, then add comps. The agent

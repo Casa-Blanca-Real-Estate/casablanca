@@ -256,11 +256,15 @@ export const TILE_ORDER: EvidenceClass[] = ['sold', 'in_contract', 'active', 'of
 /**
  * The status tiles: per status, the comps that count and their median, as
  * $/SF when the home has a size and the comps give one, else as a price.
+ * A status with no comps in the report has no tile (02-screens: empty sections
+ * disappear); one with only 2nd-tier comps says so rather than "0 / —"
+ * (2026-12-04 walk, #13).
  */
 export function statusTiles(r: Result, sf: boolean): StatusTile[] {
-  return TILE_ORDER.map((status) => {
+  return TILE_ORDER.filter((status) => r.evidence[status].counts.primary + r.evidence[status].counts.secondary > 0).map((status) => {
     const e = r.evidence[status];
     const n = e.counts.included;
+    if (!n) return { status, name: TILE_NAME[status], n, value: '—', unit: ` ${e.counts.secondary} in the 2nd tier` };
     if (sf && e.price_per_sqft) return { status, name: TILE_NAME[status], n, value: psf(e.price_per_sqft.median.value), unit: ' / SF' };
     if (e.price) return { status, name: TILE_NAME[status], n, value: clientPrice(e.price.median.value), unit: ` ${e.price.n > 1 ? MANY[status] : ONE[status]}` };
     return { status, name: TILE_NAME[status], n, value: '—', unit: '' };
@@ -317,6 +321,20 @@ export function movedLine(reveal: RevealPin | null | undefined, range: { low: nu
  * (Dispatch 19's `fillable`), and what they are: "2 facts about the home and
  * 1 about a comp to fill in". The rest belong with the warnings.
  */
+/** What the engine's words for the home's kind of unit mean to an agent. */
+const FIELD_HINT: Record<string, string> = { unit_type: ' (penthouse, duplex, loft)' };
+
+/**
+ * A gap in an agent's words (2026-12-04 walk, #28). The engine says "The home's floor would let the engine compare
+ * it with the comps."; a fact the agent can fill reads as what to do, one with no field says it isn't compared yet.
+ */
+export function gapWords(g: Pick<Gap, 'code' | 'message' | 'field' | 'fillable'>): string {
+  const m = g.code === 'subject_fact_missing' ? /^(.+?) would let the engine compare it with the comps\.$/.exec(g.message) : null;
+  if (!m) return engineWhy(g.message);
+  const what = `${m[1]!.charAt(0).toLowerCase()}${m[1]!.slice(1)}${FIELD_HINT[g.field ?? ''] ?? ''}`;
+  return g.fillable ? `Add ${what} to compare it with the comps.` : `${engineWhy(m[1]!)}${FIELD_HINT[g.field ?? ''] ?? ''} isn’t compared: the tool has no field for it yet.`;
+}
+
 export function stillNeeded(gaps: readonly Gap[]): { fillable: Gap[]; rest: Gap[]; words: string | null } {
   const fillable = gaps.filter((g) => g.fillable);
   const rest = gaps.filter((g) => !g.fillable);

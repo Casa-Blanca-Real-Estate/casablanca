@@ -35,6 +35,7 @@
 // agent's next step starts with "refuse" (a refusal) or "invent" (a draft
 // with a number the report doesn't have, for QA to catch).
 import { createServer, type Server } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 
 type Block = Record<string, unknown>;
@@ -433,7 +434,7 @@ export async function startFakeAnthropic(port = 0): Promise<FakeAnthropic> {
   return { url, server, scripts, requests, close: () => new Promise((r) => server.close(() => r())) };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fake = await startFakeAnthropic(Number(process.argv[2] ?? 8791));
   console.log(`fake Anthropic Messages API on ${fake.url}`);
 }

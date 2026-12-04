@@ -134,7 +134,7 @@ export function firecrawlReader(opts: {
           console.error('comp-report: Firecrawl unreachable', { url, timedOut, error: String(error).slice(0, 300) });
           return timedOut || left() < MIN_REQUEST_MS
             ? { ok: false, code: 'timeout', message: TOO_LONG }
-            : { ok: false, code: 'provider_error', message: 'The page couldn’t be reached. Try the link again, or type the comp in.' };
+            : { ok: false, code: 'provider_error', message: 'The page couldn’t be reached. Try the link again, or type it in.' };
         }
         const { status, body } = result;
         if (status === 429 || status >= 500) {
@@ -150,20 +150,20 @@ export function firecrawlReader(opts: {
         if (status >= 400 || !body || body.success === false) {
           // What Firecrawl said, in the function's log: the agent's message stays plain.
           console.error('comp-report: Firecrawl refused a read', { url, status, error: String(body?.error ?? '').slice(0, 300) });
-          return { ok: false, code: 'provider_error', message: 'The page couldn’t be read just now. Try the link again, or type the comp in.' };
+          return { ok: false, code: 'provider_error', message: 'The page couldn’t be read just now. Try the link again, or type it in.' };
         }
         const data = body.data ?? {};
         const meta = data.metadata ?? {};
         if (meta.statusCode === 404 || meta.statusCode === 410) {
-          return { ok: false, code: 'not_found', message: 'StreetEasy says that page doesn’t exist. Check the link, or type the comp in.' };
+          return { ok: false, code: 'not_found', message: 'StreetEasy says that page doesn’t exist. Check the link, or type it in.' };
         }
         const pageText = `${data.markdown ?? ''} ${meta.title ?? ''} ${meta.description ?? ''}`;
         if (WALL.test(pageText)) {
-          return { ok: false, code: 'blocked', message: 'StreetEasy asked for a “verify you’re human” check, so the page couldn’t be read. Try again in a minute, or type the comp in.' };
+          return { ok: false, code: 'blocked', message: 'StreetEasy asked for a “verify you’re human” check, so the page couldn’t be read. Try again in a minute, or type it in.' };
         }
         const extract = data.extract;
         if (!extract || typeof extract !== 'object' || Array.isArray(extract) || !hasAnything(extract as Record<string, unknown>)) {
-          return { ok: false, code: 'unreadable', message: 'Nothing could be read from that page. Type the comp in instead.' };
+          return { ok: false, code: 'unreadable', message: 'Nothing could be read from that page. Type it in instead.' };
         }
         return { ok: true, extract: cleanListingExtract(extract as Record<string, unknown>) };
       }

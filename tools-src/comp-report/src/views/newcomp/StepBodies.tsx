@@ -697,7 +697,7 @@ export function StepNotes({ ws, where, hint, placeholder }: { ws: Workspace; whe
   };
   return (
     <div className="nc-notes">
-      <label className="nc-k" htmlFor={id}>Notes <span className="nc-k-note">· {hint}</span></label>
+      <label className="nc-k" htmlFor={id}>Notes{hint && <span className="nc-k-note"> · {hint}</span>}</label>
       <textarea
         id={id}
         rows={2}

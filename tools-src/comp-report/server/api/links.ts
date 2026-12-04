@@ -134,9 +134,16 @@ export async function queueReads(
 ): Promise<{ queued: string[]; already: string[]; refused: { url: string; reason: string }[]; limit: { perDay: number; left: number } }> {
   const refused: { url: string; reason: string }[] = [];
   const wanted: string[] = [];
+  // The home's own page is never one of its comps.
+  const homeUrls = purpose === 'comp'
+    ? new Set((await tx.query<{ url: string }>(
+      `select url from comp_report.link_reads where report_id = $1 and purpose = 'subject'`, [reportId],
+    )).rows.map((r) => r.url))
+    : new Set<string>();
   for (const raw of pasted) {
     const check = checkListingLink(raw);
     if (!check.ok) refused.push({ url: raw, reason: check.reason });
+    else if (homeUrls.has(check.url)) refused.push({ url: raw, reason: 'That’s the home’s own listing, so it can’t be one of its comps.' });
     else if (!wanted.includes(check.url)) wanted.push(check.url);
   }
   // One person's reads are counted one request at a time, so two pastes at once can't both slip under the limit.
