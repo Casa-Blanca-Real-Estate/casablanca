@@ -492,3 +492,25 @@ test('text-code sign-in: start, follow and hand over the code; bad input refused
   assert.equal(seen.length, 3);
   assert.equal((await handleLeadAccept(post({ signIn: { agent: 'e.darmadi@email.casa-blanca.com' } }), deps(GUEST).d)).status, 403);
 });
+
+test('FileMaker screenshots: read, run, list and one job pass through; bad input is refused before any call', async () => {
+  const { d, seen } = deps(KIMANI, () => Response.json({ id: 'abc123', state: 'reading' }, { status: 202 }));
+  const img = { name: 'a.png', mediaType: 'image/png', data: 'iVBORw0KGgo=' };
+  assert.equal((await handleLeadAccept(post({ screenshots: { images: [img] } }), d)).status, 202);
+  assert.equal(seen[0]?.url, `${BASE}/admin/screenshots`);
+  assert.equal((await handleLeadAccept(post({ screenshotRun: { id: 'abc123', rows: [] } }), d)).status, 202);
+  assert.equal(seen[1]?.url, `${BASE}/admin/screenshots/abc123/run`);
+  assert.equal((await handleLeadAccept(get('?view=screenshot&id=abc123'), d)).status, 200);
+  assert.equal(seen[2]?.url, `${BASE}/admin/screenshots/abc123`);
+  assert.equal((await handleLeadAccept(post({ screenshots: { images: [{ ...img, mediaType: 'text/html' }] } }), d)).status, 400);
+  assert.equal((await handleLeadAccept(post({ screenshots: { images: [] } }), d)).status, 400);
+  assert.equal((await handleLeadAccept(get('?view=screenshot&id=../x'), d)).status, 400);
+  assert.equal(seen.length, 3);
+});
+
+test('a service error carries its own message through', async () => {
+  const { d } = deps(KIMANI, () => Response.json({ message: 'Reading screenshots needs ANTHROPIC_API_KEY in Railway.' }, { status: 503 }));
+  const res = await handleLeadAccept(post({ screenshots: { images: [{ name: 'a.png', mediaType: 'image/png', data: 'x' }] } }), d);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).message, /ANTHROPIC_API_KEY/);
+});

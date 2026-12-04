@@ -23,6 +23,11 @@
 //   POST {fileMakerTestPush: {runId}} send that run's real lead into FileMaker, now, whether the push is on or off
 //   GET  ?view=filemaker-check          can the service reach FileMaker Server (address only, no password)?
 //   GET  ?view=filemaker-log&limit=N   FileMaker's requests to the service, newest first (N up to 500)
+//   GET  ?view=screenshots              FileMaker screenshot jobs (summaries), the Drive folder watch, the agents
+//   GET  ?view=screenshot&id=           one job: its rows and each row's StreetEasy result
+//   POST {screenshots: {images: [{name, mediaType, data}]}}  read InCasa Enquiries screenshots into a job
+//   POST {screenshotRun: {id, rows}}    run a job's reviewed rows on StreetEasy
+//   POST {screenshotAutoRun: bool}      folder screenshots run straight away (true) or wait for a look (false)
 //   GET  ?view=sign-in&agent=email   where a text-code sign-in is (waiting-for-code with the phone's last digits, signed-in, failed…)
 //   POST {signIn: {agent}}           start a sign-in that waits for the code StreetEasy texts to the agent's phone
 //   POST {signInCode: {agent, code}} hand that code to the waiting sign-in
@@ -137,7 +142,11 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
       }
       if (res.status === 401) throw new LeadAcceptError(502, 'secret_mismatch', 'The service refused the key. SE_AUTOMATION_SECRET in Netlify must match CASA_SECRET in Railway.');
       if (res.status === 404) throw new LeadAcceptError(404, 'not_found', 'The service doesn’t have that.');
-      if (!res.ok) throw new LeadAcceptError(502, 'service_error', `The service answered ${res.status}.`);
+      if (!res.ok) {
+        // Pass on what the service says (e.g. "Reading screenshots needs ANTHROPIC_API_KEY"), never more than a line.
+        const said = await res.clone().json().then((j: { message?: unknown }) => (typeof j?.message === 'string' ? j.message.slice(0, 300) : ''), () => '');
+        throw new LeadAcceptError(res.status === 409 || res.status === 400 ? res.status : 502, 'service_error', said || `The service answered ${res.status}.`);
+      }
       return res;
     };
     const url = new URL(req.url);
@@ -160,6 +169,14 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
       if (view === 'filemaker-log') {
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 50));
         return json(await (await call(`/admin/filemaker-log?limit=${limit}`)).json());
+      }
+      if (view === 'screenshots') return json(await (await call('/admin/screenshots')).json());
+      if (view === 'screenshot') {
+        const id = url.searchParams.get('id') ?? '';
+        if (!/^[0-9a-f]{6,16}$/.test(id)) throw new LeadAcceptError(400, 'bad_id');
+        const res = await call(`/admin/screenshots/${id}`);
+        if (res.status === 404) throw new LeadAcceptError(404, 'no_job', 'That job is gone (the service keeps the last 60).');
+        return json(await res.json());
       }
       if (view === 'sign-in') {
         const agent = url.searchParams.get('agent') ?? '';
@@ -186,7 +203,35 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
       const body = await req.json().catch(() => null) as { observeMode?: unknown; agentPassword?: { email?: unknown; password?: unknown };
         addAgent?: { email?: unknown; name?: unknown; password?: unknown };
         recipients?: Record<string, unknown>; fileMaker?: unknown; fileMakerTestPush?: unknown; applyStatus?: unknown;
-        signIn?: { agent?: unknown }; signInCode?: { agent?: unknown; code?: unknown } } | null;
+        signIn?: { agent?: unknown }; signInCode?: { agent?: unknown; code?: unknown };
+        screenshots?: { images?: unknown }; screenshotRun?: { id?: unknown; rows?: unknown }; screenshotAutoRun?: unknown } | null;
+
+      // FileMaker screenshots: read them into a job, run a job, and whether folder screenshots run by themselves.
+      if (body?.screenshots !== undefined) {
+        const images = body.screenshots?.images;
+        if (!Array.isArray(images) || !images.length || images.length > 10) throw new LeadAcceptError(400, 'bad_images', 'Send 1 to 10 screenshots.');
+        let total = 0;
+        for (const im of images as { name?: unknown; mediaType?: unknown; data?: unknown }[]) {
+          if (!im || typeof im.data !== 'string' || !/^image\/(png|jpeg|gif|webp)$/.test(String(im.mediaType))) throw new LeadAcceptError(400, 'bad_image', 'Screenshots must be PNG, JPEG, GIF or WebP.');
+          total += im.data.length;
+        }
+        if (total > 5_500_000) throw new LeadAcceptError(413, 'too_big', 'Too much at once: send fewer screenshots per job.');
+        const res = await call('/admin/screenshots', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ images }) });
+        console.log(`lead-accept: ${images.length} FileMaker screenshot(s) sent to read by ${user.email}`);
+        return json(await res.json(), res.status);
+      }
+      if (body?.screenshotRun !== undefined) {
+        const id = body.screenshotRun?.id, rows = body.screenshotRun?.rows;
+        if (typeof id !== 'string' || !/^[0-9a-f]{6,16}$/.test(id) || (rows !== undefined && !Array.isArray(rows))) throw new LeadAcceptError(400, 'bad_run', 'Send { screenshotRun: { id, rows } }.');
+        const res = await call(`/admin/screenshots/${id}/run`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows }) });
+        console.log(`lead-accept: screenshot job ${id} run by ${user.email}`);
+        return json(await res.json(), res.status);
+      }
+      if (body?.screenshotAutoRun !== undefined) {
+        if (typeof body.screenshotAutoRun !== 'boolean') throw new LeadAcceptError(400, 'bad_auto_run', 'screenshotAutoRun is true or false.');
+        const res = await call('/admin/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ screenshotAutoRun: body.screenshotAutoRun }) });
+        return json(await res.json());
+      }
 
       // A sign-in that waits for the code StreetEasy texts to the agent's phone, and the code for it.
       if (body?.signIn !== undefined) {
