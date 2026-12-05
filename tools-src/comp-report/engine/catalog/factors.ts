@@ -173,7 +173,7 @@ export const FACTORS: readonly FactorDefinition[] = [
   { id: 'service_level', number: 14, group: 'building', name: 'Service level',
     captures: 'Full-time doorman, concierge, part-time, virtual, none', data_sources: 'Export amenities',
     applies_to: 'Both', property_types: both, role: 'adjustment', comparison: 'engine',
-    lines: single('Service level', pct), client_visible: true },
+    lines: single('Doorman and concierge', pct), client_visible: true }, // the line's label (NS-7: never "service" alone)
   { id: 'amenities', number: 15, group: 'building', name: 'Amenities',
     captures: 'Gym, pool, roof deck, playroom and the rest', data_sources: 'Export amenities',
     applies_to: 'Both', property_types: both, role: 'adjustment', comparison: 'engine',
