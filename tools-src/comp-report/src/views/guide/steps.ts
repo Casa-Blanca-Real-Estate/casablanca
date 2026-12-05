@@ -50,7 +50,7 @@ export const STEPS: GuideStep[] = [
     n: 3,
     where: 'New comp · General to Client info',
     title: 'Check the details',
-    todo: 'Go through the home’s steps: General, Own or shared, Home amenities, Building amenities and Client info. Fix anything the listing got wrong and add what’s missing. The size matters most.',
+    todo: 'Go through the home’s steps: General, Laundry & outdoor space, Home amenities, Building amenities and Client info. Fix anything the listing got wrong and add what’s missing. The size matters most.',
     points: [
       'Every comp is compared against these details, so they’re worth a minute.',
       'Floor, outdoor space, views and condition all help tell the comps apart.',

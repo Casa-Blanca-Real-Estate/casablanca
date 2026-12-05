@@ -117,6 +117,8 @@ export interface Workspace {
   setTitle: (title: string) => void;
   /** One comp's edits, saved in order with the others; the server returns the workspace. */
   editComp: (reportCompId: string, edit: CompEdit) => Promise<void>;
+  /** Takes export rows that can't be sorted out of the list, or puts them back (NS-3), by `hideableRow`. */
+  hideRows: (ids: string[], hidden: boolean) => Promise<void>;
   /**
    * Hubert on one comp (Dispatch 25): feedback on the agent's saved note and tags, or his take. Run in
    * order with the comps' edits, so it reads what was just saved; the returned workspace lands.

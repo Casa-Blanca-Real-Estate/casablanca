@@ -2,8 +2,8 @@
 // in the browser, where the numbers recompute the instant a tier or a fact
 // changes, and in the functions, for the assistant's read-only summary (§5).
 import {
-  compRecordFromListing, compRecordFromManual, confirmListingRecord, deriveFromPolicies, FACT_CHECKS, identify, normalizeTag,
-  type CompInput, type CompRecord, type DealTerms, type EngineInput, type FactField, type IsoDate,
+  compRecordFromListing, compRecordFromManual, confirmListingRecord, deriveFromPolicies, FACT_CHECKS, identify, normalizeTag, sameUnit,
+  type CompInput, type PropertyIdentity, type CompRecord, type DealTerms, type EngineInput, type FactField, type IsoDate,
   type ManualCompFields, type NamedPrice, type OutdoorKind, type ParsedExport, type PropertyFacts, type ReportPropertyType, type Sourced,
 } from '../engine/index.ts';
 import {
@@ -127,8 +127,10 @@ function sourceRecord(source: CompSource, cache?: RecordCache): CompRecord | nul
  * typed-in one from what was typed. Then the export rows that can't be sorted
  * (no address, a status the engine doesn't know), so the agent sees them too.
  */
-export function workspaceComps(imports: ParsedImport[], judgments: CompJudgment[], cache?: RecordCache): WorkspaceComp[] {
+export function workspaceComps(imports: ParsedImport[], judgments: CompJudgment[], cache?: RecordCache, rows: ExportRowFilter = {}): WorkspaceComp[] {
   const newestFirst = newestImports(imports);
+  const hidden = new Set(rows.hidden ?? []);
+  const home = rows.home ? homeIdentity(rows.home) : null;
   const fromExport = exportFinder(newestFirst);
 
   const out: WorkspaceComp[] = [];
@@ -150,6 +152,8 @@ export function workspaceComps(imports: ParsedImport[], judgments: CompJudgment[
       const id = key ?? `row-${record.origin?.row ?? out.length}@${imp.importId}`;
       if (seen.has(id)) continue;
       seen.add(id);
+      // The agent took this row out on Add comps (NS-3), or it's the home itself in its own export (NS-2).
+      if (hidden.has(exportRowId(imp.importId, id)) || (home && isHomeRecord(home, record))) continue;
       const unsortable = !key
         ? 'No address in the export, so it can’t be recorded or sorted.'
         : !record.status.evidence_class
@@ -159,6 +163,40 @@ export function workspaceComps(imports: ParsedImport[], judgments: CompJudgment[
     }
   }
   return out;
+}
+
+/**
+ * Which export rows not in the report to leave out of the list: the ones the
+ * agent took out on Add comps (state.hiddenRows, by `exportRowId`), and the
+ * home itself when its own export lists it (Noble's walk, NS-2).
+ */
+export interface ExportRowFilter {
+  hidden?: readonly string[];
+  home?: Intake | null;
+}
+
+/** An export row not in the report, as state.hiddenRows names it: its import, then its comp id. */
+export function exportRowId(importId: string, id: string): string {
+  return `${importId}/${id}`;
+}
+
+/** A row not in the report that the agent can take out of the list: an export's, with no judgment. */
+export function hideableRow(c: WorkspaceComp): string | null {
+  return !c.judgment && c.origin === 'export' && c.importId ? exportRowId(c.importId, c.id) : null;
+}
+
+/** The home's identity from its details; null without both an address and a unit to match on. */
+export function homeIdentity(intake: Intake): PropertyIdentity | null {
+  const address = intake.address?.value?.trim();
+  const unit = intake.unit?.value?.trim();
+  if (!address || !unit) return null;
+  const identity = identify({ address, unit });
+  return identity.unit.normalized ? identity : null;
+}
+
+/** Is this export row the home itself? Same street, city where both have one, and same unit. */
+export function isHomeRecord(home: PropertyIdentity, record: CompRecord): boolean {
+  return sameUnit(home, record.identity);
 }
 
 type FromExport = (key: string, importId: string | null) => { record: CompRecord; importId: string } | null;

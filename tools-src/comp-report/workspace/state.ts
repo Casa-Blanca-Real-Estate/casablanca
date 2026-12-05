@@ -356,6 +356,14 @@ export interface WorkspaceState {
   range?: { low: number; high: number } | null;
   /** Done's "What's next" checklist, ticked by the agent (the design pass). */
   doneChecks?: Record<string, boolean>;
+  /**
+   * Export rows the agent took out of the list on Add comps (Noble's walk, NS-3), by
+   * `exportRowId` (workspace/engine-input.ts): rows that can't be sorted, never stored
+   * as comps. Written only by the workspace PATCH's `hideRows` and by Hubert's
+   * edit_comp; a state save keeps the stored list, and it reaches the browser as
+   * WorkspaceData.hiddenRows.
+   */
+  hiddenRows?: string[];
 }
 
 export type ReasonType = 'property' | 'client' | 'method';

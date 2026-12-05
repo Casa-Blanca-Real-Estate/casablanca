@@ -27,6 +27,7 @@ import { addressOf, countedComps, hasHomeSize, urlOf, type EmailLength } from '.
 import type { WorkspaceComp } from './engine-input.ts';
 import { againstAsk, clientPrice, estimateWords, psf, sqft, usd } from './format.ts';
 import { homeName } from './reading.ts';
+import { serviceSides } from './service-words.ts';
 import { noteOf, type Audience, type Brief, type Intake, type SendState } from './state.ts';
 
 export interface WriterComp {
@@ -96,6 +97,12 @@ export function againstHome(k: ComparisonOut): string | null {
     return n ? `${plural(n, what)} ${worse ? 'fewer' : 'more'} than the home` : what === 'bedroom' ? 'the same number of bedrooms as the home' : null;
   }
   if (k.factor === 'carrying_costs' && n !== null) return n ? `${usd(n)} a month ${worse ? 'more' : 'less'} to carry than the home` : null;
+  // Service level is the door and the concierge: said as what each building has, never as "service" (Noble's walk, NS-7).
+  if (k.factor === 'service_level' && (k.direction === 'comp_superior' || k.direction === 'comp_inferior')) {
+    const sides = serviceSides(k.basis);
+    if (sides) return `its building has ${sides.comp}; the home’s has ${sides.home}`;
+    return `${k.direction === 'comp_superior' ? 'more' : 'less'} door staff than the home’s building (doorman, concierge)`;
+  }
   if (QUALITATIVE.has(k.factor) && (k.direction === 'comp_superior' || k.direction === 'comp_inferior')) {
     return `${k.name}: ${k.direction === 'comp_superior' ? 'better than' : 'not as good as'} the home’s`;
   }

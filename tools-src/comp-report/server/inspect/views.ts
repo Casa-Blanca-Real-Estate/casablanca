@@ -118,6 +118,7 @@ export const STATE: Spec = {
     outcomes: 'text',
     hubertSeen: 'pass',
     tagsOffered: 'text',
+    hiddenRows: 'text',
     reviews: 'text',
     clientRounds: 'text',
     reveal: 'text',
@@ -329,6 +330,8 @@ export const WORKSPACE: Spec = {
       },
     },
     messageCount: 'pass',
+    // Export rows taken out on Add comps (NS-3): their ids carry the property key, an address.
+    hiddenRows: 'text',
   },
 };
 

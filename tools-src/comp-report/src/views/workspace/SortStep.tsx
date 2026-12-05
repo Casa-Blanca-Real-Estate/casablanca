@@ -194,7 +194,7 @@ export function SortStep({ ws }: StepProps) {
 }
 
 /** "3 comps to check against its page, then a tier for each", n of n checked, CHECK THE NEXT → (comps.md §4). */
-function CheckBanner({ ws, total, left, onNext }: { ws: Workspace; total: number; left: number; onNext: () => void }) {
+function CheckBanner({ ws, total, left }: { ws: Workspace; total: number; left: number; onNext?: () => void }) {
   // Everything checked and sorted: nothing left for the banner to ask (2026-12-04 walk, #27).
   if (!total || ws.readOnly || (!left && !ws.readiness.incomplete.length)) return null;
   const done = total - left;
@@ -216,7 +216,7 @@ function CheckBanner({ ws, total, left, onNext }: { ws: Workspace; total: number
         <span className="so-banner-row"><span className="so-banner-k">Checked</span><strong>{done} of {total}</strong></span>
         <span className="so-banner-bar"><span style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></span>
       </span>
-      {left > 0 && <button type="button" className="so-banner-next" onClick={onNext}>CHECK THE NEXT →</button>}
+      {/* No CHECK THE NEXT → on the scrolled list (Noble's walk, NS-13): the instinct is to scroll. Looks right still moves on. */}
     </div>
   );
 }

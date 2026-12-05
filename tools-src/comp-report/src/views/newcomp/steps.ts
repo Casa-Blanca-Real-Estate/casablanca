@@ -13,7 +13,7 @@ export type StartScreen = StepKey | 'details';
 
 export interface StepDef {
   key: StepKey;
-  /** On the rail: "3 · Own or shared". */
+  /** On the rail: "3 · Laundry & outdoor space". */
   label: string;
   /** The step's title, large. */
   title: string;
@@ -30,8 +30,8 @@ export interface StepDef {
   asks: [string, string];
 }
 
-/** "Own or shared" is a placeholder name Kimani doesn't love (new-comp.md, Open): one place to change it. */
-export const SHARED_NAME = 'Own or shared';
+/** Step 3's name, for agents (Noble's walk, NS-10: "Own or shared" said nothing): one place to change it. */
+export const SHARED_NAME = 'Laundry & outdoor space';
 
 export const STEPS: readonly StepDef[] = [
   {
@@ -48,7 +48,7 @@ export const STEPS: readonly StepDef[] = [
   {
     key: 'shared', label: SHARED_NAME, title: SHARED_NAME, notes: 'notesShared', notesHint: 'laundry, outdoor space',
     notesPlaceholder: 'e.g. Laundry room is on the same floor; the roof deck is shared by 40 units', optional: true,
-    hubert: 'What the home and the building share or trade off: laundry in the unit or down the hall, a terrace of its own or the roof deck. Tell me and I’ll pick them.',
+    hubert: 'Laundry and outdoor space: a washer/dryer in the unit or down the hall, a terrace of its own or the roof deck. Tell me and I’ll pick them.',
     asks: ['Laundry room on the floor, shared roof deck', 'Is a balcony worth as much as a terrace?'],
   },
   {

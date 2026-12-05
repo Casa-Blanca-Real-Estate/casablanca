@@ -1,7 +1,7 @@
 // Send and Done's words (Dispatch 14): buyer and seller, the tabs, the sent line.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COPY_LABEL, FALLBACK_FORMATS, FORMATS, LEAD_FORMATS, designedCta, designedEyebrow, formatOf, homeSub, lengthOf, monthOf, outcomeFields, parseAmount, sentLine } from './copy.ts';
+import { COPY_LABEL, FALLBACK_FORMATS, gmailCompose, FORMATS, LEAD_FORMATS, designedCta, designedEyebrow, formatOf, homeSub, lengthOf, monthOf, outcomeFields, parseAmount, sentLine } from './copy.ts';
 
 test('the tabs: Designed first and the default, Text next, Full and Short the fallbacks; a stored format wins (Dispatch 26)', () => {
   assert.deepEqual(LEAD_FORMATS.map((f) => [f.id, f.label]), [['designed', 'Designed email'], ['text', 'Then text them']]);
@@ -43,4 +43,11 @@ test('amounts as an agent types them', () => {
   assert.equal(parseAmount(''), null);
   assert.equal(parseAmount('about 4M'), null);
   assert.equal(parseAmount('0'), null);
+});
+
+test('Open in Gmail opens the signed-in agent’s own account (NS-18)', () => {
+  assert.equal(gmailCompose('5G: what the comps say', 'noble@casa-blanca.com'),
+    'https://mail.google.com/mail/?view=cm&fs=1&authuser=noble%40casa-blanca.com&su=5G%3A%20what%20the%20comps%20say');
+  assert.equal(gmailCompose('x', null), 'https://mail.google.com/mail/?view=cm&fs=1&su=x');
+  assert.equal(gmailCompose('x', 'not an email'), 'https://mail.google.com/mail/?view=cm&fs=1&su=x');
 });
