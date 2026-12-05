@@ -21,7 +21,7 @@ const Z = 'https://photos.zillowstatic.com/fp';
 const COOP_URL = 'https://streeteasy.com/building/301-east-79-street-new_york/12c';
 
 test('the parser version moved for the new fields', () => {
-  assert.equal(PARSER_VERSION, '0.5.0');
+  assert.equal(PARSER_VERSION, '0.6.0');
 });
 
 test('the grey line: "Resale" reads as not new development, and the label is kept as shown', () => {

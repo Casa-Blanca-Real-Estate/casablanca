@@ -8,7 +8,9 @@ export type ParseWarningCode =
   | 'unrecognised_status' | 'missing_address' | 'duplicate_property' | 'ragged_row'
   | 'encoding' | 'file_note' | 'no_rows' | 'zero_price'
   // Links and typed-in comps (CR-2.2)
-  | 'off_market' | 'rental_listing' | 'not_a_listing' | 'status_conflict' | 'partial_address';
+  | 'off_market' | 'rental_listing' | 'not_a_listing' | 'status_conflict' | 'partial_address'
+  // StreetEasy's comparables export and the home (CR-2.5)
+  | 'home_left_out' | 'unrecognised_file' | 'size_unknown';
 
 export interface ParseWarning {
   code: ParseWarningCode;

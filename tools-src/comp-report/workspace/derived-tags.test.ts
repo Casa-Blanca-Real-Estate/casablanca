@@ -3,7 +3,7 @@
 // method, and Lower and Higher floor left to the agent.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compute, parseExport, productionHouseMethod, type EngineOutput } from '../engine/index.ts';
+import { compute, floorFromUnitFact, parseExport, productionHouseMethod, type EngineOutput } from '../engine/index.ts';
 import { SAMPLE_EXPORT } from '../server/sample/barclay-17l-export.ts';
 import { SAMPLE_INTAKE, SAMPLE_TIERS } from '../server/sample/barclay-17l.ts';
 import { derivedTags, sizeTag, withDerivedTags } from './derived-tags.ts';
@@ -84,4 +84,14 @@ test('NB-9 C: pre-filled for a full agent, suggested to a practice agent; contra
   const practice = withDerivedTags(had, derived, 'practice');
   assert.deepEqual(practice.tags, ['Same building', 'Smaller', 'Renovated']);
   assert.deepEqual(practice.suggested.map((d) => d.tag), ['Bigger'], 'a tag already there isn’t suggested');
+});
+
+test('a floor read from the unit number says so (NS-9, Dispatch 28)', () => {
+  const { d } = tagsFor('200 chambers', '10A');
+  const c = comps.find((x) => x.record.identity.unit.raw?.replace('#', '') === '10A' && x.record.identity.address.street?.toLowerCase().startsWith('200 chambers'))!;
+  const o = OUT.comps.find((x) => x.id === c.id)!;
+  const derived = floorFromUnitFact('#10A', 'se_export', '2026-09-23')!;
+  const fromUnit = derivedTags({ comp: o, record: { ...c.record, facts: { ...c.record.facts, floor: derived } }, subject: OUT.subject });
+  assert.equal(fromUnit.contradicted.find((t) => t.tag === 'First floor')!.because, 'on floor 10 (floor from the unit number)');
+  assert.equal(d.contradicted.find((t) => t.tag === 'First floor')!.because, 'on floor 10');
 });

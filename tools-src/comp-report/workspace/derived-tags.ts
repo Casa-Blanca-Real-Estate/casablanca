@@ -10,7 +10,7 @@
 // `size_tag_percent` a comp is Similar size; out to `size_percent` (the same 25
 // the engine's size_far_off check reads), Smaller or Bigger; past it, Much.
 import {
-  productionHouseMethod, type CheckThresholds, type CompOut, type CompRecord, type EngineOutput, type PropertyFacts, type Sourced,
+  isFloorFromUnit, productionHouseMethod, type CheckThresholds, type CompOut, type CompRecord, type EngineOutput, type PropertyFacts, type Sourced,
 } from '../engine/index.ts';
 import { tagGroupOf, type Features, type Tag } from './features.ts';
 
@@ -75,14 +75,16 @@ export function derivedTags(input: DerivedTagsInput): DerivedTags {
 
   const homeFloor = homeFact<number>(subject, 'floor');
   const floor = cf.floor?.value ?? null;
+  // A floor read from the unit number says so (NS-9, Dispatch 28).
+  const fromUnit = isFloorFromUnit(cf.floor) ? ' (floor from the unit number)' : '';
   if (floor !== null && homeFloor !== null && (floor !== 1 || homeFloor === 1) && Math.abs(floor - homeFloor) <= t.floor_band_floors.value) {
     supported.push({
       tag: 'Similar floor',
-      because: floor === homeFloor ? 'the same floor as the home' : `floor ${floor} against the home's ${homeFloor}: within ${t.floor_band_floors.value} floors`,
+      because: `${floor === homeFloor ? 'the same floor as the home' : `floor ${floor} against the home's ${homeFloor}: within ${t.floor_band_floors.value} floors`}${fromUnit}`,
     });
   }
-  if (floor === 1) supported.push({ tag: 'First floor', because: 'on the first floor' });
-  else if (floor !== null) contradicted.push({ tag: 'First floor', because: `on floor ${floor}` });
+  if (floor === 1) supported.push({ tag: 'First floor', because: `on the first floor${fromUnit}` });
+  else if (floor !== null) contradicted.push({ tag: 'First floor', because: `on floor ${floor}${fromUnit}` });
 
   const age = comp.checks.find((k) => k.code === 'sale_age' && k.status === 'flagged');
   if (age?.measured && age.measured.value >= SIX_MONTHS) supported.push({ tag: '6+ months', because: age.label });
