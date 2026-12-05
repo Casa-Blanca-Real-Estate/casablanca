@@ -24,6 +24,8 @@ import { asUser, requirePool } from './reports.ts';
 import type { SamplePhotoDeps } from './sample-photos.ts';
 import { loadWorkspace, reportFor } from './workspace.ts';
 import { logActivity } from '../logs.ts';
+import { homeIdentity, isHomeRecord } from '../../workspace/engine-input.ts';
+import type { Intake } from '../../workspace/state.ts';
 
 /** StreetEasy exports are a few kilobytes; this leaves room while staying under Netlify's 6 MB request limit. */
 export const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
@@ -131,10 +133,15 @@ export async function storeImport(
     ],
   )).rows[0]!;
 
+  // The home itself, when its own export lists it (Noble's walk, NS-2): never one of its comps. Matched on
+  // address and unit, as the comparables export has no links (the link path refuses the home's own link).
+  const intake = (await tx.query<{ intake: Intake | null }>(`select state -> 'intake' as intake from comp_report.reports where id = $1`, [reportId])).rows[0]?.intake;
+  const home = intake ? homeIdentity(intake) : null;
   for (const record of parsed.comps) {
     const key = record.identity.key;
     const evidence = record.status.evidence_class;
     if (!key || !evidence) continue; // shown in the walkthrough as unsortable, never stored as a comp
+    if (home && isHomeRecord(home, record)) continue;
     const se = record.identity.streeteasy;
     await tx.query(
       `insert into comp_report.properties (property_key, address, unit, streeteasy_id)

@@ -314,7 +314,12 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
   const send = useMemo<SendState>(() => state.send ?? {}, [state.send]);
   // Reading a link's or a typed-in comp is pure: each is read once per page.
   const recordCache = useRef<RecordCache>(new Map());
-  const comps = useMemo(() => workspaceComps(parsed, data?.comps ?? [], recordCache.current), [parsed, data?.comps]);
+  // Without the export rows taken out on Add comps, or the home's own row in its export (Noble's walk, NS-2, NS-3).
+  const hiddenRows = data?.hiddenRows;
+  const comps = useMemo(
+    () => workspaceComps(parsed, data?.comps ?? [], recordCache.current, { hidden: hiddenRows ?? [], home: intake }),
+    [parsed, data?.comps, hiddenRows, intake],
+  );
   const prices = useMemo(() => namedPrices(call, target), [call, target]);
   // Each building's mapped location, for distance (Dispatch 11).
   const locations = useMemo(() => locationsFrom(data?.geocodes ?? []), [data?.geocodes]);
@@ -409,7 +414,17 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
   const editComp = useCallback((reportCompId: string, edit: CompEdit): Promise<void> => {
     const next = compChain.current.then(async () => {
       const d = await workspaceApi.editComp(reportId, reportCompId, edit);
-      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes } : d));
+      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes, hiddenRows: d.hiddenRows ?? [] } : d));
+    });
+    compChain.current = next.catch(() => undefined);
+    return next;
+  }, [reportId]);
+
+  // Export rows that can't be sorted, taken out of the list or put back (NS-3): in the same chain as the comps' edits.
+  const hideRows = useCallback((ids: string[], hidden: boolean): Promise<void> => {
+    const next = compChain.current.then(async () => {
+      const r = await workspaceApi.hideRows(reportId, ids, hidden);
+      setData((prev) => (prev ? { ...prev, hiddenRows: r.hiddenRows ?? prev.hiddenRows } : prev));
     });
     compChain.current = next.catch(() => undefined);
     return next;
@@ -419,7 +434,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
   const reloadComps = useCallback(() => {
     const next = compChain.current.then(async () => {
       const d = await workspaceApi.load(reportId);
-      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes } : d));
+      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes, hiddenRows: d.hiddenRows ?? [] } : d));
     });
     compChain.current = next.catch(() => undefined);
   }, [reportId]);
@@ -430,7 +445,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     const next = compChain.current.then(async () => {
       const r = await reviewApi.ask(reportId, reportCompId, job, { ...(asks ? { asks } : {}), ...(practice ? { practice } : {}) });
       const d = r.workspace;
-      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes } : d));
+      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes, hiddenRows: d.hiddenRows ?? [] } : d));
       return r;
     });
     compChain.current = next.then(() => undefined, () => undefined);
@@ -446,7 +461,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     const next = compChain.current.then(async () => {
       const r = await clientWordsApi.ask(reportId, target, job, { ...opts, ...(practice ? { practice } : {}) });
       const d = r.workspace;
-      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes } : d));
+      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes, hiddenRows: d.hiddenRows ?? [] } : d));
       const rounds = (d.state as WorkspaceState).clientRounds;
       stateRef.current = { ...stateRef.current, clientRounds: rounds ?? {} };
       setStateState(stateRef.current);
@@ -472,7 +487,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     settling.current = key;
     const next = compChain.current.then(async () => {
       const d = await workspaceApi.setTags(reportId, settled.edits);
-      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes } : d));
+      setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes, hiddenRows: d.hiddenRows ?? [] } : d));
     });
     compChain.current = next.catch(() => {
       settling.current = null;
@@ -618,7 +633,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     parsed,
     unreadable,
     comps,
-    applyServer: (d) => setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes } : d)),
+    applyServer: (d) => setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes, hiddenRows: d.hiddenRows ?? [] } : d)),
     reads: data.reads,
     geocodes: data.geocodes,
     locations,
@@ -701,6 +716,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     drawerOpen,
     setDrawerOpen,
     reloadComps,
+    hideRows,
     stepsAt: state.stepsAt ?? {},
     guideStep,
     focus,

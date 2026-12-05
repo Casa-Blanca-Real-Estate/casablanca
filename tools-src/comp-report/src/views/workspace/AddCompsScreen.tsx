@@ -8,7 +8,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { CompOut } from '../../../engine/index.ts';
 import { linksApi, type LinkReadView } from '../../api.ts';
-import type { WorkspaceComp } from '../../../workspace/engine-input.ts';
+import { hideableRow, type WorkspaceComp } from '../../../workspace/engine-input.ts';
 import { PasteBlock, useDropTarget } from '../comp/AddBar.tsx';
 import { CompForm } from '../comp/CompForm.tsx';
 import { StepNotes } from '../newcomp/StepBodies.tsx';
@@ -54,9 +54,17 @@ function CompRow({ ws, c, out }: { ws: Workspace; c: WorkspaceComp; out: CompOut
     where.sameBuilding ? 'Same building' : where.miles !== null ? `${where.miles.toFixed(1)} mi` : null,
   ].filter(Boolean).join(' · ');
   const rc = c.judgment?.reportCompId ?? null;
+  // A row that can't be sorted isn't a comp of the report: it comes out of the list instead (NS-3).
+  const row = rc ? null : hideableRow(c);
   const address = compAddress(c);
   function remove() {
-    if (!rc || ws.readOnly) return;
+    if (ws.readOnly) return;
+    if (row) {
+      setBusy(true);
+      hideWithUndo(ws, [row], `${address} is out of the list.`).catch(() => setBusy(false));
+      return;
+    }
+    if (!rc) return;
     setBusy(true);
     ws.editComp(rc, { removed: true })
       .then(() => ws.toast(`${address} is out of the report.`, {
@@ -80,9 +88,80 @@ function CompRow({ ws, c, out }: { ws: Workspace; c: WorkspaceComp; out: CompOut
       </span>
       <span className="ac-end">
         <span className="ac-src">{sourceOf(ws, c)}</span>
-        {!ws.readOnly && rc && <button type="button" className="ac-x" aria-label={`Remove ${address}`} disabled={busy} onClick={remove}>×</button>}
+        {!ws.readOnly && (rc || row) && <button type="button" className="ac-x" aria-label={`Remove ${address}`} disabled={busy} onClick={remove}>×</button>}
       </span>
     </div>
+  );
+}
+
+/** Takes rows that can't be sorted out of the list, with Undo (NS-3). Rejects, after saying why, when it isn't saved. */
+function hideWithUndo(ws: Workspace, ids: string[], said: string): Promise<void> {
+  return ws.hideRows(ids, true)
+    .then(() => ws.toast(said, {
+      label: 'Undo',
+      run: () => void ws.hideRows(ids, false).catch((e: unknown) => ws.toast(`Not put back: ${message(e)}`)),
+    }))
+    .catch((e: unknown) => {
+      ws.toast(`Not saved: ${message(e)}`);
+      throw e;
+    });
+}
+
+/**
+ * Each export dropped, with a way to take back everything it brought (Noble's walk, NS-4: he dropped the
+ * CSV, then couldn't undo it). Its comps come out as Sort's remove does, with the Removed fold to put
+ * one back; its rows that can't be sorted come out of the list. A comp another source also brought stays.
+ */
+function DroppedExports({ ws }: { ws: Workspace }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const list = ws.imports
+    .map((imp) => {
+      const rows = ws.comps.filter((c) => c.origin === 'export' && c.importId === imp.id);
+      return { imp, rows };
+    })
+    .filter((x) => x.rows.length > 0);
+  if (!list.length) return null;
+  function removeAll(importId: string, rows: WorkspaceComp[]) {
+    const rcs = rows.map((c) => c.judgment?.reportCompId ?? null).filter((id): id is string => id !== null);
+    const hide = rows.map(hideableRow).filter((id): id is string => id !== null);
+    setBusy(importId);
+    void (async () => {
+      let failed = 0;
+      const out: string[] = [];
+      for (const rc of rcs) {
+        try {
+          await ws.editComp(rc, { removed: true });
+          out.push(rc);
+        } catch {
+          failed += 1;
+        }
+      }
+      try {
+        if (hide.length) await ws.hideRows(hide, true);
+      } catch {
+        failed += hide.length;
+      }
+      const done = rows.length - failed;
+      ws.toast(`${done} row${done === 1 ? '' : 's'} from the export out of the report${failed ? `; ${failed} not saved` : ''}.`, {
+        label: 'Undo',
+        run: () => void (async () => {
+          for (const rc of out) await ws.editComp(rc, { removed: false });
+          if (hide.length) await ws.hideRows(hide, false);
+        })().catch((e: unknown) => ws.toast(`Not all put back: ${message(e)}`)),
+      });
+      setBusy(null);
+    })();
+  }
+  return (
+    <ul className="ac-exports" aria-label="Exports dropped">
+      {list.map(({ imp, rows }) => (
+        <li key={imp.id}>
+          <span className="ac-exports-name">{imp.filename ?? 'StreetEasy export'}</span>
+          <span className="ac-exports-n">{rows.length} row{rows.length === 1 ? '' : 's'}</span>
+          <button type="button" className="ac-x ac-exports-x" aria-label={`Remove the rows from ${imp.filename ?? 'this export'}`} title="Remove its rows" disabled={busy !== null} onClick={() => removeAll(imp.id, rows)}>×</button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -157,6 +236,8 @@ export function AddCompsScreen({ ws }: { ws: Workspace }) {
   const now = useNow(reading.length > 0);
   const groups = STATUS_ORDER.map((s) => ({ s, list: ws.comps.filter((c) => compStatus(c) === s) }));
   const unknown = ws.comps.filter((c) => !compStatus(c));
+  const hideable = unknown.map(hideableRow).filter((id): id is string => id !== null);
+  const [clearing, setClearing] = useState(false);
   const any = ws.comps.length > 0 || reading.length > 0 || failed.length > 0;
 
   return (
@@ -200,12 +281,29 @@ export function AddCompsScreen({ ws }: { ws: Workspace }) {
           ))}
           {unknown.length > 0 && (
             <section className="ac-group" aria-label="Can’t be sorted">
-              <h3 className="ac-group-h">Can’t be sorted <span>{unknown.length}</span></h3>
+              <h3 className="ac-group-h">
+                Can’t be sorted <span>{unknown.length}</span>
+                {!ws.readOnly && hideable.length > 0 && (
+                  <button
+                    type="button"
+                    className="ac-lk ac-group-act"
+                    disabled={clearing}
+                    onClick={() => {
+                      setClearing(true);
+                      void hideWithUndo(ws, hideable, `${hideable.length} row${hideable.length === 1 ? '' : 's'} that can’t be sorted ${hideable.length === 1 ? 'is' : 'are'} out of the list.`)
+                        .catch(() => undefined).finally(() => setClearing(false));
+                    }}
+                  >
+                    Remove all that can’t be sorted
+                  </button>
+                )}
+              </h3>
               {unknown.map((c) => <CompRow key={c.id} ws={ws} c={c} out={outById.get(c.id)} />)}
             </section>
           )}
         </div>
       )}
+      {!ws.readOnly && <DroppedExports ws={ws} />}
       <ImportNotes ws={ws} />
       <div className="ac-notes">
         <StepNotes ws={ws} where="notesComps" hint="about the comps you picked" placeholder="e.g. Found these on a Saturday tour" />
