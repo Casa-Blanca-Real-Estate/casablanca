@@ -26,6 +26,7 @@ pic roster) can run now. One setting of yours unlocks more: the Jev key, for Dis
 | D-27 | The design port: what the handoff changes | Now — Mason builds on the defaults (Dispatch 14) | Quick (object only) | Noble's walk-through |
 | D-28 | Noble's walk-through: 28 calls (NB-1 to NB-10 answered 2026-10-21, NB-23 on 2026-10-27, NB-14 A and NB-15 A on 2026-10-29; the rest of NB-11 to NB-28 open, plus NB-29, buyer urgency) | Soon — Phase A builds on the defaults | Quick each | Dispatches 15–24 |
 | D-29 | The bosses' demo: what changes (answered 2026-10-22) | Now — Dispatches 25 and 26 build on it | — | Dispatches 25, 26 |
+| D-30 | Noble's second walk: Monday's design calls (NS-20 to NS-27) | Now — Monday 12-07, before Tuesday's team demo | Quick each | Dispatch 25/26 order; the beta |
 
 Answered on 2026-09-29: D-1 to D-11, D-13, D-14, D-16, D-18 to D-23. They're in **Resolved**, with where
 each was applied.
@@ -164,6 +165,29 @@ Human Rights Law: `tools-src/comp-report/workspace/fair-housing.ts` (version `fh
 work, so the block can be loosened where it's needed: this line is that note. Q1 (who reviews the list) is open.
 
 ---
+
+### D-30 · Noble's second walk: Monday's design calls
+`Now — Monday 2026-12-07, at the office` · `Quick each`
+
+Noble ran a real comp on 2026-12-04. The full findings are in
+`docs/comp-report/feedback/2026-12-04-noble-sequel/notes.md`. The bugs and copy fixes are already out as
+Dispatches 27 (UI) and 28 (the comparables CSV). These are the calls left for you. Each has context in the
+notes under its NS number.
+
+| # | Call | Recommended | Your answer |
+|---|---|---|---|
+| NS-10 | Step 3 as two steps, Laundry, then Outdoor space? (D27 renames it "Laundry & outdoor space" meanwhile) | A — keep one step, renamed. Split only if the beta shows confusion | *type here* |
+| NS-13 / NS-23 | Sort and tags one comp at a time (Dispatch 25's direction), or keep the scrolled list for the beta? | Keep the list for the beta (D27 fixes it). Run 25 after | *type here* |
+| NS-14 | Tags and notes are skippable with a warning (D27 builds this; it touches NB-8) | Yes | *type here* |
+| NS-17 | Which other fields get hover tips like interior size's | Only where an agent would hesitate: size, floor, monthly costs | *type here* |
+| NS-18 | "Open in Gmail": an account picker, or Copy only? (D27 adds `authuser`) | Keep both; `authuser` covers most cases | *type here* |
+| NS-19 | What the email's "Plan the offer" button does for the client | Opens a reply to the agent, with a subject line | *type here* |
+| NS-20 | Hubert collapsed by default, with a first-run "Ask Hubert anything" tip | Yes, for the beta | *type here* |
+| NS-21 | The overview after the per-comp steps (reverses Dispatch 26 item 2) | Yes | *type here* |
+| NS-22 | An optional "Your recommendation" field after Things to consider | Yes, optional, with Noble's prompt text | *type here* |
+| NS-24 | Sponsor unit, as a kind beside resale and new development | Yes, after Tuesday (Abacus) | *type here* |
+| NS-25 | Which export to teach: the PDF (Print → Save as PDF) or the CSV | The PDF, plus a short screen recording | *type here* |
+| NS-27 | The home's outdoor space size | No | *type here* |
 
 ### D-29 · The bosses' demo: what changes
 `Answered 2026-10-22 — Dispatches 25 and 26 build on it`

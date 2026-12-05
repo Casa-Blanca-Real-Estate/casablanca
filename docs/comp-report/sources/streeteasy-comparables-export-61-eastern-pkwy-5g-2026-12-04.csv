@@ -1,0 +1,30 @@
+
+Active Listings
+address,price,unit,days_on_market,property_type,beds,bath,size_sqft,cost_per_sqft,mtce,taxes,monthly_costs,tax_abatement
+77 Eastern Parkway,595000,#2D,69,Co-op,1,1.0,600,991,1076.0,,1.79,
+
+786 Washington Avenue,599000,#2,78,Co-op,1,1.0,0,,875.0,,,
+
+61 Eastern Parkway,625000,#5G,29,Co-op,1,1.0,0,,1609.0,,,
+
+
+
+In-Contract Listings
+address,price,unit,days_on_market,property_type,beds,bath,size_sqft,cost_per_sqft,mtce,taxes,monthly_costs,tax_abatement
+786 Washington Avenue,599000,#4FR,65,Co-op,1,1.0,0,,1093.0,,,
+
+
+
+Past Listings
+address,price_per_month,unit,days_on_market,listing_type,beds,baths
+
+
+Recorded Sales
+address,price,unit,days_on_market,property_type,beds,bath,size_sqft,cost_per_sqft,monthly_costs,tax_abatement,filing_date,closing_price
+806 Washington Avenue,575000,#3C,58,Co-op,1,1.0,0,,,,10/22/2026,575000
+
+361 Sterling Place,595000,#204,56,Co-op,1,1.0,0,,,,09/29/2026,596500
+
+400 Lincoln Place,630000,#3H,56,Co-op,1,1.0,0,,,,11/05/2026,635000
+
+
