@@ -10,7 +10,7 @@ import { SAMPLE_EXPORT } from '../server/sample/barclay-17l-export.ts';
 import { SAMPLE_INTAKE, SAMPLE_TIERS } from '../server/sample/barclay-17l.ts';
 import {
   countedComps, hasHomeSize,
-  buildEmail, DISCLAIMER, HEADLINE_PLACEHOLDER, headlineDrafts, leadIn, SAMPLE_BANNER,
+  buildEmail, DISCLAIMER, HEADLINE_PLACEHOLDER, headlineDrafts, leadIn, SAMPLE_BANNER, TEXT_MESSAGE,
   type EmailInput,
 } from './email.ts';
 import { engineInput, workspaceComps } from './engine-input.ts';
@@ -63,11 +63,10 @@ test('empty sections are left out; short and text lengths keep only what they ne
   const short = buildEmail({ ...base, length: 'short' }).text;
   assert.ok(short.includes('SOLD') && !short.includes('ACTIVE') && !short.includes('I focused') && !short.includes('the closest match'));
   assert.equal(short.includes('PRICE PER SQ FT'), false, 'the price table is the full email’s');
+  // The text after the email (Noble's walk, NS-16): a heads-up in his words, no figures, no signature, no disclaimer.
   const sms = buildEmail({ ...base, length: 'text' }).text;
-  assert.ok(sms.startsWith(HEADLINE) && sms.includes('If you offer') && sms.includes(DISCLAIMER));
-  assert.equal(sms.includes('SOLD'), false);
-  assert.equal(sms.includes('Hi Leeann'), false, 'a text, not an email: no greeting (CR-3)');
-  assert.equal(sms.split('\n\n')[0]!.includes('\n– '), true, 'one message, signed under it');
+  assert.equal(sms.trim(), TEXT_MESSAGE);
+  assert.equal(sms.includes(DISCLAIMER) || sms.includes('–') || sms.includes('$'), false);
 });
 
 test('no headline: a placeholder, and the email can’t be copied until there is one (D-21)', () => {
@@ -104,9 +103,9 @@ test('headline drafts cite only the headline facts and their names, never the ag
   assert.ok(drafts.every((d) => d.endsWith(':') && !d.includes('$')), 'no figures in a lead-in');
   assert.ok(drafts.some((d) => d.includes('200 Chambers Street #10A')), 'the anchor, by its name');
   for (const d of drafts) assert.deepEqual(numbersNotInFacts(d, h), [], `every number traces to a fact: ${d}`);
-  // The plain text and the text message join the lead-in and the range into one sentence.
-  const sms = buildEmail({ ...base, headline: drafts[0], length: 'text' }).text;
-  assert.ok(sms.startsWith(`${drafts[0]!.slice(0, -1)} $`) && sms.split('\n')[0]!.includes('.'), sms);
+  // The plain text joins the lead-in and the range into one sentence.
+  const plain = buildEmail({ ...base, headline: drafts[0], length: 'short' }).text;
+  assert.ok(plain.includes(`${drafts[0]!.slice(0, -1)} $`), plain);
   assert.equal(emailChecks({ text: buildEmail({ ...base, headline: drafts[1] }).text, headline: drafts[1] }).find((c) => c.id === 'numbers')?.state, 'pass');
   // The writer's headlines, cut to lead-ins; one on a comp's own price drops out.
   assert.equal(leadIn('The closest sales put 17L at about $4.23M–$4.92M, closing a median 2% under their asks.'), 'The closest sales put 17L at:');

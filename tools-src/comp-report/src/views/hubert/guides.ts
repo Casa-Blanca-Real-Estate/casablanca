@@ -41,7 +41,7 @@ const GUIDES: Record<GuideStep, (side: 'buyer' | 'seller') => Omit<Guide, 'step'
   }),
   comps: () => ({
     title: 'Add comps',
-    text: 'Add the comps: drop your StreetEasy export or its PDF, paste listing links, or type a sale in. Recent sales close to the home are best, about three of each status. I check each one against the guidance as it lands; you check its facts on Sort.',
+    text: 'Add the comps: drop your StreetEasy export or its PDF, paste listing links, or type a sale in. I check each one against the guidance as it lands.',
   }),
   sort: () => ({
     title: 'Sort',

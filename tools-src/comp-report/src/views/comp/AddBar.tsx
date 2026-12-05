@@ -281,9 +281,10 @@ export function PasteBlock({ ws, note, onNote, compact }: { ws: Workspace; note:
         />
         <button type="button" className="ac-bo" disabled={!paste.trim() || Boolean(ws.busy)} onClick={() => void add()}>ADD</button>
       </div>
-      <button type="button" className={`ac-drop${compact ? ' compact' : ''}`} onClick={() => picker.current?.click()}>
-        <span className="ac-drop-main"><span aria-hidden="true" className="ac-drop-arrow">↓</span>{compact ? 'Drop another export or more screenshots' : 'Drop StreetEasy’s export here'}</span>
-        {!compact && <span className="ac-drop-sub">The export as CSV, XLSX or its PDF, or listing screenshots · or <u>browse</u></span>}
+      {/* Two numbered lines (Noble's walk, NS-12): the box's top and bottom texts merged, no tips. A click browses. */}
+      <button type="button" className={`ac-drop${compact ? ' compact' : ''}`} aria-label="Drop the StreetEasy comp report export, or click to choose it" onClick={() => picker.current?.click()}>
+        <span className="ac-drop-main"><span aria-hidden="true" className="ac-drop-arrow">↓</span>1. Drop the StreetEasy comp report export.</span>
+        <span className="ac-drop-main">2. Adding more comps? Drop their links here.</span>
       </button>
       <input
         ref={picker}

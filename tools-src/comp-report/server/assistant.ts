@@ -213,8 +213,7 @@ const EDIT_COMP_STAR: Anthropic.Beta.BetaToolUnion = {
     "`add_tags` and `remove_tags`, `price` (whole dollars), `size` (whole square feet), `date` (YYYY-MM-DD) and `floor` (a whole number) " +
     "to correct the source's fact, `restore_facts` to put StreetEasy's value back, `star` (true makes it the ★, the closest comp: one per " +
     "report, so it moves from any other, and it makes the comp 1st tier; false takes the star off), and `removed` (true takes it out of " +
-    "the report, on its own; false puts a comp that was taken out back). A row get_numbers marks \"can’t be sorted\" can only be taken " +
-    "out of the list: `removed` true, alone. " +
+    "the report, on its own; false puts a comp that was taken out back). " +
     "It saves at once, the agent sees the change in the chat with a link to it and Undo, and the numbers recompute.",
   input_schema: {
     type: 'object',

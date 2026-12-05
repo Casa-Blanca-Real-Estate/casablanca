@@ -215,10 +215,10 @@ function AddCompsBubbles({ ws }: { ws: Workspace }) {
     .filter((x) => x.flags.length);
   return (
     <>
-      <div className="hb-bubble">The target property is done. Paste links, drop the export, or tell me which to add. I check each against the guidance as it lands; you check its facts on Sort.</div>
+      <div className="hb-bubble">The target property is done. Paste links, drop the export, or tell me which to add. I check each against the guidance as it lands.</div>
       {ws.comps.length > 0 && (
         <div className="hb-bubble" aria-live="polite">
-          {`${said.join(', ')}; about three of each is the aim.`}
+          {`${said.join(', ')}.`}
           {flagged.length > 0 && ` I’ve flagged ${flagged.length === 1 ? 'one' : flagged.length}: ${flagged.slice(0, 3).map((x) => `${addressOf(x.c.record)} (${x.flags[0]!.short.toLowerCase()})`).join('; ')}${flagged.length > 3 ? '; and more, each marked on its row' : ''}.`}
         </div>
       )}
