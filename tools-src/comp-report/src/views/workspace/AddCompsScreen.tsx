@@ -239,6 +239,8 @@ export function AddCompsScreen({ ws }: { ws: Workspace }) {
   const hideable = unknown.map(hideableRow).filter((id): id is string => id !== null);
   const [clearing, setClearing] = useState(false);
   const any = ws.comps.length > 0 || reading.length > 0 || failed.length > 0;
+  // Rows that can't be sorted aren't comps yet: the count leaves them out (Noble's walk, NS-3).
+  const counted = ws.comps.length - unknown.length;
 
   return (
     <div className="ac" {...drop.handlers}>
@@ -313,7 +315,7 @@ export function AddCompsScreen({ ws }: { ws: Workspace }) {
         {!ws.readOnly && <button type="button" className="ac-bo" onClick={() => ws.openStart('client')}>← BACK</button>}
         <span className="ac-foot-gap" />
         <span className="ac-foot-status" aria-live="polite">
-          {reading.length ? `${reading.length} still reading: they keep going and land on Sort` : ws.comps.length ? `${ws.comps.length} comp${ws.comps.length === 1 ? '' : 's'} in · ✓ Saved as you go` : '✓ Saved as you go'}
+          {reading.length ? `${reading.length} still reading: they keep going and land on Sort` : counted ? `${counted} comp${counted === 1 ? '' : 's'} in · ✓ Saved as you go` : '✓ Saved as you go'}
         </span>
         <button type="button" className="ac-bp ac-next" disabled={!ws.comps.length} onClick={() => ws.go('sort')}>NEXT: SORT →</button>
       </div>

@@ -21,7 +21,7 @@ export interface Guide {
 export const STEP_NOW: Record<GuideStep, { name: string; todo: string }> = {
   home: { name: 'New report · The home', todo: 'Paste the home’s StreetEasy link, or type its address.' },
   details: { name: 'New report · The details', todo: 'Check the home’s details: fix what’s wrong, add what’s missing.' },
-  comps: { name: 'Add comps', todo: 'Paste listing links or drop the export: about three of each status.' },
+  comps: { name: 'Add comps', todo: 'Paste listing links or drop the export.' },
   sort: { name: 'Sort', todo: 'Check each comp against its page, then give it a tier and say why.' },
   review: { name: 'Sort · One comp at a time', todo: 'Look at the listing, compare it to the home, then tier it.' },
   gate: { name: 'Your number', todo: 'Give your own read of the value before you see the range.' },

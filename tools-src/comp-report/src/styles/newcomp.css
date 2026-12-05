@@ -88,7 +88,7 @@ body:has(.nc-hub.resizing) .nc-stage { transition: none; }
 .nc-rb > span { position: absolute; top: 0; left: 0; bottom: 0; width: 0; background: var(--cb-deep); transition: width .55s cubic-bezier(.2,.7,.2,1), background-color .2s; }
 .nc-rail button.reached .nc-rb > span { width: 100%; }
 .nc-rail button.here .nc-rb > span { background: var(--cb-black); }
-.nc-rl { font-size: 11px; color: #a9a7a1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s; }
+.nc-rl { font-size: 11px; color: #a9a7a1; line-height: 1.3; overflow-wrap: anywhere; /* wraps: "3 · Laundry & outdoor space" (NS-10) */ transition: color .15s; }
 .nc-rail button.reached .nc-rl { color: var(--cb-deep); }
 .nc-rail button.here .nc-rl { color: var(--cb-black); font-weight: 800; }
 .nc-rail button:not(:disabled):hover .nc-rl { color: var(--cb-deep); }

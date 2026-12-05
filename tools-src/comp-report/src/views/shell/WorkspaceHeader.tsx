@@ -113,7 +113,8 @@ export function StepCta({ ws, className = 'sh-cta' }: { ws: Workspace; className
   // Add comps (comps.md §2): what's still reading or how many are in, then NEXT: SORT →, live once a comp is in.
   if (ws.screen === 'comps') {
     const reading = inFlight(ws.reads.filter((r) => r.purpose === 'comp')).length;
-    const status = reading ? `${reading} still reading` : ws.comps.length ? `${ws.comps.length} comp${ws.comps.length === 1 ? '' : 's'} in` : '';
+    const counted = ws.comps.filter((c) => !c.unsortable).length;
+    const status = reading ? `${reading} still reading` : counted ? `${counted} comp${counted === 1 ? '' : 's'} in` : '';
     return (
       <span className={className}>
         {status && <span className="sh-left" aria-live="polite">{status}</span>}
