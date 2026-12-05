@@ -2,7 +2,7 @@
 
 **Dispatched by:** the Noble-sequel orientation thread, for Kimani · 2026-12-05 · **To:** a build thread in Mason's lane
 **Builds from:** `docs/comp-report/feedback/2026-12-04-noble-sequel/notes.md`. Every NS-n marked **D27** is
-yours. Read that file first, then `../2026-12-04-local-walk/notes.md` (what #196/#197 already fixed).
+yours. Read that file first, then `../2026-12-04-local-walk/notes.md`. Noble used the build with #196/#197 live, so every NS item is current.
 **Deadline:** merged by **Monday 2026-12-07** evening. Kimani shows the tool to the whole team on Tuesday 12-08.
 **Runs beside:** Dispatch 28 (the parser, Abacus's lane). Don't touch `engine/parser/`. If an item needs it, say so in your PR.
 **Protocol:** `docs/dispatch/README.md`. **Open a PR to `claude/main` when done; never merge.**
@@ -21,9 +21,8 @@ Work in this order. The bugs come first, so a partial PR is still worth merging.
    that can't be sorted" action when there are any.
 2. **NS-4:** the remove control on Add comps rows (a dropped file and a single comp) shows on hover and on
    keyboard focus. Find why it doesn't.
-3. **NS-5:** the email preview modal stacks above Hubert's panel. Reproduce it on `claude/main` first: #196
-   moved dialogs into a portal, so this may already be gone, or it may be a z-index between the portal and
-   Hubert's panel.
+3. **NS-5:** the email preview modal stacks above Hubert's panel. Noble saw it with #196's portal live, so
+   it's the z-index between the portal and Hubert's panel.
 4. **NS-2 (drop path):** a dropped export or PDF never adds the home itself. Use the parser's result from
    Dispatch 28 if it has merged. If not, match the address and unit on the server, where #196's link check
    lives (`server/api/links.ts`).
@@ -67,5 +66,5 @@ Work in this order. The bugs come first, so a partial PR is still worth merging.
 - Walk the flow once locally on Noble's home (Basics from the fixture's 61 Eastern Parkway #5G row; drop
   `docs/comp-report/sources/streeteasy-comparables-export-61-eastern-pkwy-5g-2026-12-04.csv`). Before 28 merges
   it still shows "can't be sorted" rows, so check that you can remove them. Put screenshots in the PR.
-- The PR lists each NS-n: fixed, already fixed on `claude/main`, or not reproduced.
+- The PR lists each NS-n as fixed or not reproduced.
 - Update the "Where it goes" column in the notes for your items. Mark your Dispatch Ledger line (README rule 11).

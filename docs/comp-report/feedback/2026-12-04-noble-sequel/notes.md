@@ -3,8 +3,9 @@
 **What it was:** Noble ran a real comp, start to finish, on production, screen-sharing with Kimani (6:15–8:35 pm).
 The home was **61 Eastern Parkway #5G**: a 1BR/1BA co-op asking $625K, maintenance $1,609/mo. It's a sponsor unit
 in a doorman building across from the Brooklyn Museum. This was the evening after Kimani's own local walk
-(`../2026-12-04-local-walk/notes.md`, fixed in #196/#197). **Production was released at `978ade8`, 6:31 pm, during the session**,
-so Noble mostly saw the build from before #196. Check every item below against `claude/main` before fixing it.
+(`../2026-12-04-local-walk/notes.md`, fixed in #196/#197). **Noble saw the current build.** Production
+released at `978ade8` at 6:31 pm, and Kimani waited until Netlify showed it live before sending Noble the link.
+So every finding below holds against the #196/#197 fixes.
 
 **Source:** Granola note `not_9yplkovu5fwm9o` (Kimani's account): https://notes.granola.ai/t/db1bfda2-8c51-4c73-85e0-d8cf4537c87d-008umkv4.
 The transcript is the record. These notes paraphrase it.
@@ -78,13 +79,14 @@ Item ids are **NS-n** (Noble, sequel). Where each goes:
   D27 and D28 merge, so Tuesday shows the fixes.
 - **Noble's "Insert praise" lines:** keep them for the presentation.
 
-## Already fixed before this walk (don't redo)
+## What was live during the walk
 
-These are from #196/#197 (the local walk), released at 6:31 pm, which Noble may not have had loaded:
-- The server refuses the home's own *link* as a comp.
-- "Check the next" / Looks right follows the on-screen order.
+Noble used the build with #196/#197 in it, so these were already in place:
+- The server refuses the home's own *link* as a comp. NS-2 is the export and PDF path, which that check doesn't cover.
+- "Check the next" follows the on-screen order. NS-13 is about the button existing at all.
 - A ✕ comp needs no tags.
 - The headline field shows its lead-in.
-- The writer and dialogs render on the page, not trapped in the screen.
+- Dialogs render in a portal.
 
-NS-5 (the modal under Hubert) may be a different stacking issue from #196's portal fix: reproduce it on `claude/main` first.
+NS-5 (the modal under Hubert) happened with the portal fix live, so it's a z-index between the portal and
+Hubert's panel. NS-6 ("the mentors") is copy that #196 added.
