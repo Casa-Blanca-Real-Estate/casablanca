@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
 import type { CompOut } from '../../../engine/index.ts';
 import { workspaceApi, type CompEdit } from '../../api.ts';
 import { compDistance } from '../../../workspace/distance.ts';
-import { chipWord, cleanFeatures, featuresFromRecord, groupsFor, sharedCount, toggleTag, type Features, type Tag } from '../../../workspace/features.ts';
+import { chipWord, cleanFeatures, featuresFromRecord, groupsFor, isTag, sharedCount, toggleTag, type Features, type Tag } from '../../../workspace/features.ts';
 import { isoDay, psf } from '../../../workspace/format.ts';
 import { OVERRIDE_KEYS, type OverrideKey } from '../../../workspace/state.ts';
 import { weakFlag } from '../../../workspace/review.ts';
@@ -272,6 +272,11 @@ export function CompCard({ ws, row, out, id, onEditing, start, collapseAsk = 0, 
     try {
       if (fields) ws.applyServer(await workspaceApi.addManual(ws.reportId, fields));
       if (Object.keys(edit).length) await ws.editComp(j.reportCompId, edit);
+      // Noble's walk (NS-8): features (Well kept, Smoke-free, a facing) saved, and "Needs tags" stayed, so the save
+      // looked lost. Features aren't tags: say so, once the save has landed.
+      if (j.tier !== 'excluded' && !draft.tags.some(isTag)) {
+        ws.toast(edit.features ? 'Saved. Features aren’t tags: pick one under Your tags.' : 'Saved. It still has no tag: pick one under Your tags.');
+      }
       setDraft(null);
       return true;
     } catch (e) {

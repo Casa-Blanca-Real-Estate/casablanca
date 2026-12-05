@@ -68,8 +68,14 @@ export function needsOf(c: WorkspaceComp, level: Level): Need[] {
 }
 
 export interface SortReadiness {
-  /** Findings unlocks: every comp that can be sorted has what it needs (needsOf), and none waits for a confirm. */
+  /**
+   * Findings unlocks: every comp that can be sorted has a tier, and none waits for a confirm. Tags and notes
+   * don't hold it (Noble's walk, NS-14): Findings asks first while any is missing (`complete`, `skipQuestion`).
+   * To put the hard rule back (NB-8), make `ready` require `complete` again.
+   */
   ready: boolean;
+  /** Every comp has everything it needs (needsOf): tier, tags and, at the practice level, a note. */
+  complete: boolean;
   /** The comps that still need something, in list order. */
   incomplete: { comp: WorkspaceComp; needs: Need[] }[];
   /** Comps read from a link and not yet checked on Sort (`unconfirmed`): check or remove them first. */
@@ -89,10 +95,24 @@ export function sortReadiness(comps: WorkspaceComp[], level: Level): SortReadine
   const sortable = comps.filter((c) => !c.unsortable);
   const toConfirm = sortable.filter((c) => c.unconfirmed);
   const incomplete = sortable.filter((c) => !c.unconfirmed).map((comp) => ({ comp, needs: needsOf(comp, level) })).filter((x) => x.needs.length);
+  const gate = sortable.length > 0 && !toConfirm.length && !incomplete.some((x) => x.needs.includes('tier'));
   return {
-    ready: sortable.length > 0 && !toConfirm.length && !incomplete.length, incomplete, toConfirm, counted: sortable.length,
+    ready: gate, complete: gate && !incomplete.length, incomplete, toConfirm, counted: sortable.length,
     noteRequired: noteRequired(level),
   };
+}
+
+/**
+ * What Findings asks before going on with comps still missing tags or notes (NS-14): "2 comps have no tags.
+ * Continue anyway?" Null when nothing is missing, or when a tier is (that still holds Findings).
+ */
+export function skipQuestion(r: SortReadiness): string | null {
+  if (!r.ready || r.complete) return null;
+  const n = (need: Need) => r.incomplete.filter((x) => x.needs.includes(need)).length;
+  const tags = n('tag'), notes = n('note');
+  const one = (k: number, what: string) => `${k} comp${k === 1 ? ' has' : 's have'} no ${what}`;
+  const parts = [tags ? one(tags, 'tags') : null, notes ? one(notes, 'note') : null].filter(Boolean);
+  return parts.length ? `${parts.join(', and ')}. Continue anyway?` : null;
 }
 
 /** What every comp needs, in a phrase: "a tier, a note and tags", or "a tier and tags". */
@@ -105,8 +125,8 @@ export function readinessLine(r: SortReadiness): string {
   if (r.ready) return '';
   if (!r.counted) return 'Add comps to sort';
   const parts: string[] = [];
-  const what = r.noteRequired ? 'a tier, note or tags' : 'a tier or tags';
-  if (r.incomplete.length) parts.push(`${r.incomplete.length} comp${r.incomplete.length === 1 ? ' needs' : 's need'} ${what}`);
+  const untiered = r.incomplete.filter((x) => x.needs.includes('tier')).length;
+  if (untiered) parts.push(`${untiered} comp${untiered === 1 ? ' needs' : 's need'} a tier`);
   if (r.toConfirm.length) parts.push(`${r.toConfirm.length} to check`);
   return parts.join(' · ');
 }

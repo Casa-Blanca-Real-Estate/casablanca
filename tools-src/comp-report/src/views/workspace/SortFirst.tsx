@@ -1,9 +1,9 @@
 // The Gate, Findings and Send, reached before Sort is finished (a typed ?step=,
 // the browser's Back, a comp untagged after the reveal): what's left, and the
-// way back to it. Findings stays locked until every comp has a tier and comp
-// tags, and a practice agent's a note (Dispatch 14 item 6; NB-8).
+// way back to it. Findings stays locked until every comp has a tier and none
+// waits for a check; missing tags or notes only ask first (Noble's walk, NS-14).
 import type { Workspace } from './model.ts';
-import { needsPhrase, readinessLine } from './screens.ts';
+import { readinessLine } from './screens.ts';
 import '../../styles/compform.css';
 
 export function SortFirst({ ws }: { ws: Workspace }) {
@@ -11,7 +11,7 @@ export function SortFirst({ ws }: { ws: Workspace }) {
   return (
     <div className="type-mismatch" role="status">
       <p>
-        <strong>Finish sorting first.</strong> Every comp needs {needsPhrase(ws.readiness)} before Findings opens{line ? `: ${line}.` : '.'}
+        <strong>Finish sorting first.</strong> Every comp needs a tier before Findings opens{line ? `: ${line}.` : '.'}
       </p>
       <button
         type="button"

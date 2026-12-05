@@ -4,7 +4,9 @@
 // the save status. Under it the step tabs (1 Add comps · 2 Sort · 3 Findings · 4 Send), with what's left and
 // the next button at the right (Next: Sort →, Review comps →, Findings →, Send →, or Send's step button).
 import { useState, type ReactNode } from 'react';
-import { readinessLine } from '../workspace/screens.ts';
+import { readinessLine, skipQuestion } from '../workspace/screens.ts';
+import type { ScreenId } from '../workspace/screens.ts';
+import { Dialog } from './Dialog.tsx';
 import type { Workspace } from '../workspace/model.ts';
 import { inFlight } from '../workspace/reads.ts';
 import { progressSteps, rowCta } from './progress.ts';
@@ -104,6 +106,7 @@ export function targetFacts(ws: Pick<Workspace, 'intake' | 'propertyType' | 'sf'
  * it at the bottom (NW-053), from the same rowCta and readinessLine.
  */
 export function StepCta({ ws, className = 'sh-cta' }: { ws: Workspace; className?: string }) {
+  const skip = useSkipAsk(ws);
   const input = { screen: ws.screen, revealed: ws.revealed, ready: ws.readiness.ready, readOnly: ws.readOnly, comps: ws.comps.length };
   const cta = rowCta(input);
   if (!cta) return null;
@@ -151,12 +154,49 @@ export function StepCta({ ws, className = 'sh-cta' }: { ws: Workspace; className
         <button type="button" className="btn primary sh-review" onClick={() => ws.openReview()}>Review comps ({toReview}) →</button>
       )}
       {/* While comps wait for review, Review comps is the forward action and Findings stays in reach as a quiet link. */}
-      <button type="button" className={toReview > 0 ? 'link sh-cta-quiet' : 'btn primary'} disabled={cta.disabled} onClick={() => ws.go(cta.target)}>{cta.label}</button>
+      <button type="button" className={toReview > 0 ? 'link sh-cta-quiet' : 'btn primary'} disabled={cta.disabled} onClick={() => skip.go(cta.target)}>{cta.label}</button>
+      {skip.dialog}
     </span>
   );
 }
 
+/**
+ * Going on to Findings with comps still missing tags or notes asks first (Noble's walk, NS-14): "2 comps have
+ * no tags. Continue anyway?" A missing tier still holds Findings (the CTA is disabled). Only from Sort.
+ */
+function useSkipAsk(ws: Workspace): { go: (target: ScreenId) => void; dialog: ReactNode } {
+  const [asking, setAsking] = useState<{ target: ScreenId; question: string } | null>(null);
+  const go = (target: ScreenId) => {
+    const question = ws.screen === 'sort' && !ws.readOnly && (target === 'gate' || target === 'findings') ? skipQuestion(ws.readiness) : null;
+    if (question) setAsking({ target, question });
+    else ws.go(target);
+  };
+  const dialog = asking ? (
+    <Dialog
+      title="Before Findings"
+      onClose={() => setAsking(null)}
+      footer={(
+        <>
+          <button type="button" className="btn" onClick={() => {
+            setAsking(null);
+            ws.setSortFilter({ incomplete: true, tags: [] });
+          }}>Show them</button>
+          <button type="button" className="btn primary" onClick={() => {
+            const t = asking.target;
+            setAsking(null);
+            ws.go(t);
+          }}>Continue anyway</button>
+        </>
+      )}
+    >
+      <p>{asking.question}</p>
+    </Dialog>
+  ) : null;
+  return { go, dialog };
+}
+
 export function ProgressRow({ ws }: { ws: Workspace }) {
+  const skip = useSkipAsk(ws);
   const input = { screen: ws.screen, revealed: ws.revealed, ready: ws.readiness.ready, readOnly: ws.readOnly, comps: ws.comps.length };
   const steps = progressSteps(input);
   return (
@@ -170,7 +210,7 @@ export function ProgressRow({ ws }: { ws: Workspace }) {
           aria-disabled={s.locked ? true : undefined}
           title={s.locked ?? undefined}
           onClick={() => {
-            if (!s.locked) ws.go(s.target);
+            if (!s.locked) skip.go(s.target);
           }}
         >
           <span className="sh-step-n">{s.n}</span>
@@ -181,6 +221,7 @@ export function ProgressRow({ ws }: { ws: Workspace }) {
       <StepCta ws={ws} />
       {/* Send's step button lands here (workspace/SendStep.tsx): read, copy and open, mark as sent. */}
       {ws.screen === 'send' && <span id="sh-step-slot" className="sh-cta" />}
+      {skip.dialog}
     </nav>
   );
 }
