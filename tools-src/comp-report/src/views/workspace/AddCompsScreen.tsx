@@ -261,6 +261,11 @@ export function AddCompsScreen({ ws }: { ws: Workspace }) {
         ))}
       </div>
 
+      {ws.homeLeftOut.length > 0 && (
+        <p className="ac-note" role="status">
+          {ws.homeLeftOut.map((n) => `Left out ${n}: it’s the home.`).join(' ')}
+        </p>
+      )}
       {any && (
         <div className="ac-list">
           {reading.length > 0 && (

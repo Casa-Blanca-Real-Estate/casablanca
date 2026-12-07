@@ -2,6 +2,7 @@
 // record, with the engine's own $/sqft (§6.2: the export's is never used), where
 // it came from, and the flags a reviewer needs, Kara's checks first (§6.10).
 import type { CompOut, Confidence, ListingStatus } from '../../../engine/index.ts';
+import { isFloorFromUnit } from '../../../engine/index.ts';
 import type { WorkspaceComp } from '../../../workspace/engine-input.ts';
 import { isoDay, psf, sqft, usd } from '../../../workspace/format.ts';
 
@@ -91,7 +92,7 @@ export function CompFacts({ c, out }: { c: WorkspaceComp; out: CompOut | undefin
     rate !== null ? `${psf(rate)}/sq ft` : '— /sq ft',
     f.beds ? `${f.beds.value} bd` : null,
     f.baths ? `${f.baths.value} ba` : null,
-    f.floor ? `floor ${f.floor.value}` : 'floor —',
+    f.floor ? `floor ${isFloorFromUnit(f.floor) ? `~${f.floor.value} (from the unit number)` : f.floor.value}` : 'floor —',
     f.status_date ? isoDay(f.status_date.value) : null,
     f.days_on_market ? `${f.days_on_market.value} days on market` : null,
   ].filter(Boolean);

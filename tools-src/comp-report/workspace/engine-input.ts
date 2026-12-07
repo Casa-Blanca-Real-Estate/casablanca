@@ -143,6 +143,11 @@ export function workspaceComps(imports: ParsedImport[], judgments: CompJudgment[
     }
     const c = judgedComp(j, fromExport, cache);
     if (!c) continue; // its export couldn't be read here: the export says so
+    // The home itself, read from a link in a StreetEasy PDF, or stored before the home had its unit (NS-2).
+    if (home && isHomeRecord(home, c.record)) {
+      seen.add(j.propertyKey);
+      continue;
+    }
     out.push(corrected(c));
     seen.add(j.propertyKey);
   }
@@ -163,6 +168,30 @@ export function workspaceComps(imports: ParsedImport[], judgments: CompJudgment[
     }
   }
   return out;
+}
+
+/**
+ * The comps left out because they're the home itself (NS-2, Dispatch 28), as
+ * Add comps names it: "61 Eastern Parkway #5G". Named once, whether its export
+ * listed it, a link read it, or both.
+ */
+export function homeLeftOut(imports: ParsedImport[], judgments: CompJudgment[], intake: Intake | null | undefined, cache?: RecordCache): string[] {
+  const home = intake ? homeIdentity(intake) : null;
+  if (!home) return [];
+  const names = new Map<string, string>();
+  const name = (r: CompRecord) => [r.identity.address.street, r.identity.unit.raw].filter(Boolean).join(' ') || 'a row';
+  for (const j of judgments) {
+    if (j.removedAt) continue;
+    const c = judgedComp(j, exportFinder(newestImports(imports)), cache);
+    if (c && isHomeRecord(home, c.record)) names.set(c.record.identity.key ?? j.propertyKey, name(c.record));
+  }
+  for (const imp of imports) {
+    for (const record of imp.parsed.comps) {
+      if (isHomeRecord(home, record)) names.set(record.identity.key ?? `row-${record.origin?.row}`, name(record));
+    }
+  }
+  // Every entry is the home, however each source spelled it: name it once, as the first source did.
+  return [...names.values()].slice(0, 1);
 }
 
 /**

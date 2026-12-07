@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { CompOut } from '../../../engine/index.ts';
+import { isFloorFromUnit } from '../../../engine/index.ts';
 import { workspaceApi, type CompEdit } from '../../api.ts';
 import { compDistance } from '../../../workspace/distance.ts';
 import { chipWord, cleanFeatures, featuresFromRecord, groupsFor, isTag, sharedCount, toggleTag, type Features, type Tag } from '../../../workspace/features.ts';
@@ -514,7 +515,7 @@ export function CompCard({ ws, row, out, id, onEditing, start, collapseAsk = 0, 
             {ws.sf && <Metric label="Size" value={sizeText(row)} input={factInput('size', 'Size')} mark={factMark('size', 'the size')} />}
             <Metric label="Date" value={monthYear(row.date)} input={factInput('date', 'Date')} mark={factMark('date', 'the date')} />
             <Metric label="Days on market" value={countText(row.dom)} />
-            <Metric label="Floor" value={countText(row.floor)} input={factInput('floor', 'Floor')} mark={factMark('floor', 'the floor')} />
+            <Metric label="Floor" value={`${isFloorFromUnit(c.record.facts.floor) ? '~' : ''}${countText(row.floor)}`} input={factInput('floor', 'Floor')} mark={factMark('floor', 'the floor')} />
             {distance?.kind === 'miles' && <Metric label="Distance" value={distance.label} />}
             {c.record.neighborhood && <Metric label="Neighborhood" value={c.record.neighborhood} />}
           </div>

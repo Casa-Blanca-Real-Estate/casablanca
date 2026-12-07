@@ -52,6 +52,8 @@ export interface Workspace {
   /** Stored imports the browser couldn't read, by import id. */
   unreadable: Record<string, string>;
   comps: WorkspaceComp[];
+  /** Comps left out because they're the home itself, by name: "61 Eastern Parkway #5G" (NS-2). */
+  homeLeftOut: string[];
   /** After an import, a tier or a mark: the server returns the whole workspace. */
   applyServer: (data: WorkspaceData) => void;
   /** StreetEasy links read in the background: the home's and the comps' (Dispatch 09). */

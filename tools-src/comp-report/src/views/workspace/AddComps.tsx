@@ -266,6 +266,11 @@ const WARNING_LABEL: Partial<Record<ParseWarning['code'], string>> = {
   unrecognised_status: 'Statuses it doesn’t know',
   duplicate_property: 'The same property twice',
   zero_price: 'Zero prices',
+  file_note: 'About this file',
+  size_unknown: 'Sizes StreetEasy doesn’t have',
+  rental_listing: 'Rentals left out',
+  home_left_out: 'The home, left out',
+  unrecognised_file: 'Not a StreetEasy export',
 };
 
 /** The import's notes, as a count that opens (`02-screens.md`: folded). */

@@ -12,7 +12,7 @@ import { DEV_EVENT } from '../../dev-settings.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compute, EngineInputError, parseExport, type EngineOutput } from '../../../engine/index.ts';
 import { agentCardApi, ApiError, clientWordsApi, geocodeApi, maySample, reviewApi, workspaceApi, type CompEdit, type HubertEmailEdit, type HubertView, type LinkReadView, type LinksState, type AgentCard, type Me, type WorkspaceData, type WorkspacePatch } from '../../api.ts';
-import { engineInput, locationsFrom, namedPrices, removedComps, removedExportComps, workspaceComps, type ParsedImport, type RecordCache } from '../../../workspace/engine-input.ts';
+import { engineInput, locationsFrom, namedPrices, removedComps, removedExportComps, homeLeftOut, workspaceComps, type ParsedImport, type RecordCache } from '../../../workspace/engine-input.ts';
 import { cleanAllClientRounds } from '../../../workspace/client-words.ts';
 import { homeFeatures } from '../../../workspace/features.ts';
 import { applyClientSet, applyHomeSet } from '../../../workspace/home-edit.ts';
@@ -320,6 +320,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     () => workspaceComps(parsed, data?.comps ?? [], recordCache.current, { hidden: hiddenRows ?? [], home: intake }),
     [parsed, data?.comps, hiddenRows, intake],
   );
+  const leftOutHome = useMemo(() => homeLeftOut(parsed, data?.comps ?? [], intake, recordCache.current), [parsed, data?.comps, intake]);
   const prices = useMemo(() => namedPrices(call, target), [call, target]);
   // Each building's mapped location, for distance (Dispatch 11).
   const locations = useMemo(() => locationsFrom(data?.geocodes ?? []), [data?.geocodes]);
@@ -633,6 +634,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     parsed,
     unreadable,
     comps,
+    homeLeftOut: leftOutHome,
     applyServer: (d) => setData((prev) => (prev ? { ...prev, report: d.report, imports: d.imports, comps: d.comps, reads: d.reads, geocodes: d.geocodes, hiddenRows: d.hiddenRows ?? [] } : d)),
     reads: data.reads,
     geocodes: data.geocodes,
