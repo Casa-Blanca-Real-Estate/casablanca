@@ -106,3 +106,9 @@ export function parseAmount(raw: string): number | null {
   const n = Number(m[1]) * (m[2] ? (m[2].toLowerCase() === 'm' ? 1e6 : 1e3) : 1);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
+
+/** Gmail's compose URL: the subject, and `authuser` so Gmail picks that account when it's signed in (else its default). */
+export function gmailCompose(subject: string, account: string | null | undefined): string {
+  const who = account && /^[^\s@]+@[^\s@]+$/.test(account) ? `&authuser=${encodeURIComponent(account)}` : '';
+  return `https://mail.google.com/mail/?view=cm&fs=1${who}&su=${encodeURIComponent(subject)}`;
+}

@@ -5,6 +5,7 @@
 // restate it in a few words the agent can take, change or ignore.
 import type { CompOut, CompRecord, EngineOutput, PropertyFacts, ResultKind, Sourced } from '../engine/index.ts';
 import { isoDay, sqft, usd } from './format.ts';
+import { serviceSides } from './service-words.ts';
 
 type Comparison = CompOut['per_result'][ResultKind]['comparisons'][number];
 
@@ -48,7 +49,8 @@ const WORD: Record<string, [inferior: string, superior: string]> = {
   'finishes_systems.dishwasher': ['No dishwasher', 'A dishwasher'],
   'amenities.shared_outdoor': ['No shared outdoor space', 'Shared outdoor space'],
   'amenities.general': ['Fewer amenities', 'More amenities'],
-  service_level: ['Less building service', 'More building service'],
+  // The door and the concierge, never "service" alone (Noble's walk, NS-7); the chip below names them where it can.
+  service_level: ['Less door staff', 'More door staff'],
   parking: ['No parking', 'Parking'],
 };
 
@@ -133,6 +135,14 @@ export function noteChips(comp: CompOut, record: CompRecord, subject: EngineOutp
 
   for (const line of ['service_level', 'finishes_systems.laundry', 'finishes_systems.central_air', 'amenities.shared_outdoor', 'finishes_systems.fireplace', 'parking', 'finishes_systems.dishwasher', 'amenities.general']) {
     const c = lines.get(line);
+    if (line === 'service_level' && (c?.direction === 'comp_inferior' || c?.direction === 'comp_superior')) {
+      const sides = serviceSides(c.basis);
+      if (sides) {
+        const words = sides.comp.replace(/^a /, '');
+        add(words[0]!.toUpperCase() + words.slice(1));
+        continue;
+      }
+    }
     if (c?.direction === 'comp_inferior') add(WORD[line]![0]);
     if (c?.direction === 'comp_superior') add(WORD[line]![1]);
   }
@@ -231,7 +241,7 @@ const FACTS: [keyof PropertyFacts, string, Shown][] = [
   ['common_charges_monthly', 'Common charges', perMonth],
   ['taxes_monthly', 'Taxes', perMonth],
   ['maintenance_monthly', 'Maintenance', perMonth],
-  ['service', 'Service', (v) => {
+  ['service', 'Doorman', (v) => {
     const s = v as { doorman: string; concierge: boolean };
     return [DOORMAN_WORDS[s.doorman] ?? s.doorman, s.concierge ? 'concierge' : null].filter(Boolean).join(', ');
   }],

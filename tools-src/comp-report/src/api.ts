@@ -247,6 +247,9 @@ export const workspaceApi = {
   load: (reportId: string) => api<WorkspaceData>(`/api/comp-report/workspace?report=${reportId}`),
   save: (reportId: string, patch: WorkspacePatch) =>
     api<{ saved: true; updatedAt: string; reveal?: RevealPin }>('/api/comp-report/workspace', { method: 'PATCH', body: { reportId, ...patch } }),
+  /** Export rows that can't be sorted, out of the Add comps list or back in (NS-3). */
+  hideRows: (reportId: string, ids: string[], hidden: boolean) =>
+    api<{ saved: true; updatedAt: string; hiddenRows?: string[] }>('/api/comp-report/workspace', { method: 'PATCH', body: { reportId, hideRows: { ids, hidden } } }),
   importFile: (reportId: string, file: { filename: string; contentBase64: string; asOf: string }) =>
     api<WorkspaceData>('/api/comp-report/imports', { method: 'POST', body: { reportId, ...file } }),
   importSample: (reportId: string) => api<WorkspaceData>('/api/comp-report/imports', { method: 'POST', body: { reportId, sample: true } }),

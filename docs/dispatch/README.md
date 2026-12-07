@@ -113,5 +113,5 @@ accountability travel with it. Surveyor, Mason and Abacus were confirmed by Kima
 | 24 | [Comp report — Hubert sees what the agent sees (CR-H1)](24-collister-hubert-sees-what-the-agent-sees.md) | the Hubert thread (the AI track Kimani named Collister) | Item 2 in the next Hubert round (HB-6); item 1 after Nov 13 — ledger `casa-r13-10` |
 | 25 | [Comp report — the per-comp review, the human first (CR-8a)](25-comp-report-per-comp-review.md) | A build thread, Mason's lane | Ready after the live listing read is fixed (bosses' demo, D-29) |
 | 26 | [Comp report — the Designed email is the report, with photos (CR-8b)](26-comp-report-designed-email-first.md) | A build thread, Mason's lane | After 25; items 1 and 5 can go first (D-29) |
-| 27 | [Comp report — Noble's second walk, the fixes before Tuesday (CR-9a)](27-comp-report-noble-sequel-fixes.md) | A build thread, Mason's lane | Out 2026-12-05; due Mon 12-07 |
+| 27 | [Comp report — Noble's second walk, the fixes before Tuesday (CR-9a)](27-comp-report-noble-sequel-fixes.md) | A build thread, Mason's lane | PR open (Mason (D27)), awaiting review; due Mon 12-07 |
 | 28 | [Comp report — StreetEasy's comparables CSV, the floor from the unit (CR-2.5)](28-comp-report-comparables-csv.md) | A build thread, Abacus's lane | Out 2026-12-05; due Mon 12-07 |

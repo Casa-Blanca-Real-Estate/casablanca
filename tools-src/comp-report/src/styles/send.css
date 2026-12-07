@@ -378,6 +378,7 @@ label.se-field { display: flex; flex-direction: column; gap: 6px; font-size: 13p
 .se-done-meta { font-size: 12px; color: #888680; }
 .se-next { background: var(--cb-surface); border: 1px solid var(--cb-border); padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
 .se-next-title { font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #6f6d68; }
+.se-next-own { font-size: 12px; color: #6f6d68; }
 .se-next-item {
   display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 6px 0; text-align: left;
   font: inherit; font-size: 14px; color: var(--cb-black); background: none; border: 0; cursor: pointer;

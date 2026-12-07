@@ -25,7 +25,7 @@ export interface StepView {
   locked: string | null;
 }
 
-export const LOCK_SORT = 'Finish sorting first: every comp needs a tier, a note and a tag.';
+export const LOCK_SORT = 'Finish sorting first: every comp needs a tier, and each one read from its page is checked.';
 export const LOCK_CALL = 'Give your number first.';
 
 export function progressSteps(i: ProgressInput): StepView[] {

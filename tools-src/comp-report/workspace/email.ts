@@ -29,6 +29,9 @@ import { fact, homeName } from './reading.ts';
 
 export { DISCLAIMER, HEADLINE_PLACEHOLDER, SAMPLE_BANNER };
 
+/** The text message after the email (Noble's words, NS-16). */
+export const TEXT_MESSAGE = 'Hey, just sent your comps report, it’s in your inbox.';
+
 export type EmailLength = 'full' | 'short' | 'text';
 
 export interface EmailInput {
@@ -147,12 +150,10 @@ function blocks(input: EmailInput): Block[] {
     ? [...new Set(r.estimates_used.map(estimateWords))].join(' ')
     : '';
   if (input.length === 'text') {
-    // A text, not an email in a bubble (CR-3): no greeting or layout, one
-    // message and the agent's name. The disclaimer still goes (D-13, QA).
+    // The text after the email (Noble's walk, NS-16): a heads-up, not the report. No figures, so no
+    // disclaimer (the email carries it, D-13); no signature, since the text comes from the agent's phone.
     if (input.sample) p(SAMPLE_BANNER);
-    const message = [withRange(input.headline?.trim() || HEADLINE_PLACEHOLDER, input.output, input.result), estimates, nextStep?.trim()].filter(Boolean).join(' ');
-    p(`${message}\n– ${input.agentName || '[your name]'}`);
-    p(DISCLAIMER);
+    p(TEXT_MESSAGE);
     return out;
   }
   if (input.sample) p(SAMPLE_BANNER);

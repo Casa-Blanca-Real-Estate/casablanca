@@ -14,6 +14,8 @@ import type { WorkspaceComp } from '../workspace/engine-input.ts';
 import { noteOf, OVERRIDE_KEYS, type OverrideKey } from '../workspace/state.ts';
 import { address } from '../workspace/summary.ts';
 import { patchComp } from './api/comps.ts';
+import { setHiddenRows } from './api/workspace.ts';
+import { hideableRow } from '../workspace/engine-input.ts';
 import { checkListingLink, titleFromLink } from './links.ts';
 import type { Queryable } from './db.ts';
 import type { Action } from './logs.ts';
@@ -75,8 +77,22 @@ export async function editCompForAgent(tx: Queryable, user: SessionUser, reportI
   const comp = findComp([...n.comps, ...n.removedComps], input.comp);
   if (typeof comp === 'string') return { ok: false, error: comp };
   const j = comp.judgment;
-  if (!j) return { ok: false, error: 'That comp can’t be changed here.' };
   const ch = input.changes;
+  if (!j) {
+    // A row that can't be sorted isn't a comp of the report: the agent can still take it out of the list (NS-3).
+    const row = hideableRow(comp);
+    if (row && ch.removed === true && Object.keys(ch).length === 1) {
+      await setHiddenRows(tx, reportId, [row], true);
+      const target = address(comp);
+      return {
+        ok: true,
+        summary: `Took ${target} out of the list (it couldn’t be sorted).`,
+        trail: [{ kind: 'comp', target, field: 'removed', label: 'Taken out of the list', before: 'Can’t be sorted', after: 'Taken out' }],
+        actions: [],
+      };
+    }
+    return { ok: false, error: comp.unsortable ? `That row can’t be sorted (${comp.unsortable}), so the only change is taking it out: removed true, alone.` : 'That comp can’t be changed here.' };
+  }
   if (ch.removed !== undefined && typeof ch.removed !== 'boolean') return { ok: false, error: 'removed is true (take it out) or false (put it back).' };
   if (ch.star !== undefined && typeof ch.star !== 'boolean') return { ok: false, error: 'star is true (make it the ★) or false (take the star off).' };
   // Taken out, it comes back first: put back with the rest of the changes, or alone.

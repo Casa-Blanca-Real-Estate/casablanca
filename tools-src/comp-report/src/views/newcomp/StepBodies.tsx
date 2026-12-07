@@ -282,7 +282,7 @@ export function GeneralStep({ ws }: { ws: Workspace }) {
     <div className="nc-general">
       <div className="nc-field nc-size">
         <span className="nc-k">
-          Interior size<Dot on={fromPage(size)} />
+          Interior size<Dot on={fromPage(size)} /> <Info align="left" label="About estimating the size" text="Estimate only if you can get within 25–50 sq ft." />
           <span className="nc-k-note"> {coop ? '(co-ops are priced without per-SF figures)' : size ? '' : '(without it, no per-SF figures)'}</span>
         </span>
         <span className="nc-size-line">
@@ -512,7 +512,7 @@ export function BuildingStep({ ws }: { ws: Workspace }) {
         disabled={off}
         onChange={(next) => set('newDevelopment', next[0] ? entry(next[0] === 'new', today) : undefined)}
       />
-      {/* The building's laundry is on Own or shared: it's kept here as it is. */}
+      {/* The building’s laundry is on Laundry & outdoor space: it's kept here as it is. */}
       <FeatureRow ws={ws} group="building" without={['Laundry in building']} />
       <FeatureRow ws={ws} group="wellness" />
       <FeatureRow ws={ws} group="policies" />
