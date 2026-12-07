@@ -21,6 +21,10 @@ export { compute, EngineInputError, type ComputeOptions } from './compute/index.
 export {
   parseExport, parseCsvExport, parseXlsxExport, ParseError,
   type ParsedExport, type ParseOptions, type ParseWarning, type ParseWarningCode,
+  /** The home is never its own comp (NS-2, Dispatch 28): the parser drops it given `home`; any record list can use `leaveOutHome`. */
+  homeIdentity, homeWords, isHome, leaveOutHome, UNRECOGNISED_FILE_MESSAGE, type HomeRef, type LeftOut,
+  /** A floor read from the unit number (NS-9): `approx`, with a note `isFloorFromUnit` recognises. */
+  FLOOR_FROM_UNIT_NOTE, floorFromUnitFact, isFloorFromUnit,
 } from './parser/index.ts';
 export {
   identify, sameBuilding, sameUnit, normalizeStreet, normalizeUnit, parseStreetEasyUrl, PROPERTY_KEY_VERSION, type IdentityInput,

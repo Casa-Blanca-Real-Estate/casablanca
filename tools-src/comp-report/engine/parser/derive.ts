@@ -189,9 +189,11 @@ export function unitLabelSuggestsPenthouse(unit: string | null): boolean {
 
 /**
  * The floor a unit label reads as, where it reads cleanly: "10A" → 10,
- * "10-B" → 10, "1004" → 10, "504" → 5. Null for anything else — "G", "R1",
- * "PHA", a bare letter or a bare one- or two-digit number, which could be a
- * floor or a door. A guess, so the caller records it as inferred.
+ * "10-B" → 10, "4FR" → 4, "1004" → 10, "504" → 5, and a bare single digit,
+ * "2" → 2 (a walk-up's floor-through, Dispatch 28). Null for anything else —
+ * "G", "R1", "PHA", "GARDEN", a bare letter, or a bare two-digit number, which
+ * could be floor 1, door 2 or apartment 12 on any floor. A guess: the caller
+ * marks it inferred or derived.
  */
 export function floorFromUnitLabel(unit: string | null): number | null {
   if (unit === null) return null;
@@ -200,5 +202,6 @@ export function floorFromUnitLabel(unit: string | null): number | null {
   if (lettered) return Number(lettered[1]);
   const numbered = /^([1-9]\d?)\d{2}$/.exec(label);
   if (numbered) return Number(numbered[1]);
+  if (/^[1-9]$/.test(label)) return Number(label);
   return null;
 }

@@ -6,7 +6,7 @@
 // agent types the tags and may leave one out, so the caller records it as
 // approximate.
 
-import type { CompRecord, FactField, IsoDate, PropertyFacts, Source, UnitTypeTag } from '../types.ts';
+import type { CompRecord, FactField, IsoDate, PropertyFacts, Source, Sourced, UnitTypeTag } from '../types.ts';
 import { deriveFromAmenities, deriveFromFeatures, deriveFromPolicies, floorFromUnitLabel, unitLabelSuggestsPenthouse } from './derive.ts';
 
 export interface TagFact {
@@ -134,4 +134,24 @@ export function unitLabelSuggestions(
     });
   }
   return out;
+}
+
+/** The note every floor read from a unit number carries; `isFloorFromUnit` finds it. */
+export const FLOOR_FROM_UNIT_NOTE = 'floor from the unit number';
+
+/**
+ * A floor derived from the unit number, for a source that has no floor at all
+ * (StreetEasy's comparables export, Dispatch 28): `approx`, as a "~" size is,
+ * so it enters the results, with a note that says where it came from. Null
+ * when the label doesn't read cleanly (`floorFromUnitLabel`).
+ */
+export function floorFromUnitFact(unitLabel: string | null, source: Source, asOf: IsoDate): Sourced<number> | null {
+  const floor = floorFromUnitLabel(unitLabel);
+  if (floor === null) return null;
+  return { value: floor, source, as_of: asOf, confidence: 'approx', note: `${FLOOR_FROM_UNIT_NOTE} ${unitLabel!.trim()}` };
+}
+
+/** True when a floor was derived from the unit number rather than stated. */
+export function isFloorFromUnit(floor: { note?: string } | null | undefined): boolean {
+  return Boolean(floor?.note?.startsWith(FLOOR_FROM_UNIT_NOTE));
 }

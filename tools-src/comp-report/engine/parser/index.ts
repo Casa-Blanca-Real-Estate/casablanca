@@ -15,6 +15,11 @@
 // - Every comp gets a stable property key (§12).
 //
 // The export date is an input: the engine has no clock.
+//
+// Two CSV layouts are read (Dispatch 28): the 31-column comp export above, and
+// StreetEasy's sectioned comparables export (comparables.ts), told apart by
+// its section titles. Both give the same records. Given the report's home,
+// either drops the row that is the home and says so (`left_out`, home.ts).
 
 import { EXPORT_SCHEMA, PARSER_VERSION } from '../version.ts';
 import { ParseError, type ParseWarning } from './errors.ts';
@@ -30,24 +35,44 @@ import {
   cellText, isBlank, readArea, readCount, readDate, readFloor, readHalfCount, readMoney,
   readPropertyType, readStatus, readTags, type Cell, type Read,
 } from './values.ts';
+import { COMPARABLES_MISSING, findSections, isRentalRow, mapComparablesColumns, SECTION_STATUS, type Section } from './comparables.ts';
+import { leaveOutHome, type HomeRef, type LeftOut } from './home.ts';
+import { floorFromUnitFact } from './tag-facts.ts';
 import { isZip } from './xlsx/zip.ts';
 import { readFirstSheet } from './xlsx/workbook.ts';
 
 export { identify, normalizeStreet, normalizeUnit, sameBuilding, sameUnit, PROPERTY_KEY_VERSION } from './property-key.ts';
 export { COLUMNS } from './columns.ts';
+export { homeIdentity, homeWords, isHome, leaveOutHome, type HomeRef, type LeftOut } from './home.ts';
+export { FLOOR_FROM_UNIT_NOTE, floorFromUnitFact, isFloorFromUnit } from './tag-facts.ts';
 
 export interface ParseOptions {
   /** The date the export was pulled from StreetEasy — every value's as-of date. */
   as_of: IsoDate;
   /** Shown in warnings; optional. */
   filename?: string;
+  /**
+   * The report's home. A row that is the home is left out of `comps` and
+   * listed in `left_out` (NS-2). Without it, nothing is left out.
+   */
+  home?: HomeRef | null;
 }
+
+/** The message for a file that's neither export (Dispatch 28, item 6). */
+export const UNRECOGNISED_FILE_MESSAGE =
+  "This file isn't a StreetEasy export the tool knows. Try the comp report's Print → Save as PDF.";
 
 export { ParseError, type ParseWarning, type ParseWarningCode } from './errors.ts';
 
 export interface ParsedExport {
   parser: { version: string; schema: string };
   format: 'csv' | 'xlsx';
+  /**
+   * Which StreetEasy file it is: the 31-column comp export, StreetEasy's
+   * sectioned comparables export (no links, photos, floors or neighborhoods),
+   * or neither (`comps` is empty and one `unrecognised_file` warning says so).
+   */
+  layout: 'comp_export' | 'comparables' | 'unrecognised';
   as_of: IsoDate;
   filename: string | null;
   columns: {
@@ -56,6 +81,8 @@ export interface ParsedExport {
     missing: string[];
   };
   comps: CompRecord[];
+  /** Rows left out of `comps`: today only the home itself (NS-2). */
+  left_out: LeftOut[];
   warnings: ParseWarning[];
 }
 
@@ -91,8 +118,11 @@ function build(
 ): ParsedExport {
   if (!isIsoDate(options.as_of)) throw new ParseError(`as_of must be an ISO date (YYYY-MM-DD), got ${JSON.stringify(options.as_of)}`);
   const warnings: ParseWarning[] = fileNotes.map((message) => ({ code: 'file_note' as const, message }));
+  if (!rows.some((r) => r.some((c) => !isBlank(c)))) throw new ParseError('the file is empty');
+  const sections = findSections(rows);
+  if (sections) return buildComparables(format, sections, warnings, options);
   const headerIndex = findHeaderRow(rows);
-  if (headerIndex < 0) throw new ParseError('the file is empty');
+  if (headerIndex < 0) return unrecognised(format, warnings, options);
   const skipped = rows.slice(0, headerIndex).filter((r) => r.some((c) => !isBlank(c))).length;
   if (skipped > 0) {
     warnings.push({ code: 'file_note', message: `skipped ${skipped} line${skipped === 1 ? '' : 's'} above the column headers` });
@@ -123,11 +153,14 @@ function build(
     }
     comps.push(comp);
   });
+  const { kept, left_out } = leaveOutHome(comps, options.home);
+  reportLeftOut(left_out, warnings);
   if (comps.length === 0) warnings.push({ code: 'no_rows', message: 'the export has a header row but no comps' });
 
   return {
     parser: { version: PARSER_VERSION, schema: EXPORT_SCHEMA },
     format,
+    layout: 'comp_export',
     as_of: options.as_of,
     filename: options.filename ?? null,
     columns: {
@@ -135,7 +168,108 @@ function build(
       unknown: mapping.unknown.map((u) => u.header),
       missing: mapping.missing.map((m) => m.header),
     },
-    comps,
+    comps: kept,
+    left_out,
+    warnings,
+  };
+}
+
+function reportLeftOut(leftOut: readonly LeftOut[], warnings: ParseWarning[]): void {
+  for (const l of leftOut) {
+    warnings.push({ code: 'home_left_out', ...(l.row !== null ? { row: l.row } : {}), message: l.message });
+  }
+}
+
+/** Neither export: no comps, and one message that says what to do instead. */
+function unrecognised(format: 'csv' | 'xlsx', warnings: ParseWarning[], options: ParseOptions): ParsedExport {
+  warnings.push({ code: 'unrecognised_file', message: UNRECOGNISED_FILE_MESSAGE });
+  return {
+    parser: { version: PARSER_VERSION, schema: EXPORT_SCHEMA },
+    format,
+    layout: 'unrecognised',
+    as_of: options.as_of,
+    filename: options.filename ?? null,
+    columns: { mapped: [], unknown: [], missing: [] },
+    comps: [],
+    left_out: [],
+    warnings,
+  };
+}
+
+/**
+ * StreetEasy's comparables export (comparables.ts): each section's rows built
+ * as comp-export rows are, with the section's status. A row's number is its
+ * line in the file. Rentals in Past Listings are skipped and counted; a size
+ * of 0 is unknown; a floor comes from the unit number, marked derived.
+ */
+function buildComparables(
+  format: 'csv' | 'xlsx', sections: Section[], warnings: ParseWarning[], options: ParseOptions,
+): ParsedExport {
+  const comps: CompRecord[] = [];
+  const seenKeys = new Map<string, number>();
+  const mapped = new Map<string, { id: string; header: string; index: number }>();
+  const unknown = new Set<string>();
+  let rentals = 0;
+  let unknownSizes = 0;
+  for (const section of sections) {
+    if (section.rows.length > 0 && section.headers.length === 0) continue;
+    const { mapping, statusIndex } = mapComparablesColumns(section.headers);
+    for (const m of mapping.mapped) if (!mapped.has(m.id)) mapped.set(m.id, { id: m.id, header: m.header, index: m.index });
+    for (const u of mapping.unknown) unknown.add(u.header);
+    const headers = [...section.headers, 'Listing Status'];
+    const sqftIndex = mapping.index.get('sqft');
+    for (const { line, cells: raw } of section.rows) {
+      if (section.kind === 'past' && isRentalRow(section.headers, raw)) { rentals++; continue; }
+      const cells: Cell[] = section.headers.map((_, i) => raw[i] ?? null);
+      // Cells past the headers are kept, as the comp export keeps them.
+      for (let i = section.headers.length; i < raw.length; i++) if (!isBlank(raw[i] ?? null)) cells[i + 1] = raw[i]!;
+      // StreetEasy writes 0 for a size it doesn't know.
+      if (sqftIndex !== undefined && /^0+(\.0+)?$/.test(cellText(cells[sqftIndex] ?? null))) { cells[sqftIndex] = null; unknownSizes++; }
+      const listingType = cellText(raw[section.headers.findIndex((h) => h.trim().toLowerCase() === 'listing_type')] ?? null);
+      cells[statusIndex] = section.kind === 'past' ? (listingType || 'Off market') : SECTION_STATUS[section.kind];
+      const comp = buildComp(cells, line, headers, mapping, false, options.as_of, warnings);
+      if (!comp.facts.floor) {
+        const floor = floorFromUnitFact(comp.identity.unit.raw, 'se_export', options.as_of);
+        if (floor) {
+          comp.facts.floor = floor;
+          const rest = (comp.suggestions ?? []).filter((x) => x.field !== 'floor');
+          if (rest.length > 0) comp.suggestions = rest;
+          else delete comp.suggestions;
+        }
+      }
+      if (comp.identity.key) {
+        const earlier = seenKeys.get(comp.identity.key);
+        if (earlier !== undefined) {
+          warnings.push({ code: 'duplicate_property', row: line, message: `line ${line} is the same property as line ${earlier} (${comp.identity.key})` });
+        } else {
+          seenKeys.set(comp.identity.key, line);
+        }
+      }
+      comps.push(comp);
+    }
+  }
+  warnings.unshift({
+    code: 'file_note',
+    message: "StreetEasy's comparables export: no listing links, photos, floors or neighborhoods. Floors are read from the unit number where it gives one",
+  });
+  if (unknownSizes > 0) {
+    warnings.push({ code: 'size_unknown', message: `${unknownSizes} comp${unknownSizes === 1 ? "'s size is" : "s' sizes are"} 0 in the export, which is StreetEasy's way of saying unknown — read as no size` });
+  }
+  if (rentals > 0) {
+    warnings.push({ code: 'rental_listing', message: `skipped ${rentals} rental${rentals === 1 ? '' : 's'} in Past Listings: a rental isn't a sale comp` });
+  }
+  const { kept, left_out } = leaveOutHome(comps, options.home);
+  reportLeftOut(left_out, warnings);
+  if (comps.length === 0) warnings.push({ code: 'no_rows', message: 'the export has its sections but no comps' });
+  return {
+    parser: { version: PARSER_VERSION, schema: EXPORT_SCHEMA },
+    format,
+    layout: 'comparables',
+    as_of: options.as_of,
+    filename: options.filename ?? null,
+    columns: { mapped: [...mapped.values()], unknown: [...unknown], missing: [...COMPARABLES_MISSING] },
+    comps: kept,
+    left_out,
     warnings,
   };
 }
@@ -143,7 +277,8 @@ function build(
 /**
  * The header row: among the first rows, the one naming the most known columns
  * — so a title line above the headers doesn't turn every column unknown.
- * Without two recognisable headers anywhere, the first non-blank row.
+ * Without two recognisable headers anywhere, -1: it isn't an export the tool
+ * knows (Dispatch 28, item 6), rather than a stack of rows that can't be sorted.
  */
 function findHeaderRow(rows: Cell[][]): number {
   let best = -1;
@@ -152,7 +287,7 @@ function findHeaderRow(rows: Cell[][]): number {
     const count = mapColumns(rows[i]!.map((c) => cellText(c))).mapped.length;
     if (count > bestCount) { best = i; bestCount = count; }
   }
-  return best >= 0 ? best : rows.findIndex((r) => r.some((c) => !isBlank(c)));
+  return best;
 }
 
 function reportColumns(mapping: ColumnMapping, warnings: ParseWarning[]): void {
