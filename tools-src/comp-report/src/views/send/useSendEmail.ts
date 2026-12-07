@@ -17,7 +17,7 @@ import { noteOf, type SendState } from '../../../workspace/state.ts';
 import { writerInputFrom, writerInputKey } from '../../../workspace/writer-input.ts';
 import { entry } from '../workspace/bits.tsx';
 import type { Workspace } from '../workspace/model.ts';
-import { designedCta, formatOf, lengthOf, OFFICE, type Format } from './copy.ts';
+import { designedCta, formatOf, lengthOf, OFFICE, type Format, gmailCompose } from './copy.ts';
 import { designedComps, designedHtml, emailHtml, parseEmailText } from './designed.ts';
 import { afterCopy, bodyPrint, draftsOf, LENGTHS, sentState, setSubject, subjectOf, withDraft } from './drafts.ts';
 import { applyFixes, sendIssues, type SendIssue } from './issues.ts';
@@ -460,8 +460,12 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
     return true;
   }
 
-  /** Gmail's compose window with the subject filled in (a link can't carry a formatted body: the agent pastes). */
-  const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(subject)}`;
+  /**
+   * Gmail's compose window with the subject filled in (a link can't carry a formatted body: the agent pastes).
+   * In the signed-in agent's own account when they're signed into it in this browser (Noble's walk, NS-18: it
+   * opened his personal Gmail): only the report's owner sends, so the owner's email is the signed-in one.
+   */
+  const gmailUrl = gmailCompose(subject, ws.report.ownerEmail);
 
   /** The subject alone, as plain text. Not logged: the email's copy is. */
   async function copySubject(): Promise<boolean> {

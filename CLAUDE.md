@@ -143,7 +143,7 @@ roster are in `docs/dispatch/README.md`** — read it before taking on a dispatc
 | 24 | [Comp report — Hubert sees what the agent sees (CR-H1)](docs/dispatch/24-collister-hubert-sees-what-the-agent-sees.md) | the Hubert thread (the AI track Kimani named Collister) | Item 2 (`get_view`, the wider read) in the next Hubert round (HB-6); item 1, the target after the reveal, after Nov 13 |
 | 25 | [Comp report — the per-comp review, the human first (CR-8a)](docs/dispatch/25-comp-report-per-comp-review.md) | a build thread (Mason's lane) | Ready after the live listing read fix (D-29) |
 | 26 | [Comp report — the Designed email is the report, with photos (CR-8b)](docs/dispatch/26-comp-report-designed-email-first.md) | a build thread (Mason's lane) | After 25; items 1 and 5 can go first |
-| 27 | [Comp report — Noble's second walk, the fixes before Tuesday (CR-9a)](docs/dispatch/27-comp-report-noble-sequel-fixes.md) | a build thread (Mason's lane) | Out 2026-12-05; due Mon 12-07 |
+| 27 | [Comp report — Noble's second walk, the fixes before Tuesday (CR-9a)](docs/dispatch/27-comp-report-noble-sequel-fixes.md) | a build thread (Mason's lane) | PR open (Mason (D27)), awaiting review; due Mon 12-07 |
 | 28 | [Comp report — StreetEasy's comparables CSV, the floor from the unit (CR-2.5)](docs/dispatch/28-comp-report-comparables-csv.md) | a build thread (Abacus's lane) | Out 2026-12-05; due Mon 12-07 |
 
 The agent-site port runs in slices. Slices 0 and 4 (Dispatches 02 and 03) are done; Slices 2–3,

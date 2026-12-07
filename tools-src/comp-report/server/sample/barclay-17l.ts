@@ -254,7 +254,7 @@ export const SAMPLE_REVIEWS: Record<string, SampleReview> = {
     weak: 'ask per foot far below the rest, with no floor to explain it',
   },
   'pk1|ny|new york|25 n moore st|9C': {
-    feedback: 'What holds up:\n- Similar size and floor.\nLook again:\n- It’s an ask: and what kind of building is it? Service level matters against 100 Barclay.',
+    feedback: 'What holds up:\n- Similar size and floor.\nLook again:\n- It’s an ask: and what kind of building is it? The doorman and concierge matter against 100 Barclay.',
     take: 'Close in size and floor, still on the market. A fair read of current asks nearby, as long as the building’s service is comparable.',
     tier: 'primary',
     tierWhy: 'Current ask evidence close to the home in size and floor.',

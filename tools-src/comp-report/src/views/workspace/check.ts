@@ -138,7 +138,7 @@ export function guidanceFlags(c: WorkspaceComp, intake: Intake, where: Where, ho
     const pct = Math.round((Math.abs(cs - hs) / hs) * 100);
     out.push({
       short: `${pct}% ${bigger ? 'bigger' : 'smaller'} than ${home}`,
-      long: `At ${cs.toLocaleString('en-US')} sq ft it’s ${pct}% ${bigger ? 'bigger' : 'smaller'} than ${home}: more than the quarter either way the mentors allow. Size changes $/ft, so keep it as context, and say so in its note.`,
+      long: `At ${cs.toLocaleString('en-US')} sq ft it’s ${pct}% ${bigger ? 'bigger' : 'smaller'} than ${home}: more than a quarter either way. Size moves $/ft a lot, so keep it as context, and say why in its note.`,
     });
   }
   if (sizeEstimated(c)) {
@@ -164,8 +164,8 @@ export function guidanceFlags(c: WorkspaceComp, intake: Intake, where: Where, ho
     out.push({
       short: co ? `Has outdoor space; ${home} doesn’t` : `No outdoor space; ${home} has some`,
       long: co
-        ? `It has private outdoor space and ${home} doesn’t. The mentors never compare the two: leave it out, or keep it as context and say so in its note.`
-        : `${home} has private outdoor space and this one doesn’t. The mentors never compare the two: leave it out, or keep it as context and say so in its note.`,
+        ? `It has private outdoor space and ${home} doesn’t. Outdoor space moves price a lot, so leave it out, or keep it as context and say why in its note.`
+        : `${home} has private outdoor space and this one doesn’t. Outdoor space moves price a lot, so leave it out, or keep it as context and say why in its note.`,
     });
   }
   // New development against resale, when both sides are known.

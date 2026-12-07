@@ -17,7 +17,7 @@ import { clientForHubert } from '../workspace/client.ts';
 import { onMarket, type OnMarket } from '../workspace/on-market.ts';
 import { loadGeocodes, reportBuildings } from './buildings.ts';
 import type { Queryable } from './db.ts';
-import { loadJudgments } from './api/workspace.ts';
+import { hiddenRowsOf, loadJudgments } from './api/workspace.ts';
 import { newYorkToday } from './links.ts';
 
 /** Today in New York, the analysis date — the engine has no clock. */
@@ -66,9 +66,10 @@ export async function neutralNumbers(tx: Queryable, reportId: string, asOf = new
     }
   }
   const judgments = await loadJudgments(tx, reportId);
-  const comps = workspaceComps(parsed, judgments);
-  const removed = removedExportComps(parsed, judgments).map((r) => r.record);
   const state = report.state ?? {};
+  // As the screens list them: without rows taken out on Add comps, or the home's own row (NS-2, NS-3).
+  const comps = workspaceComps(parsed, judgments, undefined, { hidden: hiddenRowsOf(state as Record<string, unknown>), home: state.intake ?? null });
+  const removed = removedExportComps(parsed, judgments).map((r) => r.record);
   // The buildings' locations, as the screens have them, so distance reads the same here.
   const locations = locationsFrom(await loadGeocodes(tx, (await reportBuildings(tx, reportId)).map((b) => b.key)));
   // No prices, no deal terms: nothing here can carry the call or a target.

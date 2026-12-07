@@ -81,7 +81,14 @@
 .ac-src { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #6f6d68; white-space: nowrap; }
 .ac-pct { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ac-x { background: none; border: 0; width: 36px; height: 36px; font-size: 18px; color: #6f6d68; cursor: pointer; transition: background-color .15s, color .15s; }
-.ac-x:hover:not(:disabled) { background: #f1effa; color: var(--cb-black); }
+.ac-x:hover:not(:disabled), .ac-x:focus-visible { background: #f1effa; color: var(--cb-black); }
+.ac-x:focus-visible { outline: 2px solid var(--cb-deep); outline-offset: -2px; }
+.ac-group-act { margin-left: auto; font-weight: 400; }
+/* The exports dropped, each with × to take back what it brought (NS-4). */
+.ac-exports { list-style: none; margin: 0; padding: 0 24px; display: flex; flex-direction: column; background: #fff; }
+.ac-exports li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--cb-line); padding: 4px 4px 4px 0; font-size: 13px; }
+.ac-exports-name { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-exports-n { color: #6f6d68; flex: 1; }
 .ac-row-form { padding: 12px 0 16px 78px; border-top: 1px solid var(--cb-line); }
 .ac-notes .nc-notes { display: flex; flex-direction: column; gap: 8px; }
 .ac-notes .nc-k { font-size: 10px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; color: var(--cb-black); }

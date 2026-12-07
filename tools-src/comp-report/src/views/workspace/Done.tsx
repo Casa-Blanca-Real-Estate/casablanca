@@ -157,6 +157,8 @@ export function Done({ ws }: StepProps) {
             </button>
           );
         })}
+        {/* Noble's walk (NS-19): checking "Follow up in 2 days" read as the tool following up for him. */}
+        <span className="se-next-own">Your own checklist; nothing is sent.</span>
       </section>
 
       <div className="se-done-actions">

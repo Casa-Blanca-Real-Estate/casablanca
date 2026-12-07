@@ -81,6 +81,8 @@ export interface WorkspaceData {
   geocodes: GeocodeView[];
   /** The assistant's transcript so far, as a count: the step rail marks step 5 by it. */
   messageCount: number;
+  /** Export rows taken out of the list on Add comps (state.hiddenRows, NS-3): the server's to write. */
+  hiddenRows: string[];
 }
 
 const iso = (d: Date | string) => new Date(d).toISOString();
@@ -295,12 +297,45 @@ export async function loadWorkspace(tx: Queryable, who: Reader, reportId: string
     reads: await loadReads(tx, reportId, !inspect),
     geocodes: await loadGeocodes(tx, (await reportBuildings(tx, reportId)).map((b) => b.key)),
     messageCount,
+    hiddenRows: hiddenRowsOf(report.state),
   };
 }
 
 function withoutReviews(state: Record<string, unknown> | null): Record<string, unknown> {
-  const { reviews: _reviews, ...rest } = state ?? {};
+  const { reviews: _reviews, hiddenRows: _hidden, ...rest } = state ?? {};
   return rest;
+}
+
+/** The longest row id kept, and how many: a report's exports hold a few dozen rows. */
+const HIDDEN_ROW_MAX = 300;
+const HIDDEN_ROWS_MAX = 500;
+
+/** state.hiddenRows as stored, or none. */
+export function hiddenRowsOf(state: Record<string, unknown> | null | undefined): string[] {
+  const v = state?.hiddenRows;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+}
+
+/**
+ * Takes export rows out of the Add comps list, or puts them back (NS-3): rows
+ * that can't be sorted aren't comps of the report, so the list of them is kept
+ * in its state. The caller has checked the report is the user's. Returns the list.
+ */
+export async function setHiddenRows(tx: Queryable, reportId: string, ids: unknown, hidden: boolean): Promise<string[]> {
+  if (!Array.isArray(ids) || !ids.length || ids.length > HIDDEN_ROWS_MAX
+    || !ids.every((x) => typeof x === 'string' && x.length > 0 && x.length <= HIDDEN_ROW_MAX)) {
+    throw new HttpError(400, 'bad_rows', 'Which rows?');
+  }
+  const stored = (await tx.query<{ state: Record<string, unknown> | null }>(
+    'select state from comp_report.reports where id = $1 for update', [reportId],
+  )).rows[0];
+  if (!stored) throw new HttpError(404, 'not_found', 'No such report.');
+  const now = new Set(hiddenRowsOf(stored.state));
+  for (const id of ids as string[]) (hidden ? now.add(id) : now.delete(id));
+  if (now.size > HIDDEN_ROWS_MAX) throw new HttpError(400, 'bad_rows', 'That’s more rows than a report holds.');
+  const list = [...now];
+  await tx.query(`update comp_report.reports set state = jsonb_set(state, '{hiddenRows}', $2::jsonb) where id = $1`, [reportId, JSON.stringify(list)]);
+  return list;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -516,17 +551,21 @@ export function handleWorkspace(req: Request, deps: AuthDeps): Promise<Response>
       checkDealTerms(body.state.dealTerms);
       // Hubert's rounds are the server's to write (Dispatch 25's reviews, Dispatch 26's clientRounds),
       // and so is the reveal pin: whatever the browser sends, the stored ones stay.
-      const { reviews: _sent, clientRounds: _sentRounds, reveal: _sentReveal, ...state } = body.state;
+      const { reviews: _sent, clientRounds: _sentRounds, reveal: _sentReveal, hiddenRows: _sentHidden, ...state } = body.state;
       values.push(JSON.stringify(state));
       const n = values.length;
       // The pin carries over inside this one UPDATE, so a slow autosave can't erase one written meanwhile.
       sets.push(`state = case when jsonb_typeof(reports.state -> 'reveal') = 'object'
           then ($${n}::jsonb - 'reveal') || jsonb_build_object('reveal', reports.state -> 'reveal')
           else ($${n}::jsonb - 'reveal') end
-        || jsonb_strip_nulls(jsonb_build_object('reviews', reports.state -> 'reviews', 'clientRounds', reports.state -> 'clientRounds'))`);
+        || jsonb_strip_nulls(jsonb_build_object('reviews', reports.state -> 'reviews', 'clientRounds', reports.state -> 'clientRounds',
+          'hiddenRows', reports.state -> 'hiddenRows'))`);
     }
+    // Rows taken out of the Add comps list, or put back (NS-3): its own write, after the state's.
+    const hideRows = isObject(body.hideRows) ? body.hideRows : null;
+    if ('hideRows' in body && (!hideRows || typeof hideRows.hidden !== 'boolean')) throw new HttpError(400, 'bad_rows', 'hideRows is {ids, hidden}.');
     if (body.sampleData === true) sets.push('sample_data = true');
-    if (!sets.length) throw new HttpError(400, 'nothing_to_save', 'Nothing to save.');
+    if (!sets.length && !hideRows) throw new HttpError(400, 'nothing_to_save', 'Nothing to save.');
 
     // A call given or skipped pins the reveal, after the other fields are saved.
     const pins = 'call' in body && body.call !== null;
@@ -542,13 +581,14 @@ export function handleWorkspace(req: Request, deps: AuthDeps): Promise<Response>
         ? (await tx.query<{ checks: unknown }>(`select state -> 'doneChecks' as checks from comp_report.reports where id = $1 and owner_email = $2`, [reportId, user.email])).rows[0]?.checks ?? null
         : null;
       const { rows } = await tx.query<{ updated_at: Date }>(
-        `update comp_report.reports set ${sets.join(', ')} where id = $1 and owner_email = $2 returning updated_at`,
+        `update comp_report.reports set ${sets.length ? sets.join(', ') : 'updated_at = updated_at'} where id = $1 and owner_email = $2 returning updated_at`,
         values,
       );
       if (!rows[0]) return null;
+      const hiddenRows = hideRows ? await setHiddenRows(tx, reportId, hideRows.ids, hideRows.hidden as boolean) : null;
       const reveal = pins ? await pinReveal(tx, reportId, new Date().toISOString()) : null;
       const ticks = 'state' in body && isObject(body.state) ? nextTicks(ticksBefore, body.state.doneChecks) : [];
-      return { updatedAt: rows[0].updated_at, reveal, sent: !wasSent, ticks };
+      return { updatedAt: rows[0].updated_at, reveal, sent: !wasSent, ticks, hiddenRows };
     });
     if (!saved) throw new HttpError(404, 'not_found', 'No such report.');
     const actions: Action[] = [];
@@ -556,6 +596,9 @@ export function handleWorkspace(req: Request, deps: AuthDeps): Promise<Response>
     if (saved.sent) actions.push({ name: 'report.sent', reportId, detail: { by: 'agent' } });
     for (const t of saved.ticks) actions.push({ name: 'report.next_ticked', reportId, detail: { item: t.item, on: t.on } });
     await logActivity(pool, user.email, actions);
-    return json({ saved: true, updatedAt: iso(saved.updatedAt), ...(saved.reveal ? { reveal: saved.reveal } : {}) });
+    return json({
+      saved: true, updatedAt: iso(saved.updatedAt),
+      ...(saved.reveal ? { reveal: saved.reveal } : {}), ...(saved.hiddenRows ? { hiddenRows: saved.hiddenRows } : {}),
+    });
   });
 }
