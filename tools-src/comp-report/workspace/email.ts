@@ -51,6 +51,8 @@ export interface EmailInput {
   consider?: string | undefined;
   /** The next step: the offer advice for a buyer, the pricing advice for a seller. */
   nextStep?: string | undefined;
+  /** The agent's recommendation, optional (NS-22): its own paragraph, before the next step. */
+  recommendation?: string | undefined;
   /** The closing word before the agent's name (the design pass, 2026-11-06): "Best," unless the agent picks another. */
   closing?: string | undefined;
   length: EmailLength;
@@ -194,6 +196,7 @@ function blocks(input: EmailInput): Block[] {
     out.push({ kind: 'h', text: `Price per sq ft for ${input.homeLine || 'the home'}` });
     out.push({ kind: 'rows', rows: table.rows.map((row) => `${psf(row.per_sqft.value)} - ${clientPrice(row.price.value)}`) });
   }
+  p(input.recommendation);
   p(nextStep);
   p(`${closingWord(input.closing)}\n${input.agentName || '[your name]'}`);
   p(DISCLAIMER);

@@ -540,6 +540,7 @@ label.sh-switch-row {
    fixed under the bar at the left, resizable; the page centres in the space beside it, open or closed. */
 .nc-hub.sh-hubleft { position: fixed; top: var(--sh-bar-h); left: 0; bottom: 0; z-index: 45; }
 .nc-htab.sh-htab { position: fixed; top: calc(var(--sh-bar-h) + 88px); left: 0; z-index: 45; }
+.nc-htip.sh-htab-tip { position: fixed; top: calc(var(--sh-bar-h) + 100px); z-index: 45; }
 .sh-page { padding-left: calc(var(--pad-left) + var(--sh-hub-w, 0px)); transition: padding-left .3s cubic-bezier(.2,.7,.2,1); }
 .sh-page:not(.with-hub) { padding-left: calc(var(--pad-left) + 36px); }
 body:has(.nc-hub.resizing) .sh-page { transition: none; }

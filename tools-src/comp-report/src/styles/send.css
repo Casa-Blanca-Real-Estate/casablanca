@@ -394,3 +394,4 @@ label.se-field { display: flex; flex-direction: column; gap: 6px; font-size: 13p
 .se-done-card { background: var(--cb-surface); border: 1px solid var(--cb-border); padding: 24px 28px; }
 .se-done-more { display: flex; justify-content: center; gap: 24px; font-size: 12px; }
 .se-done-more .link:disabled { opacity: .4; cursor: default; }
+.se-optional { margin-left: 6px; font-weight: 400; font-size: 11px; letter-spacing: .04em; text-transform: none; color: #8a877f; }

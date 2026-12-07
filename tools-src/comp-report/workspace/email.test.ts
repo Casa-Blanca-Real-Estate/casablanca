@@ -177,3 +177,12 @@ test('no size for the home, or a co-op: no per-SF figure in the comp lines or th
   assert.ok(countedComps(sized, 'with_estimates', comps).some((r) => r.line.includes('a sq ft')));
   assert.equal(hasHomeSize(compute(engineInput({ asOf: '2026-09-29', intake: SAMPLE_INTAKE, comps, propertyType: 'coop' }))), false, 'a co-op never prices by the foot');
 });
+
+test('the agent’s recommendation, when given, is its own paragraph just before the next step (NS-22); left out when empty', () => {
+  const rec = 'There’s a second bid, so I’d go in close to ask and keep the terms clean.';
+  const text = buildEmail({ ...base, recommendation: rec }).text;
+  assert.ok(text.indexOf(rec) > text.indexOf('$2,112 - $4.23M'), 'after the table');
+  assert.ok(text.indexOf(rec) < text.indexOf('If you offer'), 'before the next step');
+  assert.equal(buildEmail({ ...base, recommendation: '  ' }).text, buildEmail(base).text);
+  assert.equal(buildEmail({ ...base, recommendation: rec, length: 'text' }).text.includes(rec), false, 'not in the text message');
+});

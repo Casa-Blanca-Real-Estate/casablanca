@@ -1,6 +1,7 @@
 // Write it for the client (Dispatch 26, D-29): the client step on Send, a modal
-// flow like Sort's review. The overview first, then one step per comp the
-// email shows (countedComps), the anchor first. Each comp's step shows its box
+// flow like Sort's review. One step per comp the email shows (countedComps), the
+// anchor first, then the overview: it's the conclusion, easier to write once each
+// comp is worked through (Noble's second walk, NS-21; reverses Dispatch 26 item 2). Each comp's step shows its box
 // as the Designed email will (photo, address, price, $/sq ft, status, and the
 // paragraph as it's typed), beside the agent's Sort note and Hubert's take on
 // Sort, then the paragraph for the client.
@@ -38,8 +39,8 @@ interface Draft {
 
 export function ClientFlow({ ws, m, startAt, onClose }: { ws: Workspace; m: SendModel; startAt: string | null; onClose: () => void }) {
   const comps = useMemo(() => clientSteps(m.o, m.result, ws.comps), [m.o, m.result, ws.comps]);
-  // The order is set when the flow opens.
-  const [order] = useState<string[]>(() => [OVERVIEW, ...comps.map((c) => c.judgment!.reportCompId)]);
+  // The order is set when the flow opens: the comps, then the overview (NS-21).
+  const [order] = useState<string[]>(() => [...comps.map((c) => c.judgment!.reportCompId), OVERVIEW]);
   const byId = useMemo(() => new Map(comps.map((c) => [c.judgment!.reportCompId, c])), [comps]);
   const steps = order.filter((id) => id === OVERVIEW || byId.has(id));
   const done = (id: string) => (id === OVERVIEW ? overviewDone(m.send) : Boolean(byId.get(id)?.judgment?.clientLine?.text.trim()));
@@ -137,7 +138,7 @@ export function ClientFlow({ ws, m, startAt, onClose }: { ws: Workspace; m: Send
       <div className="rv-modal cw-modal" role="dialog" aria-modal="true" aria-label="Write it for the client" tabIndex={-1} ref={dialog}>
         <div className="rv-head">
           <span className="rv-title">Write it for the client</span>
-          <span className="rv-count" aria-live="polite">{i === 0 ? 'Overview' : `Comp ${i} of ${steps.length - 1}`}</span>
+          <span className="rv-count" aria-live="polite">{id === OVERVIEW ? 'Overview' : `Comp ${i + 1} of ${steps.length - 1}`}</span>
           <span className="rv-progress" aria-hidden="true">
             {steps.map((s, k) => <span key={s} className={`${k === i ? 'here' : ''}${done(s) ? ' done' : ''}`} />)}
           </span>

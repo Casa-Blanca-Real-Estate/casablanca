@@ -40,7 +40,7 @@ import { SortFirst } from './SortFirst.tsx';
 import { SortStep } from './SortStep.tsx';
 import { ReviewFlow } from '../review/ReviewFlow.tsx';
 import { Center, DevStrip, Notes, StateLine } from '../shell/Pieces.tsx';
-import { HubertOpenTab, HubertPanel, useHubWidth } from '../shell/HubertPanel.tsx';
+import { HUBERT_OPEN_BY_DEFAULT, HubertOpenTab, HubertPanel, useHubWidth } from '../shell/HubertPanel.tsx';
 import { ReportBar } from '../shell/ReportBar.tsx';
 import { trackScreen } from '../../activity.ts';
 import { ProgressRow, WorkspaceHeader } from '../shell/WorkspaceHeader.tsx';
@@ -190,9 +190,11 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
   useEffect(() => {
     trackScreen(start ? loggedScreen(windowStep ?? start) : loggedWorkspaceScreen(screen), reportId);
   }, [start, windowStep, screen, reportId]);
-  // Hubert opens by default beside the New comp window (the design pass, 2026-11-11).
-  // Hubert's panel is on the left across the workspace too (comps.md §2): open on Add comps, as beside the window.
-  const [drawerOpen, setDrawerOpen] = useState(() => new URLSearchParams(location.search).get('step') === 'work' || Boolean(startFromUrl()) || screenFromUrl() === 'comps');
+  // Hubert's panel is on the left, beside the New comp window and across the workspace (comps.md §2). It starts
+  // closed (Noble's second walk, NS-20, for the beta): agents finish the form first, and the tab's first-run tip
+  // says he's there. HUBERT_OPEN_BY_DEFAULT puts back the design pass's open-by-default.
+  const [drawerOpen, setDrawerOpen] = useState(() => new URLSearchParams(location.search).get('step') === 'work'
+    || (HUBERT_OPEN_BY_DEFAULT && (Boolean(startFromUrl()) || screenFromUrl() === 'comps')));
   const [hubWidth, setHubWidth] = useHubWidth();
   const [propertyType, setPropertyTypeState] = useState<'condo' | 'coop'>('condo');
   const [viewAsNewAgent, setViewAsNewAgentState] = useState(readViewAsNew);
@@ -233,7 +235,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
         if (!q.get('step') && !q.get('start') && d.comps.length === 0 && d.imports.length === 0 && !d.reads.some((r) => r.purpose === 'comp')) {
           screenRef.current = 'comps';
           setScreen('comps');
-          setDrawerOpen(true);
+          if (HUBERT_OPEN_BY_DEFAULT) setDrawerOpen(true);
         }
         setBriefState((d.brief ?? {}) as Brief);
         setCallState(d.call as CallState | null);
@@ -539,7 +541,7 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
   // Hubert opens by default on the first Sort visit, once (the handoff).
   const loadedState = Boolean(data);
   useEffect(() => {
-    if (!loadedState || readOnlyRef.current || screen !== 'sort' || stateRef.current.hubertSeen) return;
+    if (!HUBERT_OPEN_BY_DEFAULT || !loadedState || readOnlyRef.current || screen !== 'sort' || stateRef.current.hubertSeen) return;
     setDrawerOpen(true);
     setState({ ...stateRef.current, hubertSeen: true });
   }, [loadedState, screen, setState]);

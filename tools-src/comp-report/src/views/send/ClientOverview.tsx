@@ -90,7 +90,7 @@ export function YourLines({ ws, m }: { ws: Workspace; m: SendModel }) {
     }
   }
 
-  const setText = (key: LineKey | 'signOff' | 'closing') => (v: Entry<string> | undefined) => {
+  const setText = (key: LineKey | 'signOff' | 'closing' | 'recommendation') => (v: Entry<string> | undefined) => {
     const next = { ...m.send };
     if (v) next[key] = v;
     else delete next[key];
@@ -216,6 +216,24 @@ export function YourLines({ ws, m }: { ws: Workspace; m: SendModel }) {
       </div>
       {line('chosen', 'e.g. I focused on lower floors and homes close in size.', 2)}
       {line('consider', 'Buildings that trade higher or lower, carrying costs, recent activity in the building. One a line.', 3)}
+      <label className="se-field se-line">
+        <span className="se-line-head">
+          <span className="fh">
+            Your recommendation <span className="se-optional">optional</span>{' '}
+            <Info label="About your recommendation" align="left" text="Not every comps report includes a recommendation, but if you’d like to make one, make it here." />
+          </span>
+        </span>
+        <TextInput
+          label="Your recommendation"
+          multiline
+          rows={3}
+          value={m.send.recommendation}
+          onChange={setText('recommendation')}
+          today={ws.today}
+          disabled={locked}
+          placeholder="What the comps don’t show: competing bids, a best and final, how motivated the seller is."
+        />
+      </label>
       {line('nextStep', ws.side === 'seller' ? 'Where you’d list it, and why' : 'What you’d offer, and on what terms', 3)}
 
       {!off && (

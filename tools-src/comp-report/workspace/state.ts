@@ -268,6 +268,11 @@ export interface SendState {
   consider?: Entry<string>;
   /** The next step: the offer advice for a buyer, the pricing advice for a seller. */
   nextStep?: Entry<string>;
+  /**
+   * The agent's recommendation, optional (Noble's second walk, NS-22): what the comps don't show, such
+   * as competing bids, a best and final, how motivated the seller is. Hubert's Draft and Tidy leave it alone.
+   */
+  recommendation?: Entry<string>;
   length?: 'full' | 'short' | 'text';
   clientName?: Entry<string>;
   signOff?: Entry<string>;

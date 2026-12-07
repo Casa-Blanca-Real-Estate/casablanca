@@ -149,6 +149,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
     chosen: send.chosen?.value,
     consider: send.consider?.value,
     nextStep: send.nextStep?.value,
+    recommendation: send.recommendation?.value,
     closing: send.closing?.value,
     length: len,
     sample: ws.report.sampleData,
@@ -170,7 +171,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   const agentNumber = o.headline_facts[result].agent_number?.facts.map((f) => f.value) ?? [];
   const ledger = ledgerFor({
     output: o, result, comps: ws.comps, intake: ws.intake,
-    agentText: [send.chosen?.value, send.consider?.value, send.nextStep?.value, signedAs, client, ...ws.comps.map((c) => noteOf(c.judgment)), ...ws.comps.map((c) => c.judgment?.clientLine?.text)],
+    agentText: [send.chosen?.value, send.consider?.value, send.recommendation?.value, send.nextStep?.value, signedAs, client, ...ws.comps.map((c) => noteOf(c.judgment)), ...ws.comps.map((c) => c.judgment?.clientLine?.text)],
     agentFigures: [...agentNumber, ws.target?.price.value, ws.dealTerms?.price?.value, ws.dealTerms?.sellerTarget?.value].filter((v): v is number => typeof v === 'number'),
   });
   const acks = send.acks ?? [];
