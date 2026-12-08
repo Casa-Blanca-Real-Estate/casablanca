@@ -36,3 +36,39 @@ export function writeSwitch(key: string, on: boolean): void {
   }
   dispatchEvent(new CustomEvent(DEV_EVENT, { detail: { key, on } }));
 }
+
+/**
+ * Demo mode (Kimani, 2026-12-08: demoing from his own account at the team meeting): every dev-only thing
+ * hidden, so the screens look one-to-one with an agent's. Fill with sample, dev tools, the Access panel, the
+ * notebook's capture box and the build marker. The corner switch (DemoSwitch.tsx) turns it on and off; turning
+ * it off puts the notebook and the marker back as they were.
+ */
+export const DEMO_MODE = 'cb.demoMode';
+const DEMO_PREV = 'cb.demoMode.prev';
+
+export function demoMode(): boolean {
+  try {
+    return localStorage.getItem(DEMO_MODE) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setDemoMode(on: boolean): void {
+  try {
+    if (on) {
+      localStorage.setItem(DEMO_PREV, JSON.stringify({ notebook: readSwitch(NOTEBOOK_OFF), marker: readSwitch(BUILD_MARKER_OFF) }));
+      writeSwitch(NOTEBOOK_OFF, false);
+      writeSwitch(BUILD_MARKER_OFF, false);
+      localStorage.setItem(DEMO_MODE, '1');
+    } else {
+      const prev = JSON.parse(localStorage.getItem(DEMO_PREV) ?? '{}') as { notebook?: boolean; marker?: boolean };
+      writeSwitch(NOTEBOOK_OFF, prev.notebook ?? true);
+      writeSwitch(BUILD_MARKER_OFF, prev.marker ?? true);
+      localStorage.removeItem(DEMO_MODE);
+      localStorage.removeItem(DEMO_PREV);
+    }
+  } catch {
+    /* storage blocked: nothing to keep */
+  }
+}

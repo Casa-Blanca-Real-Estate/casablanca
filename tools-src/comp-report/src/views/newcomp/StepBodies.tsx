@@ -518,7 +518,7 @@ export function BuildingStep({ ws }: { ws: Workspace }) {
         disabled={off}
         onChange={(next) => set('newDevelopment', next[0] ? entry(next[0] === 'new', today) : undefined)}
       />
-      {/* The building’s laundry is on Laundry & outdoor space: it's kept here as it is. */}
+      {/* The building’s laundry is on Laundry / outdoors: it's kept here as it is. */}
       <FeatureRow ws={ws} group="building" without={['Laundry in building']} />
       <FeatureRow ws={ws} group="wellness" />
       <FeatureRow ws={ws} group="policies" />

@@ -1,0 +1,11 @@
+/* The demo switch: in the left gutter near the bottom (clear of the step footers), small; quieter once on. */
+.demo-switch {
+  position: fixed; left: 0; bottom: 110px; z-index: 60; display: inline-flex; flex-direction: column; align-items: center; gap: 8px;
+  writing-mode: vertical-rl; width: 28px; padding: 10px 0; border: 1px solid #d8d5ce; background: #fff; color: #6f6d68; cursor: pointer;
+  font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .85;
+}
+.demo-switch:hover { opacity: 1; color: var(--cb-black, #0f0f0f); }
+.demo-switch.on { opacity: .25; }
+.demo-switch.on:hover { opacity: 1; }
+.demo-switch-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+.demo-switch.on .demo-switch-dot { background: currentColor; }
