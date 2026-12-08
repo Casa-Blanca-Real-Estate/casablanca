@@ -9,6 +9,7 @@
     "@netlify/blobs": "^8.1.0",
     "@netlify/database": "^2.0.1",
     "@netlify/identity": "^2.0.0",
+    "posthog-js": "^1.458.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

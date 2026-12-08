@@ -15,6 +15,7 @@ import { Shell } from './views/shell/TopBar.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { STUDIO_SIGN_IN, studioSignInUrl } from './studio-sign-in.ts';
 import { offerDevNotebook } from './dev-notebook.ts';
+import { startUsage, stopUsage } from './usage.ts';
 import { GuideLauncher } from './views/guide/Launcher.tsx';
 import { DemoSwitch } from './views/shell/DemoSwitch.tsx';
 
@@ -73,6 +74,7 @@ export function App() {
     prefetch(id ? `/api/comp-report/workspace?report=${id}` : '/api/comp-report/reports');
     api<Me>('/api/comp-report/me').then((m) => {
       offerDevNotebook(m, session.guest ? undefined : () => session.token());
+      startUsage(m);
       const next = takeNext();
       if (next) location.replace(next);
       else if (STUDIO_SIGN_IN) location.replace('/'); // signed in at the Studio's sign-in page: on to the dashboard
@@ -98,6 +100,7 @@ export function App() {
   // The account menu's Sign out: the real Identity sign-out (the Studio chip only clears its own key).
   // The sign-in screen shows whether or not the call got through; a reload checks again.
   const signOut = useCallback(async () => {
+    stopUsage();
     try {
       await session.signOut();
     } catch {
