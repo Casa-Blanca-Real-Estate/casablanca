@@ -9,7 +9,7 @@ import {
 import {
   noteOf, type CallState, type CompJudgment, type CompSource, type DealTermsState, type Entry, type FactOverride, type FactOverrides, type Intake, type TargetState,
 } from './state.ts';
-import { homeFeatures } from './features.ts';
+import { homeFeatures, homeOutdoorKinds } from './features.ts';
 
 /** An import, parsed: the browser and the server parse the stored file with the same parser. */
 export interface ParsedImport {
@@ -328,7 +328,7 @@ export function subjectFacts(intake: Intake | undefined, asOf: IsoDate, property
   const outdoor = i.outdoorKind;
   if (outdoor) {
     const none = outdoor.value === 'none';
-    const kinds: OutdoorKind[] = none ? [] : [outdoor.value as OutdoorKind];
+    const kinds: OutdoorKind[] = none ? [] : (homeOutdoorKinds(i).filter((k) => k !== 'none') as OutdoorKind[]);
     if (FACT_CHECKS.outdoor_kinds.check(kinds)) {
       const sourcing = how(outdoor);
       facts.outdoor_private = { ...sourcing, value: !none } as Sourced<boolean>;
@@ -351,7 +351,7 @@ const SE_WORDS: Readonly<Record<string, string>> = {
 };
 const seWord = (label: string) => normalizeTag(SE_WORDS[label] ?? label);
 /** Services and facilities the engine reads as their own facts, not as amenities. */
-const OWN_FACT = new Set(['Doorman', 'Concierge', 'Parking']);
+const OWN_FACT = new Set(['Doorman', 'Part-time doorman', 'Virtual doorman', 'Concierge', 'Parking']);
 
 /**
  * The home's Building and Policies pickers (Dispatch 16) as the engine's
@@ -369,7 +369,7 @@ function buildingFacts(i: Intake): PropertyFacts {
     const sourcing = how(building);
     const shared = homeFeatures(i).shared_outdoor ?? [];
     const sharedSet = new Set(shared);
-    facts.service = { ...sourcing, value: { doorman: picked.has('Doorman') ? 'hours_unspecified' : 'none_listed', concierge: picked.has('Concierge') } };
+    facts.service = { ...sourcing, value: { doorman: picked.has('Doorman') ? 'hours_unspecified' : picked.has('Part-time doorman') ? 'part_time' : picked.has('Virtual doorman') ? 'virtual' : 'none_listed', concierge: picked.has('Concierge') } };
     facts.parking = { ...sourcing, value: picked.has('Parking') ? ['parking'] : [] };
     facts.outdoor_shared = { ...sourcing, value: shared.length > 0 };
     facts.amenities = { ...sourcing, value: [...new Set(building.value.filter((o) => !OWN_FACT.has(o) && !sharedSet.has(o)).map(seWord))].sort() };

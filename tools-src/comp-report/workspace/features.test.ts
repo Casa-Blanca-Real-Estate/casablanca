@@ -243,3 +243,55 @@ test('Corner takes Yes and No, a stored "Corner unit" reads as Yes, and the home
   assert.equal(chipWord('outdoor', 'None'), null);
   assert.deepEqual(cleanFeatures({ outdoor: ['Other'] }).outdoor, ['Other']);
 });
+
+// ─── 2026-12-08 team meeting (docs/comp-report/feedback/2026-12-08-team-meeting/notes.md) ──
+
+import { homeOutdoorKinds, settleOptions } from './features.ts';
+import { subjectFacts } from './engine-input.ts';
+
+test('TM-4: unticking a service saves while the building’s laundry is on the list (the row hides it)', () => {
+  const intake: Intake = { building: { value: ['Doorman', 'Elevator', 'Laundry in building'], asOf: AS_OF } };
+  const f = homeFeatures(intake);
+  // What the Services row hands on after unticking Doorman: the chips' list (laundry still in it) plus the hidden laundry.
+  const shown = f.building!.filter((o) => o !== 'Doorman');
+  const hidden = f.building!.filter((o) => o === 'Laundry in building' && !shown.includes(o));
+  const next = withHomeFeatures(intake, { ...f, building: settleOptions('building', f.building!, [...shown, ...hidden]) }, AS_OF);
+  assert.deepEqual(next.building?.value, ['Elevator', 'Laundry in building']);
+  // Even a list with the laundry twice counts as the change it is, and stores each option once.
+  const twice = withHomeFeatures(intake, { ...f, building: ['Elevator', 'Laundry in building', 'Laundry in building'] }, AS_OF);
+  assert.deepEqual(twice.building?.value, ['Elevator', 'Laundry in building']);
+});
+
+test('TM-5: Virtual doorman — one or the other with Doorman, read from the listing, and the engine’s virtual door', () => {
+  assert.deepEqual(settleOptions('building', ['Doorman', 'Gym'], ['Doorman', 'Gym', 'Virtual doorman']), ['Gym', 'Virtual doorman']);
+  assert.deepEqual(toggleFeature({ building: ['Virtual doorman'] }, 'building', 'Doorman'), { building: ['Doorman'] });
+  assert.equal(groupsFor('townhouse').find((g) => g.key === 'building')!.options.includes('Virtual doorman'), false);
+  const facts = subjectFacts({ building: { value: ['Virtual doorman', 'Elevator'], asOf: AS_OF } }, AS_OF);
+  assert.equal(facts.service?.value.doorman, 'virtual');
+  assert.equal(facts.amenities?.value.includes('virtual doorman'), false);
+  const staffed = subjectFacts({ building: { value: ['Doorman'], asOf: AS_OF } }, AS_OF);
+  assert.equal(staffed.service?.value.doorman, 'hours_unspecified');
+});
+
+test('TM-2: the home’s private outdoor space takes several; None stands alone; the engine gets every kind', () => {
+  const intake: Intake = {};
+  const two = withHomeFeatures(intake, { outdoor: ['Balcony', 'Terrace'] }, AS_OF);
+  assert.equal(two.outdoorKind?.value, 'balcony');
+  assert.deepEqual(two.outdoorKinds?.value, ['balcony', 'terrace']);
+  assert.deepEqual(homeFeatures(two).outdoor, ['Balcony', 'Terrace']);
+  assert.deepEqual(subjectFacts(two, AS_OF).outdoor_kinds?.value, ['balcony', 'terrace']);
+  // Back to one: the list goes; None clears the rest.
+  const one = withHomeFeatures(two, { outdoor: ['Terrace'] }, AS_OF);
+  assert.deepEqual([one.outdoorKind?.value, one.outdoorKinds], ['terrace', undefined]);
+  assert.deepEqual(toggleFeature({ outdoor: ['Balcony', 'Terrace'] }, 'outdoor', 'None'), { outdoor: ['None'] });
+  // A change that wrote outdoorKind alone (Hubert's set_home_fact) wins over a stale list.
+  assert.deepEqual(homeOutdoorKinds({ ...two, outdoorKind: { value: 'garden', asOf: AS_OF } }), ['garden']);
+  assert.deepEqual(homeOutdoorKinds({ outdoorKind: { value: 'none', asOf: AS_OF } }), ['none']);
+  // A comp keeps several too.
+  assert.deepEqual(cleanFeatures({ outdoor: ['Balcony', 'Garden'] }), { outdoor: ['Balcony', 'Garden'] });
+});
+
+test('Kara, 2026-12-08: Part-time doorman, one of the three doors; read from a part-time tag', () => {
+  assert.deepEqual(settleOptions('building', ['Virtual doorman'], ['Virtual doorman', 'Part-time doorman']), ['Part-time doorman']);
+  assert.equal(subjectFacts({ building: { value: ['Part-time doorman'], asOf: AS_OF } }, AS_OF).service?.value.doorman, 'part_time');
+});

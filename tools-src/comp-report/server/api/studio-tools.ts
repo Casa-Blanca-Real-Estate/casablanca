@@ -23,6 +23,9 @@ export interface StudioTool { key: string; name: string; default: Level; floor: 
 
 /** The dashboard's tools (TOOLS in index.html), with the level each has without a setting. */
 export const STUDIO_TOOLS: readonly StudioTool[] = [
+  // The dashboard's comp report card (index.html #crCard), open to every agent from the 2026-12-08 team meeting.
+  // It's the card only: the comp report keeps its own sign-in and access rule (server/access.ts).
+  { key: 'compreport', name: 'Comp report', default: 'everyone', floor: 'everyone' },
   { key: 'editorial', name: 'Editorial', default: 'everyone', floor: 'everyone' },
   { key: 'closed', name: 'Just closed', default: 'everyone', floor: 'everyone' },
   { key: 'forsale', name: 'For sale roundup', default: 'everyone', floor: 'everyone' },

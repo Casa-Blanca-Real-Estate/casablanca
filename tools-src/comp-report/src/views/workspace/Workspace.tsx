@@ -39,6 +39,7 @@ import { AddCompsScreen } from './AddCompsScreen.tsx';
 import { SortFirst } from './SortFirst.tsx';
 import { SortStep } from './SortStep.tsx';
 import { ReviewFlow } from '../review/ReviewFlow.tsx';
+import { stepDone } from '../../../workspace/review.ts';
 import { Center, DevStrip, Notes, StateLine } from '../shell/Pieces.tsx';
 import { HUBERT_OPEN_BY_DEFAULT, HubertOpenTab, HubertPanel, useHubWidth } from '../shell/HubertPanel.tsx';
 import { ReportBar } from '../shell/ReportBar.tsx';
@@ -361,6 +362,20 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     [intake.address?.value, intake.unit?.value, data?.comps],
   );
   const loaded = Boolean(data);
+  // Sort opens straight into Review comps, one comp at a time, while any comp is still to review (Kimani,
+  // 2026-12-08): once per visit to Sort, so closing it ("See the whole list") stays closed until the agent
+  // leaves Sort and comes back.
+  const autoReviewed = useRef(false);
+  const toReview = loaded && !readOnly && screen === 'sort' && !start
+    ? comps.some((c) => c.judgment && !c.unsortable && !stepDone(c, level))
+    : false;
+  useEffect(() => {
+    if (screen !== 'sort') autoReviewed.current = false;
+    else if (toReview && !autoReviewed.current && !reviewing) {
+      autoReviewed.current = true;
+      setReviewing({ at: null });
+    }
+  }, [screen, toReview, reviewing]);
   const flushSaves = save.flush;
   useEffect(() => {
     if (!loaded || readOnly) return undefined;

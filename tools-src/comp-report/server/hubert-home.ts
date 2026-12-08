@@ -10,7 +10,7 @@
 // stream (api/turn.ts), which writes it the way the agent's own typing would.
 // Each changed field is one entry of the trail, with Show and Undo.
 import { LAUNDRY_STATES } from '../engine/index.ts';
-import { CONDITION_TO_LABEL, FEATURE_GROUPS, OUTDOOR_TO_LABEL } from '../workspace/features.ts';
+import { CONDITION_TO_LABEL, FEATURE_GROUPS, homeOutdoorKinds, OUTDOOR_TO_LABEL } from '../workspace/features.ts';
 import type { HubertHomeEdit } from '../workspace/home-edit.ts';
 import { BUILDING_LAUNDRY_LABEL, isHomeNotesKey, withBuildingLaundry } from '../workspace/home-notes.ts';
 import type { BuildingLaundry, Entry, Intake } from '../workspace/state.ts';
@@ -245,5 +245,9 @@ export function homeDetailsOf(intake: Intake | null): Record<string, string> {
     const text = e ? (isHomeNotesKey(key) ? String(e.value) : homeValueText(HOME_FIELDS[key]!, e.value)) : null;
     if (text) out[key] = `${text}${e!.estimate ? ' (the agent’s estimate)' : ''}${e!.from === 'listing' ? ' (from its StreetEasy page)' : ''}`;
   }
+  // What the pickers hold beyond one value (2026-12-08): a decorative fireplace, several outdoor spaces.
+  if (intake?.fireplaceDecorative?.value === true && intake.fireplace?.value === false) out.fireplace = 'decorative, not working';
+  const kinds = homeOutdoorKinds(intake ?? undefined);
+  if (kinds.length > 1) out.outdoorKind = kinds.map((k) => OUTDOOR_TO_LABEL[k] ?? k).join(', ');
   return out;
 }

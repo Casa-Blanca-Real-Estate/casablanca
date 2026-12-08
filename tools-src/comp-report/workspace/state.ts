@@ -72,7 +72,10 @@ export interface Intake {
   notesComps?: Entry<string>;
   centralAir?: Entry<boolean>;
   dishwasher?: Entry<boolean>;
+  /** A working fireplace, wood-burning or gas (the engine's). A decorative one is false here. */
   fireplace?: Entry<boolean>;
+  /** The fireplace is decorative (Kara, 2026-12-08): said in the details and to Hubert, never priced. */
+  fireplaceDecorative?: Entry<boolean>;
   laundry?: Entry<LaundryState>;
   /**
    * The building's laundry (2026-11-11): on the home's floor, elsewhere in the building, or none. The
@@ -81,7 +84,13 @@ export interface Intake {
   buildingLaundry?: Entry<BuildingLaundry>;
   /** The agent said the building has no shared outdoor space: a choice, not a blank (Kimani, 2026-11-11). */
   noSharedOutdoor?: Entry<boolean>;
+  /** The home's private outdoor space: the first one picked, for everything that reads one. */
   outdoorKind?: Entry<OutdoorChoice>;
+  /**
+   * Every private outdoor space picked, when there's more than one (2026-12-08 team meeting, TM-2): it
+   * starts with `outdoorKind`. Read it through homeOutdoorKinds (workspace/features.ts).
+   */
+  outdoorKinds?: Entry<OutdoorChoice[]>;
   outdoorSqft?: Entry<number>;
   views?: Entry<string[]>;
   /** Which way the windows face: "South", "North and east". CR-3's free text; the pickers write `exposures`. */

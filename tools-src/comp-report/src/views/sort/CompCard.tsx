@@ -332,6 +332,20 @@ export function CompCard({ ws, row, out, id, onEditing, start, collapseAsk = 0, 
     }
   }
 
+  // A tap in the open tag picker (TM-8): saved straight away, without Edit.
+  async function saveTags(tags: string[]) {
+    if (!j || same(tags, row.tags)) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await ws.editComp(j.reportCompId, { tags });
+    } catch (e) {
+      setError(`Not saved: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   // A "from the data" chip, one click (NB-9 C): added and saved, without Edit.
   async function addSuggested(tag: Tag) {
     if (!j) return;
@@ -546,6 +560,10 @@ export function CompCard({ ws, row, out, id, onEditing, start, collapseAsk = 0, 
           <span className="so-features-title so-tagsec-title">{sq(needs.has('tag'))}Your tags · why it counts <Info text={TAG_INFO} label="What a tag is" align="left" /></span>
           {editing ? (
             <TagPicker value={draft!.tags} onChange={(v) => set('tags', v)} label="Tags" hidden={firstFloorHidden(draft!.floor)} suggested={suggested} />
+          ) : canEdit ? (
+            // The picker itself, open, on every card that can change (2026-12-08 team meeting, TM-8: "why is tags not
+            // coming up here?"): a tap saves, as a "from the data" chip does, with no Edit first.
+            <TagPicker value={row.tags} onChange={(v) => void saveTags(v)} disabled={saving} label="Tags" hidden={firstFloorHidden(row.floor === null ? '' : String(row.floor))} suggested={suggested} />
           ) : (
             <div className="so-tags">
               {shownTags.map(tagChip)}

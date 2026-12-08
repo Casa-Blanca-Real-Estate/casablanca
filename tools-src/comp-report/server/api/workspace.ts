@@ -65,6 +65,8 @@ export interface LinkReadView {
   finishedAt: string | null;
   /** Hubert found it on the web and asked for the read (HB-8): the agent checks the link before confirming. */
   foundBy?: 'hubert';
+  /** When the agent cleared this failed read: only the inspection view lists cleared reads. */
+  dismissedAt?: string;
 }
 
 export interface WorkspaceData {
@@ -223,19 +225,20 @@ export function listingPhotos(raw: unknown): string[] {
  * The report's link reads, oldest first, less the failed ones the agent cleared away.
  * withExtract false (the inspect reader) selects no page extract at all.
  */
-export async function loadReads(tx: Queryable, reportId: string, withExtract = true): Promise<LinkReadView[]> {
+export async function loadReads(tx: Queryable, reportId: string, withExtract = true, withDismissed = false): Promise<LinkReadView[]> {
   const rows = (await tx.query<{
     id: string; purpose: LinkReadView['purpose']; url: string; status: LinkReadView['status']; error: string | null; error_message: string | null;
     report_comp_id: string | null; as_of: string | null; extract: Record<string, unknown> | null; warnings: ParseWarning[] | null;
     confirmed_at: Date | null; created_at: Date; started_at: Date | null; finished_at: Date | null; found_by: 'hubert' | null;
+    dismissed_at: Date | null;
   }>(
     `select id, purpose, url, status, error, error_message, report_comp_id, as_of::text as as_of,
             ${withExtract ? "case when purpose = 'subject' or status = 'failed' then extract end" : 'null::jsonb'} as extract,
-            warnings, confirmed_at, created_at, started_at, finished_at, found_by
+            warnings, confirmed_at, created_at, started_at, finished_at, found_by, dismissed_at
        from comp_report.link_reads
-      where report_id = $1 and dismissed_at is null
+      where report_id = $1 and ($2::boolean or dismissed_at is null)
       order by seq`,
-    [reportId],
+    [reportId, withDismissed],
   )).rows;
   const at = (d: Date | null) => (d ? iso(d) : null);
   return rows.map((r) => ({
@@ -243,6 +246,8 @@ export async function loadReads(tx: Queryable, reportId: string, withExtract = t
     reportCompId: r.report_comp_id, asOf: r.as_of, extract: r.extract ? cleanListingExtract(r.extract) : null, warnings: r.warnings ?? [],
     confirmedAt: at(r.confirmed_at), createdAt: iso(r.created_at), startedAt: at(r.started_at), finishedAt: at(r.finished_at),
     ...(r.found_by ? { foundBy: r.found_by } : {}),
+    // Inspection only: a failed read the agent cleared, kept so its error can be looked at (TM-6).
+    ...(r.dismissed_at ? { dismissedAt: iso(r.dismissed_at) } : {}),
   }));
 }
 
@@ -294,7 +299,7 @@ export async function loadWorkspace(tx: Queryable, who: Reader, reportId: string
       createdAt: iso(i.created_at), createdBy: i.created_by, contentBase64: i.content ? Buffer.from(i.content).toString('base64') : '',
     })),
     comps: await loadJudgments(tx, reportId),
-    reads: await loadReads(tx, reportId, !inspect),
+    reads: await loadReads(tx, reportId, !inspect, inspect),
     geocodes: await loadGeocodes(tx, (await reportBuildings(tx, reportId)).map((b) => b.key)),
     messageCount,
     hiddenRows: hiddenRowsOf(report.state),
