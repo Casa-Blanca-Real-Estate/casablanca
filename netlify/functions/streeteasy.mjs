@@ -68,7 +68,7 @@ export default async (req) => {
     // instead of a gateway 504. opts: { withProxy }
     const mkBody = (opts = {}) => ({
       url,
-      formats: ['extract', 'markdown'], // markdown lets us detect a bot-wall page vs. a real listing
+      formats: [{ type: 'json', schema: SCHEMA, prompt: EXTRACT_PROMPT }, 'markdown'], // markdown lets us detect a bot-wall page vs. a real listing
       onlyMainContent: true,
       waitFor: 1200, // StreetEasy is JS-heavy — give it a moment to render, but keep it lean
                      // so more of the Firecrawl budget is left for the page + extract
@@ -76,16 +76,16 @@ export default async (req) => {
       // render + LLM extract needs ~15-20s); the bare fallback only runs after a fast
       // stealth reject, so it gets a smaller slice to keep the total under Netlify's 26s.
       timeout: opts.withProxy ? 22000 : 12000,
-      extract: { schema: SCHEMA, prompt: EXTRACT_PROMPT },
+      maxAge: 0, // v2 caches pages for 2 days by default; always read the live listing
       // StreetEasy always blocks the basic proxy, so go straight to stealth (skipping
       // 'auto' avoids wasting an internal basic attempt). If the plan rejects stealth it
       // fails fast and we fall back to a bare request below.
-      ...(opts.withProxy ? { proxy: 'stealth', blockAds: true } : {}),
+      ...(opts.withProxy ? { proxy: 'enhanced', blockAds: true } : {}),
     });
 
     const attempts = [];
     async function call(opts) {
-      const r = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const r = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify(mkBody(opts)),
@@ -115,7 +115,7 @@ export default async (req) => {
     }
 
     const data = res.j;
-    const ex = data.data?.extract || data.extract || {};
+    const ex = data.data?.json || data.data?.extract || {};
 
     // Detect a bot-wall / interstitial. StreetEasy (PerimeterX) serves a "verify you are
     // human" page that often still lists *other* (featured) properties — which is how the

@@ -72,16 +72,16 @@ export default async (req) => {
 
   const mkBody = (withProxy) => ({
     url,
-    formats: ['extract', 'markdown'],
+    formats: [{ type: 'json', schema: SCHEMA, prompt: EXTRACT_PROMPT }, 'markdown'],
     onlyMainContent: true,
     waitFor: 3000,
     timeout: 55000, // generous — a background function has a 15-min budget, no 26s cap
-    extract: { schema: SCHEMA, prompt: EXTRACT_PROMPT },
-    ...(withProxy ? { proxy: 'stealth', blockAds: true } : {}),
+    maxAge: 0, // v2 caches pages for 2 days by default; always read the live listing
+    ...(withProxy ? { proxy: 'enhanced', blockAds: true } : {}),
   });
 
   async function call(withProxy) {
-    const r = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const r = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify(mkBody(withProxy)),
@@ -101,7 +101,7 @@ export default async (req) => {
     }
 
     const data = res.j;
-    const ex = data.data?.extract || data.extract || {};
+    const ex = data.data?.json || data.data?.extract || {};
     const md = data.data?.markdown || data.markdown || '';
     const meta = data.data?.metadata || data.metadata || {};
     const pageText = (md + ' ' + (meta.title || '') + ' ' + (meta.description || '')).toLowerCase();

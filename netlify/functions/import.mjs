@@ -40,18 +40,22 @@ export default async (req) => {
   const url = (body?.url || '').trim();
   if (!/^https?:\/\//i.test(url)) return json({ error: 'Provide a listing URL (https://…)' }, 400);
 
-  // Firecrawl v1 scrape + structured extract (same API the closed-carousel tool uses).
+  // Firecrawl v2 scrape + structured JSON extract (same API the closed-carousel tool uses).
   // withActions clicks a "read more" expander so the full description loads; if that
   // selector isn't present Firecrawl errors and we retry cleanly without actions.
   const mkBody = (withActions) => ({
     url,
     onlyMainContent: true,
     waitFor: 2500,
-    formats: ['extract', 'markdown'],
-    extract: {
-      schema: LISTING_SCHEMA,
-      prompt: 'Extract the listing fields. For "description" return the COMPLETE listing text — every paragraph in full, including anything hidden behind a "read more"/"see more" expander. Never return a truncated preview.',
-    },
+    maxAge: 0, // v2 serves a cached copy up to 2 days old by default; always read the live page
+    formats: [
+      {
+        type: 'json',
+        schema: LISTING_SCHEMA,
+        prompt: 'Extract the listing fields. For "description" return the COMPLETE listing text — every paragraph in full, including anything hidden behind a "read more"/"see more" expander. Never return a truncated preview.',
+      },
+      'markdown',
+    ],
     ...(withActions ? {
       actions: [
         { type: 'wait', milliseconds: 1800 },
@@ -62,14 +66,14 @@ export default async (req) => {
   });
   let fc;
   try {
-    let res = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    let res = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(mkBody(true)),
     });
     fc = await res.json();
     if (!res.ok || fc?.success === false) {
-      res = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      res = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(mkBody(false)),
@@ -84,7 +88,7 @@ export default async (req) => {
   }
 
   const data = fc.data || fc || {};
-  const facts = data.extract || data.json || {};
+  const facts = data.json || data.extract || {};
 
   // Prefer photos the extractor found; otherwise pull image URLs out of the markdown.
   let photos = Array.isArray(facts.photos) ? facts.photos : [];

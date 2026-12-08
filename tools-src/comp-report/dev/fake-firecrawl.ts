@@ -78,7 +78,7 @@ export async function startFakeFirecrawl(port = 0, opts: { delayMs?: number } = 
         res.writeHead(status, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(body));
       };
-      if (req.method !== 'POST' || (req.url !== '/v1/scrape' && req.url !== '/v2/search')) return reply(404, { success: false, error: 'not found' });
+      if (req.method !== 'POST' || (req.url !== '/v2/scrape' && req.url !== '/v2/search')) return reply(404, { success: false, error: 'not found' });
       if (!/^Bearer \S+/.test(req.headers.authorization ?? '')) return reply(401, { success: false, error: 'Unauthorized' });
       // Hubert's web search (server/web-search.ts): made-up results for any query, in Firecrawl v2's shape.
       if (req.url === '/v2/search') {
@@ -103,9 +103,9 @@ export async function startFakeFirecrawl(port = 0, opts: { delayMs?: number } = 
       }
       const page = PAGES[url];
       setTimeout(() => {
-        if (page === 'wall') return reply(200, { success: true, data: { extract: {}, markdown: WALL, metadata: { title: 'Pardon Our Interruption', statusCode: 200 } } });
-        if (!page) return reply(200, { success: true, data: { extract: {}, markdown: 'Page not found', metadata: { title: 'StreetEasy', statusCode: 404 } } });
-        return reply(200, { success: true, data: { extract: page, markdown: `# ${String(page.address)} ${String(page.unit)}`, metadata: { title: 'StreetEasy', statusCode: 200 } } });
+        if (page === 'wall') return reply(200, { success: true, data: { json: {}, markdown: WALL, metadata: { title: 'Pardon Our Interruption', statusCode: 200 } } });
+        if (!page) return reply(200, { success: true, data: { json: {}, markdown: 'Page not found', metadata: { title: 'StreetEasy', statusCode: 404 } } });
+        return reply(200, { success: true, data: { json: page, markdown: `# ${String(page.address)} ${String(page.unit)}`, metadata: { title: 'StreetEasy', statusCode: 200 } } });
       }, opts.delayMs ?? 1500 + Math.floor(Math.random() * 1500));
     });
   });
