@@ -477,6 +477,7 @@
       <span class="small muted" id="shotNote"></span>
     </div>
     <p class="small muted" id="shotWatch" style="margin:12px 0 0"></p>
+    <section id="shotHeld" hidden style="margin:14px 0"></section>
     <div class="jobs" id="shotJobs" aria-label="Recent jobs"></div>
     <div id="shotJob"></div>
   </section>
@@ -1372,6 +1373,35 @@
     });
     t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
   }
+
+  /* Held rows: leads whose agent the service can't sign in as yet (their own StreetEasy login isn't set up). */
+  function shotHeldList(){
+    var box=$('shotHeld'), held=shots.held||[]; box.innerHTML=''; box.hidden=!held.length; if(!held.length) return;
+    var n=held.reduce(function(a,g){return a+g.rows.length;},0);
+    box.appendChild(el('h3',null,'Held: '+n+' row'+(n===1?'':'s')+' for agents the service can’t sign in as yet'));
+    box.appendChild(el('p','small muted','Their StreetEasy logins aren’t set up in the service. Add the agent (Runs and agents → Add an agent), sign them in with a text code, then run their rows here. Only each lead’s latest status is kept.'));
+    held.forEach(function(g){
+      var card=el('div','card'); card.style.cssText='margin:0 0 8px;padding:10px 12px';
+      var top=el('div'); top.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+      top.appendChild(el('b',null,g.originator)); top.appendChild(el('span','small muted',g.rows.length+' row'+(g.rows.length===1?'':'s')));
+      if(!isGuest()){
+        var sel=shotAgentSelect({lead:g.originator,agentEmail:g.agentEmail},false); sel.style.maxWidth='320px';
+        var b=el('button','btn','Run their rows'); b.type='button'; b.disabled=!sel.value;
+        sel.addEventListener('change',function(){b.disabled=!sel.value;});
+        b.addEventListener('click',function(){
+          if(!confirm('Run '+g.rows.length+' held row'+(g.rows.length===1?'':'s')+' for '+g.originator+' as '+sel.value+'?')) return; b.disabled=true;
+          api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screenshotHeldRun:{originator:g.originator,agentEmail:sel.value}})})
+            .then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'The service refused it.');return j;});})
+            .then(function(j){showNotice('Running '+j.queued+' held row'+(j.queued===1?'':'s')+' for '+g.originator+'.');loadShots();},function(e){showNotice(e.message);b.disabled=false;});
+        });
+        top.appendChild(sel); top.appendChild(b);
+      }
+      card.appendChild(top);
+      var d=el('details'); d.appendChild(el('summary','small','The leads'));
+      var ul=el('ul','small'); g.rows.forEach(function(r){ul.appendChild(el('li',null,[r.lead,r.role,r.status,r.address].filter(Boolean).join(' · ')));}); d.appendChild(ul);
+      card.appendChild(d); box.appendChild(card);
+    });
+  }
   function loadShotJob(){
     clearTimeout(shots.poll); if(!shots.sel){shots.job=null;renderShotJob();return Promise.resolve();}
     return getJson('?view=screenshot&id='+encodeURIComponent(shots.sel)).then(function(j){
@@ -1381,9 +1411,9 @@
   }
   function loadShots(){
     return getJson('?view=screenshots').then(function(b){
-      shots.jobs=b.jobs||[];shots.agents=b.agents||[];shots.watch=b.watch||null;shots.autoRun=b.autoRun===true;shots.reading=b.reading!==false;
+      shots.jobs=b.jobs||[];shots.held=b.held||[];shots.agents=b.agents||[];shots.watch=b.watch||null;shots.autoRun=b.autoRun===true;shots.reading=b.reading!==false;
       if(!shots.sel&&shots.jobs.length) shots.sel=shots.jobs[0].id;
-      shotWatchLine();shotJobsList(); if(!shots.job||shots.job.id!==shots.sel) loadShotJob();
+      shotWatchLine();shotHeldList();shotJobsList(); if(!shots.job||shots.job.id!==shots.sel) loadShotJob();
     },function(e){$('shotWatch').textContent=/doesn’t have/.test(e.message)?'This version of the service doesn’t take screenshots yet.':e.message;});
   }
   /* ---------- StreetEasy statuses: FileMaker's role and status updates, and what happened on StreetEasy ---------- */

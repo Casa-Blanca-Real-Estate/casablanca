@@ -27,6 +27,7 @@
 //   GET  ?view=screenshot&id=           one job: its rows and each row's StreetEasy result
 //   POST {screenshots: {images: [{name, mediaType, data}]}}  read InCasa Enquiries screenshots into a job
 //   POST {screenshotRun: {id, rows}}    run a job's reviewed rows on StreetEasy
+//   POST {screenshotHeldRun: {originator, agentEmail}}  run the rows held for an agent the service couldn't sign in as
 //   POST {screenshotAutoRun: bool}      folder screenshots run straight away (true) or wait for a look (false)
 //   GET  ?view=sign-in&agent=email   where a text-code sign-in is (waiting-for-code with the phone's last digits, signed-in, failed…)
 //   POST {signIn: {agent}}           start a sign-in that waits for the code StreetEasy texts to the agent's phone
@@ -204,7 +205,18 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
         addAgent?: { email?: unknown; name?: unknown; password?: unknown };
         recipients?: Record<string, unknown>; fileMaker?: unknown; fileMakerTestPush?: unknown; applyStatus?: unknown;
         signIn?: { agent?: unknown }; signInCode?: { agent?: unknown; code?: unknown };
-        screenshots?: { images?: unknown }; screenshotRun?: { id?: unknown; rows?: unknown }; screenshotAutoRun?: unknown } | null;
+        screenshots?: { images?: unknown }; screenshotRun?: { id?: unknown; rows?: unknown }; screenshotAutoRun?: unknown;
+        screenshotHeldRun?: { originator?: unknown; agentEmail?: unknown } } | null;
+
+      if (body?.screenshotHeldRun !== undefined) {
+        const originator = body.screenshotHeldRun?.originator, agentEmail = body.screenshotHeldRun?.agentEmail;
+        if (typeof originator !== 'string' || !originator.trim() || originator.length > 120 || typeof agentEmail !== 'string' || !EMAIL.test(agentEmail)) {
+          throw new LeadAcceptError(400, 'bad_held_run', 'Send { screenshotHeldRun: { originator, agentEmail } }.');
+        }
+        const res = await call('/admin/screenshots/held/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ originator, agentEmail }) });
+        console.log(`lead-accept: held screenshot rows for ${originator} run as ${agentEmail} by ${user.email}`);
+        return json(await res.json());
+      }
 
       // FileMaker screenshots: read them into a job, run a job, and whether folder screenshots run by themselves.
       if (body?.screenshots !== undefined) {
