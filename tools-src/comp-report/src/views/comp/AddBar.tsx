@@ -5,7 +5,7 @@
 // that holds it (useDropTarget). Screenshots aren't read in this version: the
 // screen says so where they're dropped.
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { parseExport } from '../../../engine/index.ts';
+import { parseExport, UNRECOGNISED_FILE_MESSAGE } from '../../../engine/index.ts';
 import { linksApi, workspaceApi } from '../../api.ts';
 import { checkListingLink, MAX_LINKS_PER_REQUEST } from '../../../workspace/links.ts';
 import { looksLikePdf, pdfLinks } from '../../../workspace/pdf-links.ts';
@@ -46,7 +46,10 @@ export async function addExport(ws: Workspace, file: File): Promise<string | nul
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (looksLikePdf(bytes)) return addPdf(ws, file);
   try {
-    if (!parseExport(bytes, { as_of: ws.today, filename: file.name }).comps.length) return 'That export has no comps in it.';
+    const read = parseExport(bytes, { as_of: ws.today, filename: file.name });
+    // A file that isn't a StreetEasy export at all says so, and points at the PDF (Dispatch 28).
+    if (read.layout === 'unrecognised') return UNRECOGNISED_FILE_MESSAGE;
+    if (!read.comps.length) return 'That export has no comps in it.';
   } catch (e) {
     return `That file couldn’t be read as a StreetEasy export: ${e instanceof Error ? e.message : String(e)}`;
   }

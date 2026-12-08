@@ -266,15 +266,17 @@ export function GeneralStep({ ws }: { ws: Workspace }) {
     set('areaSqft', estimate ? rest : { ...rest, estimate: true });
   };
   const num = (key: keyof Intake) => (v: Entry<number> | undefined) => set(key, v as never);
-  const small = (key: 'beds' | 'baths' | 'rooms' | 'floor', label: string, integer = true) => (
+  // Hover tips only where an agent would hesitate (Noble's second walk, NS-17; D-30's recommended set).
+  const tipOf = (label: string, tip?: string) => (tip ? <> <Info align="left" label={`About ${label.toLowerCase()}`} text={tip} /></> : null);
+  const small = (key: 'beds' | 'baths' | 'rooms' | 'floor', label: string, integer = true, tip?: string) => (
     <label className="nc-field" key={key}>
-      <span className="nc-k">{label}<Dot on={fromPage(intake[key])} /></span>
+      <span className="nc-k">{label}<Dot on={fromPage(intake[key])} />{tipOf(label, tip)}</span>
       <NrNumber className="nc-big" label={label} value={intake[key]} onChange={num(key)} today={today} disabled={off} placeholder="—" integer={integer} plain={key === 'floor'} />
     </label>
   );
-  const money = (key: 'askingPrice' | 'commonCharges' | 'taxes', label: string) => (
+  const money = (key: 'askingPrice' | 'commonCharges' | 'taxes', label: string, tip?: string) => (
     <label className="nc-field" key={key}>
-      <span className="nc-k">{label}<Dot on={fromPage(intake[key])} /></span>
+      <span className="nc-k">{label}<Dot on={fromPage(intake[key])} />{tipOf(label, tip)}</span>
       <NrNumber className="nc-mid" label={label} value={intake[key]} onChange={num(key)} today={today} disabled={off} placeholder="—" prefix="$" />
     </label>
   );
@@ -297,12 +299,16 @@ export function GeneralStep({ ws }: { ws: Workspace }) {
         {small('beds', 'Beds')}
         {small('baths', 'Baths', false)}
         {small('rooms', 'Rooms', false)}
-        {small('floor', 'Floor')}
+        {small('floor', 'Floor', true, 'If the listing doesn’t say, the unit number usually does: #5G is on the 5th floor, #1204 on the 12th.')}
       </div>
       <div className="nc-grid3">
         {money('askingPrice', 'Asking price')}
-        {money('commonCharges', coop ? 'Maintenance / mo' : 'Common charges / mo')}
-        {money('taxes', 'Taxes / mo')}
+        {money('commonCharges', coop ? 'Maintenance / mo' : 'Common charges / mo', coop
+          ? 'The monthly maintenance from the listing. In a co-op it usually covers the building’s taxes too.'
+          : 'The monthly common charges from the listing. Taxes go in their own box.')}
+        {money('taxes', 'Taxes / mo', coop
+          ? 'Leave it blank unless the listing shows taxes apart from the maintenance.'
+          : 'Monthly real estate taxes. If the listing gives a yearly figure, divide it by 12.')}
       </div>
       <div className="nc-field nc-hood-field">
         <span className="nc-k">Neighborhood<Dot on={fromPage(intake.neighborhood)} /></span>

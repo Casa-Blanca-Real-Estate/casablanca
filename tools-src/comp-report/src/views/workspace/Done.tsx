@@ -125,7 +125,8 @@ export function Done({ ws }: StepProps) {
   const summary = [
     range ? `${clientPrice(range.low.value)} – ${clientPrice(range.high.value)} from ${countWord(n)} ${n === 1 ? 'sale' : 'sales'}${ws.sf && lowSf && highSf ? ` (${psf(lowSf.value)} – ${psf(highSf.value)} / SF)` : ''}.` : null,
     yours ? `Your number was ${yours}.` : call?.skipped ? 'You skipped your number.' : null,
-    'The report is saved, and locked as sent: reopen it to change the email.',
+    // Noble's second walk (NS-26): "Is my work saved? Will I find it again?"
+    'Your work is saved: this report stays in your list on Reports. It’s locked as sent: reopen it to change the email.',
   ].filter(Boolean).join(' ');
   const checks = ws.doneChecks;
 

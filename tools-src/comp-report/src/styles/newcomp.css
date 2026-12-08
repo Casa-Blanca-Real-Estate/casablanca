@@ -36,6 +36,21 @@ body:has(.nc-hub.resizing) { cursor: col-resize; user-select: none; }
 .nc-htab:hover { background: var(--cb-deep); }
 .nc-htab-spark { color: var(--cb-lavender); font-size: 14px; }
 .nc-htab-word { writing-mode: vertical-rl; }
+/* The first-run tip beside the closed tab (NS-20): until the agent opens Hubert once, or hides it. */
+.nc-htip {
+  position: absolute; z-index: 3; top: 100px; left: 46px; display: flex; align-items: center; gap: 2px;
+  background: var(--cb-black); color: #fff; font-size: 13px; box-shadow: 0 10px 28px rgba(15, 15, 15, .18);
+  animation: nc-htip-in .35s cubic-bezier(.2,.7,.2,1) .4s backwards;
+}
+.nc-htip::before {
+  content: ''; position: absolute; left: -6px; top: 50%; margin-top: -6px; width: 0; height: 0;
+  border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-right: 6px solid var(--cb-black);
+}
+.nc-htip-go { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; padding: 10px 4px 10px 14px; cursor: pointer; white-space: nowrap; }
+.nc-htip-go span { color: var(--cb-lavender); }
+.nc-htip-x { border: 0; background: none; color: #bdbab3; font-size: 16px; width: 32px; height: 36px; cursor: pointer; }
+.nc-htip-x:hover, .nc-htip-go:hover { color: var(--cb-lavender); }
+@keyframes nc-htip-in { from { opacity: 0; transform: translateX(-6px); } }
 
 /* ─── The stage and the window ────────────────────────────────────────── */
 .nc-stage {
@@ -223,3 +238,5 @@ body:has(.nc-hub.resizing) .nc-stage { transition: none; }
 .nc-hood-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
 .nc-hood-list li.on { background: #f2f1ec; }
 .nc-hood-boro { font-size: 11px; color: #6f6d68; letter-spacing: .04em; }
+/* A dialog is up: the tip waits (it sits above the scrim otherwise). */
+body:has([aria-modal="true"]) .nc-htip { display: none; }

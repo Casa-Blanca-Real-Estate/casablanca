@@ -14,7 +14,7 @@
 //     observation
 // Returns the whole workspace, as GET /api/comp-report/workspace does.
 import { createHash } from 'node:crypto';
-import { EXPORT_SCHEMA, ParseError, parseExport, type ParsedExport } from '../../engine/index.ts';
+import { EXPORT_SCHEMA, ParseError, parseExport, UNRECOGNISED_FILE_MESSAGE, type ParsedExport } from '../../engine/index.ts';
 import { withActor, type Queryable } from '../db.ts';
 import { allowMethods, HttpError, json, readJsonObject, respond, UUID } from '../http.ts';
 import { sampleExport } from '../sample/coop.ts';
@@ -109,6 +109,7 @@ export function parseOrRefuse(file: ExportFile): ParsedExport {
     const why = error instanceof ParseError || error instanceof Error ? error.message : String(error);
     throw new HttpError(400, 'unreadable_export', `That file couldn’t be read as a StreetEasy export: ${why}`);
   }
+  if (parsed.layout === 'unrecognised') throw new HttpError(400, 'unreadable_export', UNRECOGNISED_FILE_MESSAGE);
   if (!parsed.comps.length) throw new HttpError(400, 'no_comps', 'That export has no comps in it.');
   return parsed;
 }
