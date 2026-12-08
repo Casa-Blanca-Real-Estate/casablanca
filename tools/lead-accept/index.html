@@ -581,7 +581,7 @@
     var dot=$('modeDot'), txt=$('modeText'), title=$('modeTitle'), help=$('modeHelp'), btn=$('modeBtn'), pill=$('modePill');
     if(!s){
       dot.className='dot down';txt.textContent='Not reachable';title.textContent='The service isn’t answering';pill.className='modepill down';
-      help.textContent='The page couldn’t reach the service. See the message above.';btn.disabled=true;
+      help.textContent='The page couldn’t reach the service'+(state.lastOk?'; it last answered '+ago(state.lastOk):'')+'. See the message above.';btn.disabled=true;
       $('counts').innerHTML='';$('facts').textContent='';renderAgentTile();renderVerdict();return;
     }
     dot.className='dot '+(s.observeMode?'observe':'live');
@@ -624,7 +624,12 @@
     var s=state.status, sc=(make&&make.scenarios)||[], cn=make&&make.connection;
     var intake=sc.filter(function(x){return x.role==='intake';})[0], alerts=sc.filter(function(x){return x.role==='alerts';})[0];
     var tone='ok', text, sub;
-    if(!s){tone='bad';text='Can’t reach the service.';sub='The page couldn’t get the service’s status. The message above says why.';}
+    if(!s){
+      tone='bad';text='Can’t reach the service.';
+      sub=state.lastOk
+        ?'It last answered '+ny(state.lastOk,true)+' ('+ago(state.lastOk)+'). The runs below are as of then, and nothing can be changed until it answers again. A deploy restarts it for a minute or two; the page checks again every minute.'
+        :'The page couldn’t get the service’s status. The message above says why.';
+    }
     else if(intake&&intake.isActive===false){tone='bad';text='Lead intake is off.';sub='Lead emails aren’t reaching the service: nothing is accepted and nobody is alerted. Switch Lead intake back on below.';}
     else if((alerts&&alerts.isActive===false)||(cn&&cn.expired)){
       tone='bad';text='Alerts aren’t going out.';
@@ -1825,6 +1830,16 @@
   }
 
   /* ---------- load ---------- */
+  // The last runs and agents the service sent, kept in this browser, so the page still shows them (and when the
+  // service last answered) while it can't be reached, e.g. for the minute or two a deploy restarts it.
+  var CACHE_KEY='cb.leadAccept.lastSeen';
+  function saveCache(){
+    var n=[150,50,15];
+    for(var i=0;i<n.length;i++){
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:state.lastOk,runs:state.runs.slice(0,n[i]),agents:state.agents}));return;}catch(e){}
+    }
+  }
+  function readCache(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return c&&c.at?c:null;}catch(e){return null;}}
   function load(){
     $('refresh').disabled=true;
     return Promise.all([getJson('?view=status'),getJson('?view=runs&limit=300'),getJson('?view=agents')])
@@ -1833,7 +1848,13 @@
         if(state.selected){state.selected=state.runs.filter(function(r){return r.at===state.selected.at&&r.subject===state.selected.subject;})[0]||null;}
         if(!state.selected&&!wantRun&&state.runs.length) state.selected=state.runs[0];   // the newest run, open, so the detail is never empty
         showNotice('');
-      },function(e){state.status=null;showNotice(e.message);})
+        state.lastOk=new Date().toISOString(); saveCache();
+      },function(e){
+        state.status=null; showNotice(e.message);
+        // Keep showing what the service last said: the runs and agents held on the page, else this browser's copy.
+        var c=readCache(); if(c&&!state.lastOk) state.lastOk=c.at;
+        if(c&&!state.runs.length){state.runs=c.runs||[];state.agents=c.agents||[];if(!state.selected&&!wantRun&&state.runs.length)state.selected=state.runs[0];}
+      })
       .then(function(){renderStatus();renderAgentFilter();renderRuns();renderDetail();renderAgents();renderRecipients();renderFileMaker();renderInbox();focusLinkedRun();$('refresh').disabled=false;});
   }
   $('refresh').addEventListener('click',function(){load();loadMake();loadInbox();loadSe();loadShots();});
