@@ -60,7 +60,7 @@ function fakeFetch(answers: Answer[]) {
 }
 
 const page = (extract: unknown, markdown = '# 200 Chambers Street #10A', statusCode = 200) =>
-  ({ status: 200, body: { success: true, data: { extract, markdown, metadata: { title: 'StreetEasy', statusCode } } } });
+  ({ status: 200, body: { success: true, data: { json: extract, markdown, metadata: { title: 'StreetEasy', statusCode } } } });
 
 test('the reader asks Firecrawl for the listing schema, stealth first, and returns what the page gave', async () => {
   const { fn, sent } = fakeFetch([page({ address: '200 Chambers Street', status: 'Sold' })]);
@@ -68,11 +68,14 @@ test('the reader asks Firecrawl for the listing schema, stealth first, and retur
   const read = await reader.read('https://streeteasy.com/building/200-chambers-street-new_york/10a');
   assert.deepEqual(read, { ok: true, extract: { address: '200 Chambers Street', status: 'Sold' } });
   assert.equal(sent.length, 1);
-  assert.equal(sent[0]!.url, 'https://fc.test/v1/scrape');
+  assert.equal(sent[0]!.url, 'https://fc.test/v2/scrape');
   assert.equal(sent[0]!.auth, 'Bearer fc-key');
-  assert.deepEqual((sent[0]!.body.extract as { schema: unknown }).schema, LISTING_EXTRACT_SCHEMA);
-  assert.equal(sent[0]!.body.proxy, 'stealth');
-  assert.deepEqual(sent[0]!.body.formats, ['extract', 'markdown'], 'no screenshots, and no images fetched');
+  const formats = sent[0]!.body.formats as Array<unknown>;
+  assert.deepEqual((formats[0] as { type: string; schema: unknown }).type, 'json');
+  assert.deepEqual((formats[0] as { schema: unknown }).schema, LISTING_EXTRACT_SCHEMA);
+  assert.equal(sent[0]!.body.proxy, 'enhanced');
+  assert.equal(sent[0]!.body.maxAge, 0, 'always the live page, never v2’s two-day cache');
+  assert.deepEqual(formats.slice(1), ['markdown'], 'no screenshots, and no images fetched');
 });
 
 test('the reader keeps a photo URL only through cleanPhotoUrls: StreetEasy’s image hosts, https, hero first', async () => {
@@ -90,7 +93,7 @@ test('a quick refusal of the stealth proxy gets a plain request', async () => {
   const { fn, sent } = fakeFetch([{ status: 402, body: { success: false, error: 'stealth not on this plan' } }, page({ address: '1 A St', status: 'Sold' })]);
   const read = await firecrawlReader({ apiKey: 'k', fetch: fn, backoffMs: [1] }).read('https://streeteasy.com/sale/1');
   assert.equal(read.ok, true);
-  assert.deepEqual(sent.map((s) => s.body.proxy ?? 'plain'), ['stealth', 'plain']);
+  assert.deepEqual(sent.map((s) => s.body.proxy ?? 'plain'), ['enhanced', 'plain']);
 });
 
 test('StreetEasy’s bot wall, a missing page and an empty read each say so', async () => {

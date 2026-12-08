@@ -70,6 +70,6 @@ test('a card photo: the page’s og:image, only a public https link; stealth whe
   });
   assert.equal(await web.thumb!('https://streeteasy.com/building/x/1a'), 'https://photos.zillowstatic.com/fp/b.webp');
   assert.equal(bodies[0]!.proxy, undefined);
-  assert.equal(bodies[1]!.proxy, 'stealth');
+  assert.equal(bodies[1]!.proxy, 'enhanced');
   assert.equal(await firecrawlSearcher({ apiKey: undefined }).thumb!('https://streeteasy.com/building/x/1a'), null);
 });

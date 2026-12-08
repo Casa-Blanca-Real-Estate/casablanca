@@ -86,24 +86,24 @@ export function firecrawlReader(opts: {
   const now = opts.now ?? Date.now;
 
   async function scrape(url: string, stealth: boolean, left: number) {
-    const res = await doFetch(`${base}/v1/scrape`, {
+    const res = await doFetch(`${base}/v2/scrape`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${opts.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         url,
-        formats: ['extract', 'markdown'],
+        formats: [{ type: 'json', schema: LISTING_EXTRACT_SCHEMA, prompt: LISTING_EXTRACT_PROMPT }, 'markdown'],
         onlyMainContent: true,
         waitFor: 3000,
         timeout: Math.max(5_000, Math.min(SCRAPE_TIMEOUT_MS, left - 5_000)),
-        extract: { schema: LISTING_EXTRACT_SCHEMA, prompt: LISTING_EXTRACT_PROMPT },
-        ...(stealth ? { proxy: 'stealth', blockAds: true } : {}),
+        maxAge: 0, // v2 serves a cached copy up to 2 days old by default; a listing's status moves faster
+        ...(stealth ? { proxy: 'enhanced', blockAds: true } : {}),
       }),
       signal: AbortSignal.timeout(Math.max(1, Math.min(REQUEST_WAIT_MS, left))),
     });
     const body = (await res.json().catch(() => null)) as {
       success?: boolean;
       error?: string;
-      data?: { extract?: unknown; markdown?: string; metadata?: { title?: string; description?: string; statusCode?: number } };
+      data?: { json?: unknown; extract?: unknown; markdown?: string; metadata?: { title?: string; description?: string; statusCode?: number } };
     } | null;
     return { status: res.status, body };
   }
@@ -161,7 +161,7 @@ export function firecrawlReader(opts: {
         if (WALL.test(pageText)) {
           return { ok: false, code: 'blocked', message: 'StreetEasy asked for a “verify you’re human” check, so the page couldn’t be read. Try again in a minute, or type it in.' };
         }
-        const extract = data.extract;
+        const extract = data.json ?? data.extract;
         if (!extract || typeof extract !== 'object' || Array.isArray(extract) || !hasAnything(extract as Record<string, unknown>)) {
           return { ok: false, code: 'unreadable', message: 'Nothing could be read from that page. Type it in instead.' };
         }

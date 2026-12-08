@@ -144,7 +144,7 @@ export function firecrawlSearcher(opts: { apiKey: string | undefined; baseUrl?: 
     async read(url) {
       if (!opts.apiKey) return notSetUp;
       try {
-        const { status, body } = await post('/v1/scrape', { url, formats: ['markdown'], onlyMainContent: true, timeout: READ_MS - 2_000 }, READ_MS);
+        const { status, body } = await post('/v2/scrape', { url, formats: ['markdown'], onlyMainContent: true, maxAge: 0, timeout: READ_MS - 2_000 }, READ_MS);
         const data = (body?.data ?? {}) as { markdown?: string; metadata?: { title?: string; statusCode?: number } };
         if (status >= 400 || !body || body.success === false || (data.metadata?.statusCode ?? 200) >= 400) {
           return { ok: false, error: 'That page couldn’t be read. Say so, and use what the search showed.' };
@@ -159,8 +159,8 @@ export function firecrawlSearcher(opts: { apiKey: string | undefined; baseUrl?: 
       // StreetEasy turns plain visits away at times: the stealth proxy, as the link reads use when refused.
       for (const stealth of [false, true]) {
         try {
-          const { status, body } = await post('/v1/scrape', {
-            url, formats: ['markdown'], onlyMainContent: true, timeout: THUMB_MS - 3_000, ...(stealth ? { proxy: 'stealth', blockAds: true } : {}),
+          const { status, body } = await post('/v2/scrape', {
+            url, formats: ['markdown'], onlyMainContent: true, timeout: THUMB_MS - 3_000, ...(stealth ? { proxy: 'enhanced', blockAds: true } : {}),
           }, THUMB_MS);
           const meta = ((body?.data ?? {}) as { metadata?: Record<string, unknown> }).metadata ?? {};
           const image = cleanThumb(meta.ogImage ?? meta['og:image'] ?? meta.twitterImage ?? meta['twitter:image']);
