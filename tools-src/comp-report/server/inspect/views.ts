@@ -317,7 +317,7 @@ export const WORKSPACE: Spec = {
         obj: {
           id: 'pass', purpose: { enum: ['comp', 'subject'] }, url: 'text', status: { enum: ['queued', 'running', 'done', 'failed'] },
           error: { match: CODE }, errorMessage: 'text', reportCompId: 'pass', asOf: 'pass', extract: 'never',
-          warnings: 'text', confirmedAt: 'pass', foundBy: 'never', createdAt: 'pass', startedAt: 'pass', finishedAt: 'pass',
+          warnings: 'text', confirmedAt: 'pass', foundBy: 'never', createdAt: 'pass', startedAt: 'pass', finishedAt: 'pass', dismissedAt: 'pass',
         },
       },
     },

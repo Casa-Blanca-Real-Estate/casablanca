@@ -102,16 +102,18 @@ export interface FeatureGroup {
  * is safe, renaming is not.
  */
 export const FEATURE_GROUPS: readonly FeatureGroup[] = [
-  { key: 'outdoor', label: 'Private outdoor space', options: ['None', 'Balcony', 'Terrace', 'Private roof', 'Garden', 'Patio', 'Other'], single: true, scope: 'unit' },
+  // Several since the 2026-12-08 team meeting (TM-2): a balcony and a terrace. None clears the rest (settleOptions).
+  { key: 'outdoor', label: 'Private outdoor space', options: ['None', 'Balcony', 'Terrace', 'Private roof', 'Garden', 'Patio', 'Other'], single: false, scope: 'unit' },
   { key: 'views', label: 'Views', options: ['Water', 'City', 'Open', 'Partial', 'Courtyard'], single: false, scope: 'unit' },
   { key: 'exposure', label: 'Exposure', options: ['North', 'South', 'East', 'West'], single: false, scope: 'unit' },
   { key: 'condition', label: 'Unit condition', options: ['Needs work', 'Original', 'Well kept', 'Updated', 'Renovated', 'Mint'], single: true, scope: 'unit' },
   { key: 'corner', label: 'Corner unit', options: ['Yes', 'No'], single: true, scope: 'unit', types: APARTMENT },
   {
     key: 'building', label: 'Services and facilities', single: false, scope: 'building',
-    options: ['Doorman', 'Concierge', 'Elevator', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room', 'Storage', 'Parking', 'Wheelchair access'],
+    // Virtual doorman (2026-12-08 team meeting, TM-5): StreetEasy says doorman when it's a screen. One or the other.
+    options: ['Doorman', 'Virtual doorman', 'Concierge', 'Elevator', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room', 'Storage', 'Parking', 'Wheelchair access'],
     optionTypes: Object.fromEntries(
-      ['Doorman', 'Concierge', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room'].map((o) => [o, APARTMENT]),
+      ['Doorman', 'Virtual doorman', 'Concierge', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room'].map((o) => [o, APARTMENT]),
     ),
   },
   { key: 'wellness', label: 'Wellness and recreation', options: ['Gym', 'Pool', 'Hot tub', "Children's playroom", 'Media room'], single: false, scope: 'building', types: APARTMENT },
@@ -149,6 +151,32 @@ export type Features = Partial<Record<FeatureKey, string[]>>;
  */
 const MOVED_FROM_BUILDING: Readonly<Record<string, FeatureKey>> = { Gym: 'wellness', Pool: 'wellness', 'Roof deck': 'shared_outdoor' };
 
+/** Options that can't be picked together, in a group that takes several: picking one drops the others. */
+const EXCLUSIVE: Partial<Record<FeatureKey, readonly (readonly string[])[]>> = {
+  building: [['Doorman', 'Virtual doorman']],
+};
+
+/**
+ * A multi group's picks after a change, with its rules applied: None (the
+ * outdoor group's) stands alone, a named outdoor space replaces Other, and of
+ * Doorman and Virtual doorman only the one just picked stays. `prev` says which
+ * option is the new one. Each once.
+ */
+export function settleOptions(key: FeatureKey, prev: readonly string[], next: readonly string[]): string[] {
+  let out = [...new Set(next)];
+  const added = out.filter((o) => !prev.includes(o));
+  if (out.includes('None') && out.length > 1) out = added.includes('None') ? ['None'] : out.filter((o) => o !== 'None');
+  // The outdoor group's Other is the read's word for a space it couldn't name (#31): naming one replaces it.
+  if (key === 'outdoor' && out.includes('Other') && added.some((o) => o !== 'Other' && o !== 'None')) out = out.filter((o) => o !== 'Other');
+  for (const set of EXCLUSIVE[key] ?? []) {
+    const picked = out.filter((o) => set.includes(o));
+    if (picked.length < 2) continue;
+    const keep = picked.find((o) => added.includes(o)) ?? picked[0]!;
+    out = out.filter((o) => !set.includes(o) || o === keep);
+  }
+  return out;
+}
+
 /** Only known groups and options, each once, single groups at most one: what's stored. */
 export function cleanFeatures(raw: unknown): Features {
   const out: Features = {};
@@ -164,7 +192,7 @@ export function cleanFeatures(raw: unknown): Features {
     const extra = moved.filter((o) => MOVED_FROM_BUILDING[o] === g.key);
     if (!v && extra.length === 0) continue;
     const picked = g.options.filter((o) => (v ?? []).includes(o) || extra.includes(o));
-    out[g.key] = g.single ? picked.slice(0, 1) : picked;
+    out[g.key] = g.single ? picked.slice(0, 1) : settleOptions(g.key, [], picked);
   }
   return out;
 }
@@ -174,7 +202,7 @@ export function toggleFeature(f: Features, key: FeatureKey, option: string): Fea
   const g = GROUP[key];
   const cur = f[key] ?? [];
   const on = cur.includes(option);
-  const next = g.single ? (on ? [] : [option]) : on ? cur.filter((o) => o !== option) : [...cur, option];
+  const next = g.single ? (on ? [] : [option]) : on ? cur.filter((o) => o !== option) : settleOptions(key, cur, [...cur, option]);
   return { ...f, [key]: next };
 }
 
@@ -207,6 +235,7 @@ const NEGATED = /\bno\b|\bnot\b|\bnone\b/;
 
 /** Each building option from StreetEasy's amenity tags, first match wins (07-streeteasy-taxonomy.md). */
 const AMENITY_OPTIONS: readonly [FeatureKey, string, RegExp][] = [
+  ['building', 'Virtual doorman', /\bvirtual\b.*\bdoor|\bdoor ?(man|men|person|attendant)\b.*\bvirtual\b/],
   ['building', 'Doorman', /\bdoor ?(man|men|person|attendant)\b/],
   ['building', 'Concierge', /\bconcierge\b/],
   ['building', 'Elevator', /\belevators?\b/],
@@ -280,11 +309,24 @@ const LABEL_TO_OUTDOOR: Record<string, OutdoorChoice> = {
   None: 'none', Balcony: 'balcony', Terrace: 'terrace', 'Private roof': 'roof_deck', Garden: 'garden', Patio: 'patio', Other: 'outdoor_space',
 };
 
+/**
+ * The home's private outdoor spaces (TM-2): `outdoorKinds` when it holds more
+ * than one and still starts with `outdoorKind` (a change that wrote only
+ * `outdoorKind`, as Hubert's set_home_fact does, wins), else `outdoorKind`
+ * alone. None, or nothing known, is [].
+ */
+export function homeOutdoorKinds(i: Intake | undefined): OutdoorChoice[] {
+  const first = i?.outdoorKind?.value;
+  if (!first || first === 'none') return first === 'none' ? ['none'] : [];
+  const all = i?.outdoorKinds?.value;
+  return all && all.length > 1 && all[0] === first ? [...new Set(all)] : [first];
+}
+
 /** The home's features from its intake (older reports' exposure was one line of text). */
 export function homeFeatures(intake: Intake | undefined): Features {
   const i = intake ?? {};
   const out: Features = {};
-  if (i.outdoorKind) out.outdoor = OUTDOOR_TO_LABEL[i.outdoorKind.value] ? [OUTDOOR_TO_LABEL[i.outdoorKind.value]!] : [];
+  if (i.outdoorKind) out.outdoor = homeOutdoorKinds(i).map((k) => OUTDOOR_TO_LABEL[k]).filter((l): l is string => Boolean(l));
   if (i.views) out.views = GROUP.views.options.filter((o) => i.views!.value.some((v) => v.toLowerCase() === o.toLowerCase()));
   if (i.exposures) out.exposure = i.exposures.value.filter((v) => GROUP.exposure.options.includes(v));
   else if (i.exposure) out.exposure = GROUP.exposure.options.filter((o) => new RegExp(`\\b${o}\\b`, 'i').test(i.exposure!.value));
@@ -311,7 +353,7 @@ export function withHomeFeatures(intake: Intake, f: Features, asOf: string): Int
     const a = f[k];
     if (a === undefined) return false;
     const b = was[k] ?? [];
-    return a.length !== b.length || a.some((x) => !b.includes(x));
+    return new Set(a).size !== new Set(b).size || a.some((x) => !b.includes(x));
   };
   const next: Intake = { ...intake };
   const set = <K extends keyof Intake>(k: K, v: Intake[K] | undefined) => {
@@ -319,7 +361,12 @@ export function withHomeFeatures(intake: Intake, f: Features, asOf: string): Int
     else next[k] = v;
   };
   const entry = <T,>(value: T) => ({ value, asOf });
-  if (changed('outdoor')) set('outdoorKind', f.outdoor![0] ? entry(LABEL_TO_OUTDOOR[f.outdoor![0]]!) : undefined);
+  if (changed('outdoor')) {
+    const kinds = [...new Set(f.outdoor!.map((l) => LABEL_TO_OUTDOOR[l]).filter((k): k is OutdoorChoice => Boolean(k)))];
+    const own = kinds.includes('none') ? ['none' as const] : kinds;
+    set('outdoorKind', own[0] ? entry(own[0]) : undefined);
+    set('outdoorKinds', own.length > 1 ? entry(own) : undefined);
+  }
   if (changed('views')) {
     const offered = GROUP.views.options.map((o) => o.toLowerCase());
     const others = (intake.views?.value ?? []).filter((v) => !offered.includes(v.toLowerCase()));
@@ -333,7 +380,7 @@ export function withHomeFeatures(intake: Intake, f: Features, asOf: string): Int
   if (changed('condition')) set('condition', f.condition![0] ? entry(LABEL_TO_CONDITION[f.condition![0]]!) : undefined);
   if (changed('corner')) set('corner', f.corner![0] ? entry(f.corner![0] === 'Yes') : undefined);
   if (BUILDING_KEYS.some(changed)) {
-    const all = BUILDING_KEYS.flatMap((k) => f[k] ?? was[k] ?? []);
+    const all = [...new Set(BUILDING_KEYS.flatMap((k) => f[k] ?? was[k] ?? []))];
     set('building', all.length ? entry(all) : undefined);
   }
   if (changed('policies')) set('policies', f.policies!.length ? entry(f.policies!) : undefined);
@@ -366,8 +413,7 @@ export function featuresFromRecord(record: CompRecord): Features {
   const out: Features = featuresFromTags(record.tags ?? { features: [], amenities: [], policies: [] });
   if (f.outdoor_private?.value === false) out.outdoor = ['None'];
   else if (f.outdoor_kinds?.value.length) {
-    const k = f.outdoor_kinds.value[0]!;
-    out.outdoor = [OUTDOOR_TO_LABEL[k] ?? 'Terrace'];
+    out.outdoor = [...new Set(f.outdoor_kinds.value.map((k) => OUTDOOR_TO_LABEL[k] ?? 'Terrace'))];
   }
   if (f.views?.value.length) {
     const views = GROUP.views.options.filter((o) => f.views!.value.some((v) => v.toLowerCase().includes(o.toLowerCase())));
@@ -375,8 +421,10 @@ export function featuresFromRecord(record: CompRecord): Features {
   }
   // The engine's reading of door service — "virtual doorman" included — where the tags give one.
   const doorman = f.service?.value.doorman;
-  if (doorman && doorman !== 'none_listed' && !out.building?.includes('Doorman')) {
-    out.building = GROUP.building.options.filter((o) => o === 'Doorman' || out.building?.includes(o));
+  if (doorman && doorman !== 'none_listed') {
+    const door = doorman === 'virtual' ? 'Virtual doorman' : 'Doorman';
+    const others = (out.building ?? []).filter((o) => o !== 'Doorman' && o !== 'Virtual doorman');
+    out.building = GROUP.building.options.filter((o) => o === door || others.includes(o));
   }
   return out;
 }

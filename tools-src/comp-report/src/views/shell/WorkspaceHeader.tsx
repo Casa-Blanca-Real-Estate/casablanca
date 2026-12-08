@@ -12,7 +12,7 @@ import { inFlight } from '../workspace/reads.ts';
 import { progressSteps, rowCta } from './progress.ts';
 import { clientNameOf, homeSubLine } from './subline.ts';
 import { stepDone } from '../../../workspace/review.ts';
-import { KIND_LABEL } from '../../../workspace/features.ts';
+import { homeOutdoorKinds, KIND_LABEL } from '../../../workspace/features.ts';
 import { TYPE_LABEL } from '../newcomp/Home.tsx';
 
 export function WorkspaceHeader({ ws, onBack, saveLine, steps }: { ws: Workspace; onBack: () => void; saveLine: ReactNode; steps?: ReactNode }) {
@@ -83,10 +83,11 @@ export function mastheadLine(ws: Pick<Workspace, 'side' | 'brief' | 'send' | 'in
 export function targetFacts(ws: Pick<Workspace, 'intake' | 'propertyType' | 'sf'>): [string, string][] {
   const i = ws.intake;
   const dash = (v: string | null | undefined) => (v && v.trim() ? v : '—');
-  const outdoor = [i.outdoorKind?.value ? OUTDOOR_WORDS[i.outdoorKind.value] : null, i.outdoorSqft ? `${i.outdoorSqft.value.toLocaleString('en-US')} sq ft` : null].filter(Boolean).join(', ');
+  const outdoor = [homeOutdoorKinds(i).map((k) => OUTDOOR_WORDS[k]).filter(Boolean).join(' and ') || null, i.outdoorSqft ? `${i.outdoorSqft.value.toLocaleString('en-US')} sq ft${i.outdoorSqft.estimate ? ' (est.)' : ''}` : null].filter(Boolean).join(', ');
+  const type = [i.sponsorUnit?.value === true ? 'Sponsor unit' : null, i.kind?.value ? KIND_LABEL[i.kind.value] : TYPE_LABEL[ws.propertyType]].filter(Boolean).join(' · ');
   const laundry = [i.laundry?.value ? LAUNDRY_WORDS[i.laundry.value] : null, i.buildingLaundry?.value ? BUILDING_LAUNDRY_WORDS[i.buildingLaundry.value] : null].filter(Boolean).join(' · ');
   return [
-    ['Type', i.kind?.value ? KIND_LABEL[i.kind.value] : TYPE_LABEL[ws.propertyType]],
+    ['Type', type],
     ['Size', i.areaSqft ? `${i.areaSqft.value.toLocaleString('en-US')} sq ft${i.areaSqft.estimate ? ' (est.)' : ''}` : '—'],
     ['Beds, baths', `${i.beds?.value ?? '—'} bd · ${i.baths?.value ?? '—'} ba`],
     ['Floor', dash(i.floor ? String(i.floor.value) : null)],

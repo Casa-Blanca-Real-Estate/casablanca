@@ -86,6 +86,8 @@ export function homeFromListing(extract: unknown, opts: { asOf: IsoDate; url: st
     const kinds = facts.outdoor_kinds?.value ?? [];
     const kind: OutdoorChoice | undefined = facts.outdoor_private.value ? kinds[0] ?? 'outdoor_space' : 'none';
     fill('outdoorKind', facts.outdoor_private, kind);
+    // Every kind the page lists (TM-2): a balcony and a terrace.
+    if (kind !== 'none' && kinds.length > 1 && next.outdoorKinds === undefined) fill('outdoorKinds', facts.outdoor_private, [...new Set(kinds)]);
     if (kind !== 'none') fill('outdoorSqft', facts.outdoor_area_sqft);
   }
 

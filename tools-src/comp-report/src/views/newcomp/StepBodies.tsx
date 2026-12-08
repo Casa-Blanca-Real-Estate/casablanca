@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import type { LaundryState, PropertyType as EngineType } from '../../../engine/index.ts';
 import { withBuyerFinance } from '../../../workspace/client.ts';
 import { fairHousingFindings } from '../../../workspace/fair-housing.ts';
-import { groupsFor, withHomeFeatures, type FeatureKey, type Features } from '../../../workspace/features.ts';
+import { groupsFor, settleOptions, withHomeFeatures, type FeatureKey, type Features } from '../../../workspace/features.ts';
 import { buildingLaundryOf, withBuildingLaundry, BUILDING_LAUNDRY_LABEL } from '../../../workspace/home-notes.ts';
 import { BUILDING_LAUNDRY, type BuildingLaundry, type ClientFacts, type ClientPace, type Entry, type HomeKind, type Intake } from '../../../workspace/state.ts';
 import { readPrice } from '../comp/CompForm.tsx';
@@ -120,9 +120,12 @@ function FeatureRow({ ws, group, label, hint, without = [], none }: { ws: Worksp
             none.set(false);
           }
         }
-        // Options this row doesn't show (the building's laundry, under its own step) stay as they were.
-        const hidden = value.filter((o) => without.includes(o));
-        setFeatures({ ...feats, [group]: [...next.filter((o) => o !== 'none'), ...hidden] });
+        // Options this row doesn't show (the building's laundry, under its own step) stay as they were. ChipRow's
+        // next already holds them: adding them again made the list look unchanged, so an untick never saved
+        // (2026-12-08 team meeting, TM-4).
+        const hidden = value.filter((o) => without.includes(o) && !next.includes(o));
+        const picked = [...next.filter((o) => o !== 'none'), ...hidden];
+        setFeatures({ ...feats, [group]: g.single ? picked : settleOptions(group, value, picked) });
       }}
     />
   );
@@ -156,6 +159,7 @@ export function BasicsStep({ ws, typeFromPage }: { ws: Workspace; typeFromPage: 
   const off = ws.readOnly;
   const kind = ws.intake.kind?.value;
   const alt = ALT_KINDS.some((a) => a.kind === kind);
+  const sponsor = ws.intake.sponsorUnit?.value === true;
   const buyer = ws.side === 'buyer';
   const [target, setTarget] = useState(() => targetText(ws.target?.price.value));
   useEffect(() => {
@@ -217,6 +221,17 @@ export function BasicsStep({ ws, typeFromPage }: { ws: Workspace; typeFromPage: 
                 {a.label}
               </button>
             ))}
+            {/* A flag beside the kind (TM-14): sold by the building's sponsor. A label, never a pricing input. */}
+            <button
+              type="button"
+              className={`nc-alt${sponsor ? ' on' : ''}`}
+              aria-pressed={sponsor}
+              disabled={off}
+              title="Sold by the building’s sponsor. A label for the home; it doesn’t change the numbers."
+              onClick={() => set('sponsorUnit', sponsor ? undefined : entry(true, ws.today))}
+            >
+              Sponsor unit
+            </button>
           </div>
         </div>
       </div>
@@ -434,7 +449,16 @@ export function SharedStep({ ws }: { ws: Workspace }) {
   const laundry = intake.laundry?.value;
   const bLaundry = buildingLaundryOf(intake);
   const apartment = groupsFor(pickerType(ws)).some((g) => g.key === 'shared_outdoor');
-  const priv = ws.homeFeatures.outdoor?.[0];
+  const priv = (ws.homeFeatures.outdoor ?? []).some((o) => o !== 'None');
+  // An estimate, as the interior size's (TM-3): it counts as a guesstimate.
+  const size = intake.outdoorSqft;
+  const [estimateNext, setEstimateNext] = useState(false);
+  const estimateOn = size ? Boolean(size.estimate) : estimateNext;
+  const toggleEstimate = () => {
+    if (!size) return setEstimateNext((e) => !e);
+    const { estimate, from: _from, ...rest } = size;
+    set('outdoorSqft', estimate ? rest : { ...rest, estimate: true });
+  };
   return (
     <div className="nc-rows">
       <span className="nc-row-head">Laundry</span>
@@ -460,11 +484,14 @@ export function SharedStep({ ws }: { ws: Workspace }) {
       )}
       <span className="nc-row-head">Outdoor space</span>
       <FeatureRow ws={ws} group="outdoor" label="The home’s own" />
-      {priv && priv !== 'None' && (
+      {priv && (
         <div className="nc-row">
           <span className="nc-row-k"><span className="nc-k">Its size<Dot on={fromPage(intake.outdoorSqft)} /></span><span className="nc-row-hint">sq ft, if known</span></span>
           <span className="nc-chips">
-            <NrNumber className="nc-mid" label="Outdoor size in square feet" value={intake.outdoorSqft} onChange={(v) => set('outdoorSqft', v)} today={today} disabled={off} placeholder="—" suffix="sq ft" />
+            <NrNumber className="nc-mid" label="Outdoor size in square feet" value={size} onChange={(v) => set('outdoorSqft', v)} today={today} disabled={off} placeholder="—" suffix="sq ft" {...(size ? {} : { estimate: estimateNext })} />
+            <button type="button" className={`nc-chip${estimateOn ? ' on' : ''}`} aria-pressed={estimateOn} disabled={off} title="Your estimate counts in “with estimates” only." onClick={toggleEstimate}>
+              {estimateOn ? '✓ Estimate' : 'Estimate'}
+            </button>
           </span>
         </div>
       )}
@@ -564,7 +591,8 @@ export function ClientStep({ ws }: { ws: Workspace }) {
         <>
           <ChipRow
             label="Financing"
-            options={[{ value: 'mortgage', label: 'Mortgage' }, { value: 'cash', label: 'All cash' }]}
+            // All cash first (TM-9): Kara, most NYC residential deals are all cash.
+            options={[{ value: 'cash', label: 'All cash' }, { value: 'mortgage', label: 'Mortgage' }]}
             value={buyer?.financing ? [buyer.financing.value] : []}
             single
             disabled={off}

@@ -48,7 +48,7 @@ const DEFAULT_NUMBER = 1;
 
 /** A closed value at a text path the screens switch on: a constant, never the source's. */
 const PLACEHOLDER_CHOICES: Record<string, string> = {
-  audience: 'buyer', financing: 'mortgage', kind: 'condo', condition: 'good', laundry: 'none_listed', outdoorKind: 'none',
+  audience: 'buyer', financing: 'mortgage', kind: 'condo', condition: 'good', laundry: 'none_listed', outdoorKind: 'none', outdoorKinds: 'none',
   owner: 'client', format: 'full', length: 'full', result: 'range',
 };
 const BOOLEANS = new Set(['centralAir', 'dishwasher', 'fireplace', 'corner', 'newDevelopment', 'sponsorUnit', 'hdfc',
