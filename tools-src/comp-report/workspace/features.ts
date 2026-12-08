@@ -110,10 +110,11 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
   { key: 'corner', label: 'Corner unit', options: ['Yes', 'No'], single: true, scope: 'unit', types: APARTMENT },
   {
     key: 'building', label: 'Services and facilities', single: false, scope: 'building',
-    // Virtual doorman (2026-12-08 team meeting, TM-5): StreetEasy says doorman when it's a screen. One or the other.
-    options: ['Doorman', 'Virtual doorman', 'Concierge', 'Elevator', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room', 'Storage', 'Parking', 'Wheelchair access'],
+    // Virtual doorman (2026-12-08 team meeting, TM-5): StreetEasy says doorman when it's a screen. Part-time
+    // doorman (Kara, the same day). One of the three.
+    options: ['Doorman', 'Part-time doorman', 'Virtual doorman', 'Concierge', 'Elevator', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room', 'Storage', 'Parking', 'Wheelchair access'],
     optionTypes: Object.fromEntries(
-      ['Doorman', 'Virtual doorman', 'Concierge', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room'].map((o) => [o, APARTMENT]),
+      ['Doorman', 'Part-time doorman', 'Virtual doorman', 'Concierge', 'Live-in super', 'Package room', 'Laundry in building', 'Bike room'].map((o) => [o, APARTMENT]),
     ),
   },
   { key: 'wellness', label: 'Wellness and recreation', options: ['Gym', 'Pool', 'Hot tub', "Children's playroom", 'Media room'], single: false, scope: 'building', types: APARTMENT },
@@ -153,13 +154,13 @@ const MOVED_FROM_BUILDING: Readonly<Record<string, FeatureKey>> = { Gym: 'wellne
 
 /** Options that can't be picked together, in a group that takes several: picking one drops the others. */
 const EXCLUSIVE: Partial<Record<FeatureKey, readonly (readonly string[])[]>> = {
-  building: [['Doorman', 'Virtual doorman']],
+  building: [['Doorman', 'Part-time doorman', 'Virtual doorman']],
 };
 
 /**
  * A multi group's picks after a change, with its rules applied: None (the
  * outdoor group's) stands alone, a named outdoor space replaces Other, and of
- * Doorman and Virtual doorman only the one just picked stays. `prev` says which
+ * Doorman, Part-time doorman and Virtual doorman only the one just picked stays. `prev` says which
  * option is the new one. Each once.
  */
 export function settleOptions(key: FeatureKey, prev: readonly string[], next: readonly string[]): string[] {
@@ -236,6 +237,7 @@ const NEGATED = /\bno\b|\bnot\b|\bnone\b/;
 /** Each building option from StreetEasy's amenity tags, first match wins (07-streeteasy-taxonomy.md). */
 const AMENITY_OPTIONS: readonly [FeatureKey, string, RegExp][] = [
   ['building', 'Virtual doorman', /\bvirtual\b.*\bdoor|\bdoor ?(man|men|person|attendant)\b.*\bvirtual\b/],
+  ['building', 'Part-time doorman', /\bpart[- ]?time\b.*\bdoor/],
   ['building', 'Doorman', /\bdoor ?(man|men|person|attendant)\b/],
   ['building', 'Concierge', /\bconcierge\b/],
   ['building', 'Elevator', /\belevators?\b/],
@@ -422,8 +424,8 @@ export function featuresFromRecord(record: CompRecord): Features {
   // The engine's reading of door service — "virtual doorman" included — where the tags give one.
   const doorman = f.service?.value.doorman;
   if (doorman && doorman !== 'none_listed') {
-    const door = doorman === 'virtual' ? 'Virtual doorman' : 'Doorman';
-    const others = (out.building ?? []).filter((o) => o !== 'Doorman' && o !== 'Virtual doorman');
+    const door = doorman === 'virtual' ? 'Virtual doorman' : doorman === 'part_time' ? 'Part-time doorman' : 'Doorman';
+    const others = (out.building ?? []).filter((o) => o !== 'Doorman' && o !== 'Part-time doorman' && o !== 'Virtual doorman');
     out.building = GROUP.building.options.filter((o) => o === door || others.includes(o));
   }
   return out;

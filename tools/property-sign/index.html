@@ -452,6 +452,7 @@ function getTpl(){
 }
 var mailEdited = false, ccEdited = false;
 var MAIL_TO = 'matthew@alpsigns.com'; // ALP Signs. Note 7 (optional): could become a Studio setting if the shop changes.
+var ALWAYS_CC = ['accounting@casa-blanca.com']; // every order copies accounting (Kimani, 2026-12-08), after the agents
 function agentNames(){
   var n = activeAgents().map(function(a){ return a.name.trim(); }).filter(Boolean);
   return n.length ? n.join(' and ') : 'our agent';
@@ -459,7 +460,7 @@ function agentNames(){
 function updateMail(){
   var addr = $('addr').value.trim() || '[property address]';
   $('mSubj').value = 'New Sign Order – ' + addr;
-  if (!ccEdited) $('mCc').value = activeAgents().map(emailOf).filter(Boolean).join(', ');
+  if (!ccEdited) $('mCc').value = activeAgents().map(emailOf).filter(Boolean).concat(ALWAYS_CC).join(', ');
   if (!mailEdited) $('mBody').value = getTpl().replace(/\{agents\}/g, agentNames()).replace(/\{address\}/g, addr);
   gmailLink();
 }

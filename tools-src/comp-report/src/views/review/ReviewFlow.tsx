@@ -182,6 +182,7 @@ export function ReviewFlow({ ws, startAt, onClose }: { ws: Workspace; startAt: s
               <span key={r.rcId} className={`${k === i ? 'here' : ''}${stepDone(r.c, ws.level) ? ' done' : ''}`} />
             ))}
           </span>
+          <button type="button" className="link rv-list" title="Close (Esc): what you wrote is kept" onClick={() => void close()}>See the whole list</button>
           <button type="button" className="rv-x" aria-label="Close: what you wrote is kept" title="Close (Esc): what you wrote is kept" onClick={() => void close()}>✕</button>
         </div>
         {row ? (

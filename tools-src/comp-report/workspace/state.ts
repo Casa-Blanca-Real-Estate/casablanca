@@ -72,7 +72,10 @@ export interface Intake {
   notesComps?: Entry<string>;
   centralAir?: Entry<boolean>;
   dishwasher?: Entry<boolean>;
+  /** A working fireplace, wood-burning or gas (the engine's). A decorative one is false here. */
   fireplace?: Entry<boolean>;
+  /** The fireplace is decorative (Kara, 2026-12-08): said in the details and to Hubert, never priced. */
+  fireplaceDecorative?: Entry<boolean>;
   laundry?: Entry<LaundryState>;
   /**
    * The building's laundry (2026-11-11): on the home's floor, elsewhere in the building, or none. The

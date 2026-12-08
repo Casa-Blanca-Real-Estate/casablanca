@@ -42,7 +42,7 @@ Kimani).
 | # | What | Status |
 |---|---|---|
 | TM-14 | **Sponsor units as an option beside the property type.** | **Built:** a "Sponsor unit" chip beside Condop / Townhouse / House on step 1. It's the flag the read already fills (`sponsorUnit`): a label, never a pricing input, shown in the header as "Sponsor unit · Condo". |
-| TM-15 | **Sort and tag one comp at a time** (NS-13/NS-23). | **Checked:** Review comps (Dispatch 25) is that flow: one comp per step with its tags, note, Hubert and the tier, and it leads Sort while any comp is unreviewed. Kimani showed it in the meeting (00:55:08). **Open, question for Kimani:** should Sort open straight into it, or should the scrolled list go away for agents? |
+| TM-15 | **Sort and tag one comp at a time** (NS-13/NS-23). | **Built:** Review comps (Dispatch 25) was that flow already; Kimani (12-08, after the meeting): Sort should open straight into it, with a way to the whole list. Sort now opens into it once per visit while any comp is unreviewed; "See the whole list" (or ✕, Esc) closes it and it stays closed until the agent leaves Sort. |
 
 ## The Studio
 
@@ -53,6 +53,18 @@ Kimani).
 | TM-18 | **In contract / Just closed builders need a clean-up; Just closed should suit one agent better** (00:08:08, 00:10:28). | **Open:** after the beta; folds into "one deal carousel builder" (Phase C). |
 | TM-19 | **For sale roundup is incomplete** (00:10:28). | **Open.** Set it to Admins only in the Access panel until it's done, if agents shouldn't see it. |
 | TM-20 | **Email signature "isn't fully set up"** (00:17:06). | **Open:** it's built (PR #190, team only); say what's missing. |
-| TM-21 | **Property sign order email: CC creative and accounting** (00:15:42). | **Open:** Kimani's call; give the accounting address. |
+| TM-21 | **Property sign order email: CC creative and accounting** (00:15:42). | **Built:** every order email CCs accounting@casa-blanca.com after the agents (Kimani, 12-08). It didn't CC creative before either; say if it should. |
 | TM-22 | **New business card designs** (00:12:34). | **Open:** later. |
 | TM-23 | **Derek: the Studio is linked from the Casa agent manual** (00:06:59). | Noted. |
+
+## Kara's notes after the meeting (by email to Kimani, 2026-12-08)
+
+| # | What | Status |
+|---|---|---|
+| TM-24 | **Decorative fireplace** as another kind of fireplace. | **Built:** Fireplace is Working / Decorative / No. Decorative is `fireplace: false` for the engine (a decorative one was never counted) with `fireplaceDecorative`, which Hubert sees. |
+| TM-25 | **Exposure: one direction per exposure.** A northeast exposure is North or East, with the detail in the notes. | **Built:** the Exposure row says so under its label. It stays several picks: a corner or a wrap-around faces more than one way. |
+| TM-26 | **Part-time doorman**, beside Virtual doorman. | **Built:** Doorman, Part-time doorman, Virtual doorman: one of the three; a part-time tag on a listing fills it; the engine gets `part_time`. |
+
+## Kimani's to-dos from this round
+
+- **PostHog** (Kimani, 12-08): built (`src/usage.ts`), off until Netlify has `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` for the EU cloud) and a deploy. Kimani sets it up; it stays on his to-do list until done.

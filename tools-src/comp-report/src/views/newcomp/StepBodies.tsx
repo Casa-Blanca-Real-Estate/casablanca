@@ -147,6 +147,35 @@ function YesNoRow({ ws, k, label }: { ws: Workspace; k: 'dishwasher' | 'centralA
   );
 }
 
+/**
+ * Fireplace: working, decorative or none (Kara, 2026-12-08). Only a working one is the engine's
+ * fireplace; a decorative one is `fireplace: false` with its own flag, so it's said, not priced.
+ */
+function FireplaceRow({ ws }: { ws: Workspace }) {
+  const v = ws.intake.fireplace;
+  const decorative = ws.intake.fireplaceDecorative?.value === true;
+  const value = v === undefined ? [] : [v.value ? 'working' : decorative ? 'decorative' : 'no'];
+  return (
+    <ChipRow
+      label="Fireplace"
+      options={[{ value: 'working', label: 'Working' }, { value: 'decorative', label: 'Decorative' }, { value: 'no', label: 'No' }]}
+      value={value}
+      single
+      dot={fromPage(v)}
+      disabled={ws.readOnly}
+      onChange={(next) => {
+        const pick = next[0];
+        const i = { ...ws.intake };
+        delete i.fireplaceDecorative;
+        if (!pick) delete i.fireplace;
+        else i.fireplace = entry(pick === 'working', ws.today);
+        if (pick === 'decorative') i.fireplaceDecorative = entry(true, ws.today);
+        ws.setIntake(i);
+      }}
+    />
+  );
+}
+
 // ─── 1 · Basics ─────────────────────────────────────────────────────────────
 
 const ALT_KINDS: { kind: HomeKind; label: string }[] = [
@@ -514,11 +543,11 @@ export function AmenitiesStep({ ws }: { ws: Workspace }) {
     <div className="nc-rows">
       <FeatureRow ws={ws} group="condition" label="Condition" />
       <FeatureRow ws={ws} group="views" />
-      <FeatureRow ws={ws} group="exposure" />
+      <FeatureRow ws={ws} group="exposure" hint="One per side the windows face. Northeast: pick North or East, and say which in the notes." />
       <FeatureRow ws={ws} group="corner" />
       <YesNoRow ws={ws} k="dishwasher" label="Dishwasher" />
       <YesNoRow ws={ws} k="centralAir" label="Central air" />
-      <YesNoRow ws={ws} k="fireplace" label="Working fireplace" />
+      <FireplaceRow ws={ws} />
     </div>
   );
 }

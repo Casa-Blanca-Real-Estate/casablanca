@@ -351,7 +351,7 @@ const SE_WORDS: Readonly<Record<string, string>> = {
 };
 const seWord = (label: string) => normalizeTag(SE_WORDS[label] ?? label);
 /** Services and facilities the engine reads as their own facts, not as amenities. */
-const OWN_FACT = new Set(['Doorman', 'Virtual doorman', 'Concierge', 'Parking']);
+const OWN_FACT = new Set(['Doorman', 'Part-time doorman', 'Virtual doorman', 'Concierge', 'Parking']);
 
 /**
  * The home's Building and Policies pickers (Dispatch 16) as the engine's
@@ -369,7 +369,7 @@ function buildingFacts(i: Intake): PropertyFacts {
     const sourcing = how(building);
     const shared = homeFeatures(i).shared_outdoor ?? [];
     const sharedSet = new Set(shared);
-    facts.service = { ...sourcing, value: { doorman: picked.has('Doorman') ? 'hours_unspecified' : picked.has('Virtual doorman') ? 'virtual' : 'none_listed', concierge: picked.has('Concierge') } };
+    facts.service = { ...sourcing, value: { doorman: picked.has('Doorman') ? 'hours_unspecified' : picked.has('Part-time doorman') ? 'part_time' : picked.has('Virtual doorman') ? 'virtual' : 'none_listed', concierge: picked.has('Concierge') } };
     facts.parking = { ...sourcing, value: picked.has('Parking') ? ['parking'] : [] };
     facts.outdoor_shared = { ...sourcing, value: shared.length > 0 };
     facts.amenities = { ...sourcing, value: [...new Set(building.value.filter((o) => !OWN_FACT.has(o) && !sharedSet.has(o)).map(seWord))].sort() };

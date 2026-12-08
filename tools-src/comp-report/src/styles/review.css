@@ -25,6 +25,7 @@
 .rv-progress span { flex: 1; height: 3px; background: var(--cb-border); }
 .rv-progress span.done { background: var(--cb-mid); }
 .rv-progress span.here { background: var(--cb-black); }
+.rv-list { font-size: 12px; white-space: nowrap; margin-left: auto; }
 .rv-x { font: inherit; font-size: 15px; line-height: 1; color: var(--cb-mid); background: none; border: none; padding: 2px; cursor: pointer; }
 .rv-x:hover { color: var(--cb-black); }
 

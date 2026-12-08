@@ -69,6 +69,12 @@ await shot('02-outdoor-several-estimate');
 // 5 · Building amenities: the building's laundry is set (on the floor), a service unticks, Virtual doorman.
 await p.getByRole('group', { name: 'The building’s' }).first().getByRole('button', { name: 'On the floor' }).click();
 await next(); await settle(400);
+// 4 · Home amenities: a decorative fireplace (Kara), and the exposure's one-per-side hint.
+await chip('Fireplace', 'Decorative').click();
+await p.waitForTimeout(300);
+check(await pressed('Fireplace', 'Decorative'), 'Decorative fireplace picks');
+check(/North or East/.test(await p.locator('.nc-row', { hasText: 'Exposure' }).first().innerText()), 'the exposure says one per side');
+await shot('03a-home-amenities-fireplace-exposure');
 await next(); await settle(400);
 await chip('Services and facilities', 'Elevator').click();
 await p.waitForTimeout(300);
@@ -82,6 +88,9 @@ await chip('Services and facilities', 'Virtual doorman').click();
 await p.waitForTimeout(300);
 check(await pressed('Services and facilities', 'Virtual doorman'), 'Virtual doorman on');
 check(!(await pressed('Services and facilities', 'Doorman')), 'Doorman off once Virtual doorman is picked');
+await chip('Services and facilities', 'Part-time doorman').click();
+await p.waitForTimeout(300);
+check(await pressed('Services and facilities', 'Part-time doorman') && !(await pressed('Services and facilities', 'Virtual doorman')), 'Part-time doorman replaces Virtual doorman');
 await shot('03-building-virtual-doorman');
 
 // 6 · Client info: All cash first.
@@ -93,8 +102,14 @@ await shot('04-client-cash-first');
 // Sort: the open card's tag picker saves on a tap.
 const id = execFileSync('node', [join(here, 'seed-report.mjs'), base, 'sort', 'buyer', 'condo', OWNER], { encoding: 'utf8' }).trim().split('\n').at(-1);
 await p.goto(`${base}/tools/comp-report/?report=${id}&step=sort`);
-await p.waitForSelector('.so-group');
+// Sort opens straight into one comp at a time, with a way to the whole list.
+await p.waitForSelector('.rv-modal', { timeout: 15000 }).catch(() => errors.push('Sort didn’t open into Review comps'));
 await settle(800);
+await shot('05a-sort-opens-one-at-a-time');
+await p.getByRole('button', { name: 'See the whole list' }).click();
+await p.waitForTimeout(500);
+check(await p.locator('.rv-modal').count() === 0, 'See the whole list closes the flow');
+await p.waitForSelector('.so-group');
 await p.locator('.so-row').first().click();
 await p.waitForTimeout(600);
 const picker = p.locator('.so-card .so-tagsec .tag-groups').first();
@@ -105,7 +120,7 @@ await tag.click();
 await settle(900);
 check((await picker.getByRole('button', { name: 'Same layout', exact: true }).getAttribute('aria-pressed')) !== before, 'a tap on a tag saves it');
 await p.locator('.so-card .so-tagsec').first().scrollIntoViewIfNeeded();
-await shot('05-sort-tags-open');
+await shot('05b-sort-tags-open');
 
 await browser.close();
 console.log(errors.length ? `PROBLEMS:\n${errors.join('\n')}` : 'all checks passed');

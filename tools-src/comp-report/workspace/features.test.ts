@@ -290,3 +290,8 @@ test('TM-2: the home’s private outdoor space takes several; None stands alone;
   // A comp keeps several too.
   assert.deepEqual(cleanFeatures({ outdoor: ['Balcony', 'Garden'] }), { outdoor: ['Balcony', 'Garden'] });
 });
+
+test('Kara, 2026-12-08: Part-time doorman, one of the three doors; read from a part-time tag', () => {
+  assert.deepEqual(settleOptions('building', ['Virtual doorman'], ['Virtual doorman', 'Part-time doorman']), ['Part-time doorman']);
+  assert.equal(subjectFacts({ building: { value: ['Part-time doorman'], asOf: AS_OF } }, AS_OF).service?.value.doorman, 'part_time');
+});

@@ -51,7 +51,7 @@ const PLACEHOLDER_CHOICES: Record<string, string> = {
   audience: 'buyer', financing: 'mortgage', kind: 'condo', condition: 'good', laundry: 'none_listed', outdoorKind: 'none', outdoorKinds: 'none',
   owner: 'client', format: 'full', length: 'full', result: 'range',
 };
-const BOOLEANS = new Set(['centralAir', 'dishwasher', 'fireplace', 'corner', 'newDevelopment', 'sponsorUnit', 'hdfc',
+const BOOLEANS = new Set(['centralAir', 'dishwasher', 'fireplace', 'fireplaceDecorative', 'corner', 'newDevelopment', 'sponsorUnit', 'hdfc',
   'preApproved', 'estimate', 'sample', 'approx', 'skipped', 'late', 'useTemplate', 'clientFlowSeen']);
 const DATES = new Set(['asOf', 'targetClosing']);
 const TIMES = new Set(['at', 'sentAt', 'copiedAt', 'startedAt', 'finishedAt', 'createdAt']);
