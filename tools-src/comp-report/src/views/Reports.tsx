@@ -8,6 +8,7 @@
 // 2026-10-22) sit in the page margin on hover; the archived ones fold at the bottom, with Restore.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type Me, type Report } from '../api.ts';
+import { demoMode } from '../dev-settings.ts';
 import { clientPrice } from '../../workspace/format.ts';
 import { trackScreen } from '../activity.ts';
 import { Access } from './Access.tsx';
@@ -617,7 +618,7 @@ export function Reports({ me, onOpen }: { me: Me; onOpen: (id: string, start?: S
 
         {!onEveryone && <Archived refresh={refresh} busy={busy} onAct={(x, a) => void act(x, a)} />}
 
-        {me.user.role === 'admin' && (
+        {me.user.role === 'admin' && !demoMode() && (
           <AccessFold>
             <Access me={me} reports={sorted} />
           </AccessFold>

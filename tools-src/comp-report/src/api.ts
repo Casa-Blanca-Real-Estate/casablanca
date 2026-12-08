@@ -8,6 +8,7 @@ import type { ClientRound } from '../workspace/client-words.ts';
 import type { ReviewEntry } from '../workspace/review.ts';
 import type { Brief, CallState, DealTermsState, Intake, ReasonType, RevealPin, SendState, TargetState, WorkspaceState } from '../workspace/state.ts';
 import { session } from './session.ts';
+import { demoMode } from './dev-settings.ts';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -75,6 +76,8 @@ export interface Me {
 
 /** Admins, and a guest walking a preview through (guest mode), get the sample data and dev tools. */
 export function maySample(me: Me): boolean {
+  // Demo mode hides every dev-only thing (dev-settings.ts): the screens as an agent sees them.
+  if (demoMode()) return false;
   return me.user.role === 'admin' || Boolean(me.user.guest);
 }
 

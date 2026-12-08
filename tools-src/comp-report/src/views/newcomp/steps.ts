@@ -13,7 +13,7 @@ export type StartScreen = StepKey | 'details';
 
 export interface StepDef {
   key: StepKey;
-  /** On the rail: "3 · Laundry & outdoor space". */
+  /** On the rail: "3 · Laundry / outdoors". */
   label: string;
   /** The step's title, large. */
   title: string;
@@ -31,7 +31,7 @@ export interface StepDef {
 }
 
 /** Step 3's name, for agents (Noble's walk, NS-10: "Own or shared" said nothing): one place to change it. */
-export const SHARED_NAME = 'Laundry & outdoor space';
+export const SHARED_NAME = 'Laundry / outdoors';
 
 export const STEPS: readonly StepDef[] = [
   {

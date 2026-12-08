@@ -4,6 +4,7 @@
 import type { Workspace } from '../workspace/model.ts';
 import { InBar } from './slots.tsx';
 import { roleBadge } from './TopBar.tsx';
+import { demoMode } from '../../dev-settings.ts';
 
 function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (next: boolean) => void; label: string; hint: string }) {
   return (
@@ -29,7 +30,7 @@ export function ReportBar({ ws, setDevTools }: { ws: Workspace; setDevTools: (on
           <span className="sh-spark" aria-hidden="true">✦</span>Hubert
         </button>
       </InBar>
-      {(ws.isAdmin || ws.isGuest) && (
+      {(ws.isAdmin || ws.isGuest) && !demoMode() && (
         <InBar where="menu">
           <Switch
             on={ws.devTools}

@@ -288,3 +288,16 @@ textarea.box { width: 100%; border: 1px solid var(--cb-border); border-bottom: 2
   position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60;
   background: var(--cb-black); color: #fff; font-size: 12px; font-weight: 800; padding: 12px 18px;
 }
+
+/* Tags and features, lighter (Kimani, 2026-12-08: "they were so dense on the page"). An option not picked is
+   plain text, no box; a picked one is ink. Rows breathe, and the eye lands on what's picked. */
+.tag-groups { gap: 14px; }
+.tag-groups .chips.small, .feature-rows .chips.small, .feature-rows .chips { gap: 2px 4px; }
+.tag-groups .chip:not(.on):not(.own),
+.feature-rows .chip:not(.on):not(.home):not(.shared) {
+  background: transparent; border-color: transparent; color: #6f6d68;
+}
+.tag-groups .chip:not(.on):not(.own):hover,
+.feature-rows .chip:not(.on):not(.home):not(.shared):hover { background: var(--cb-bg, #f3f1ec); border-color: transparent; color: var(--cb-black); }
+.feature-rows .chip.home:not(.on) { background: transparent; color: var(--cb-black); }
+.so-card .tag-group .chip, .so-card .feature-row .chip { padding: 4px 8px; }

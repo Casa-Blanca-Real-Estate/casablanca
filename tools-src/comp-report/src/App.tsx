@@ -16,6 +16,7 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { STUDIO_SIGN_IN, studioSignInUrl } from './studio-sign-in.ts';
 import { offerDevNotebook } from './dev-notebook.ts';
 import { GuideLauncher } from './views/guide/Launcher.tsx';
+import { DemoSwitch } from './views/shell/DemoSwitch.tsx';
 
 function currentReportId(): string | null {
   return new URLSearchParams(location.search).get('report');
@@ -154,6 +155,8 @@ export function App() {
       </div>
       {/* The guide: its top bar button, the ? key, ?guide= links and presenter mode (views/guide/). */}
       {state.status === 'signed-in' && me && !refusal && <GuideLauncher me={me} onReports={!reportId} />}
+      {/* Demo mode (Kimani, 2026-12-08): hides the dev-only things for a demo from an admin account. */}
+      {state.status === 'signed-in' && me && !refusal && <DemoSwitch me={me} />}
     </Shell>
   );
 }
