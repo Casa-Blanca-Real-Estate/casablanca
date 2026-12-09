@@ -90,7 +90,7 @@ test('the reader keeps a photo URL only through cleanPhotoUrls: StreetEasy’s i
 });
 
 test('a quick refusal of the stealth proxy gets a plain request', async () => {
-  const { fn, sent } = fakeFetch([{ status: 402, body: { success: false, error: 'stealth not on this plan' } }, page({ address: '1 A St', status: 'Sold' })]);
+  const { fn, sent } = fakeFetch([{ status: 402, body: { success: false, error: 'stealth not on this plan' } }, page({ address: '1 A St', status: 'Sold' }, '# 1 A St')]);
   const read = await firecrawlReader({ apiKey: 'k', fetch: fn, backoffMs: [1] }).read('https://streeteasy.com/sale/1');
   assert.equal(read.ok, true);
   assert.deepEqual(sent.map((s) => s.body.proxy ?? 'plain'), ['enhanced', 'plain']);
@@ -106,7 +106,7 @@ test('StreetEasy’s bot wall, a missing page and an empty read each say so', as
 });
 
 test('a busy Firecrawl is waited for and tried again; one that stays down is a failure, not a hang', async () => {
-  const busy = fakeFetch([{ status: 429, body: { success: false } }, { status: 503, body: { success: false } }, page({ address: '1 A St' })]);
+  const busy = fakeFetch([{ status: 429, body: { success: false } }, { status: 503, body: { success: false } }, page({ address: '1 A St' }, '# 1 A St')]);
   const read = await firecrawlReader({ apiKey: 'k', fetch: busy.fn, backoffMs: [1, 1] }).read('https://streeteasy.com/sale/1');
   assert.equal(read.ok, true);
   assert.equal(busy.sent.length, 3);
@@ -118,7 +118,7 @@ test('a busy Firecrawl is waited for and tried again; one that stays down is a f
 
 test('a read has 2½ minutes in all: no retry starts that can’t finish, and running out says so', async () => {
   let t = 0;
-  const busy = fakeFetch([{ status: 503, body: { success: false } }, { status: 503, body: { success: false } }, page({ address: '1 A St' })]);
+  const busy = fakeFetch([{ status: 503, body: { success: false } }, { status: 503, body: { success: false } }, page({ address: '1 A St' }, '# 1 A St')]);
   const slowFetch = (async (...args: Parameters<typeof fetch>) => {
     t += 70_000; // each request takes 70 s
     return busy.fn(...args);
@@ -129,7 +129,7 @@ test('a read has 2½ minutes in all: no retry starts that can’t finish, and ru
   assert.equal(busy.sent.length, 2, 'the third try would start with 10 s left: it isn’t sent');
   assert.equal(busy.sent[0]!.body.timeout, 55_000);
   // Firecrawl's own limit is what's left, less a margin, and never more than 55 s.
-  const short = fakeFetch([page({ address: '1 A St' })]);
+  const short = fakeFetch([page({ address: '1 A St' }, '# 1 A St')]);
   await firecrawlReader({ apiKey: 'k', fetch: short.fn, budgetMs: 40_000, now: () => 0 }).read('https://streeteasy.com/sale/1');
   assert.equal(short.sent[0]!.body.timeout, 35_000);
 });
@@ -172,4 +172,12 @@ test('a read’s message for the home points at its fields, not at typing a comp
   assert.equal(forHome('Nothing could be read from that page. Type it in instead.'), 'Nothing could be read from that page. Fill the fields in yourself.');
   assert.equal(forHome('Only StreetEasy listing links can be read. Paste a StreetEasy link, or type it in.'), 'Only StreetEasy listing links can be read. Paste a StreetEasy link, or fill the fields in yourself.');
   assert.equal(forHome('Too many reads at once.'), 'Too many reads at once.');
+});
+
+test('a page with no listing on it is refused, not read: the extract made the listing up', async () => {
+  const { fn, sent } = fakeFetch([page({ address: '71 Bleecker St', unit: '#2E', neighborhood: 'Tribeca' }, '# NYC Apartments for Sale\n\n1,204 results')]);
+  const read = await firecrawlReader({ apiKey: 'k', fetch: fn, backoffMs: [1] }).read('https://streeteasy.com/for-sale/nyc');
+  assert.deepEqual(read.ok ? null : read.code, 'unreadable');
+  const actions = sent[0]!.body.actions as Array<{ type: string }>;
+  assert.ok(actions.some((a) => a.type === 'executeJavascript'), 'opens “Read more” before the extract');
 });

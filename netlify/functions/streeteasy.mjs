@@ -1,3 +1,5 @@
+import { addressOnPage, NOT_A_LISTING_PROMPT, pageTextOf } from './_listing.mjs';
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -48,7 +50,7 @@ const EXTRACT_PROMPT =
   'agent: the listing agent\'s name. ' +
   'description: a CONCISE 2-3 sentence summary of the "About this home" text — key selling points only, not the full multi-paragraph copy (the tools rewrite it anyway). Keeping this short makes the extraction much faster. ' +
   'photos: the real property photographs from the gallery (NOT the logo, icons, agent headshots, maps, or ads). ' +
-  'If a field genuinely is not on the page, leave it empty — do not guess.';
+  'If a field genuinely is not on the page, leave it empty — do not guess.' + NOT_A_LISTING_PROMPT;
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -131,6 +133,13 @@ export default async (req) => {
         blocked: true,
         finalUrl: meta.sourceURL || meta.url || url,
       }, 502);
+    }
+
+    // An extract whose address isn't on the page was made up (an LLM fills the schema even on a
+    // page with no listing), so it's refused rather than shown.
+    if (!ex.address || !addressOnPage(ex.address, pageTextOf(url, data.data || data))) {
+      console.error('streeteasy: no listing on the page', { url, address: String(ex.address || '').slice(0, 80) });
+      return json({ error: 'No listing could be read from that page. Check the link is a single StreetEasy listing, or enter the details manually.', notListing: true }, 422);
     }
 
     // URL-level junk filter: drop logos, UI sprites/icons, avatars, maps, SVGs, etc.

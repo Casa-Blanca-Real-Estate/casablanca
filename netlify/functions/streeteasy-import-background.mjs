@@ -12,6 +12,7 @@
 //
 // Env: FIRECRAWL_API_KEY
 import { getStore } from '@netlify/blobs';
+import { addressOnPage, EXPAND_ACTIONS, NOT_A_LISTING_PROMPT, pageTextOf } from './_listing.mjs';
 
 const SCHEMA = {
   type: 'object',
@@ -35,7 +36,7 @@ const EXTRACT_PROMPT =
   'beds / baths / sqft: from the key-details/specs row. agent: the listing agent\'s name. ' +
   'description: the COMPLETE "About this home" text — every paragraph in full, including anything hidden behind a "read more"/"see more" expander; never a truncated preview. ' +
   'photos: the real property photographs from the gallery (NOT the logo, icons, agent headshots, maps, or ads). ' +
-  'If a field genuinely is not on the page, leave it empty — do not guess.';
+  'If a field genuinely is not on the page, leave it empty — do not guess.' + NOT_A_LISTING_PROMPT;
 
 const JUNK = /(logo|sprite|favicon|\bicon\b|\/icons?\/|placeholder|avatar|headshot|\bmap\b|\bads?\b|advert|badge|watermark|pixel|\.svg(\?|$))/i;
 const looksLikePhoto = (u) => /^https?:\/\//i.test(u) && !JUNK.test(u);
@@ -74,7 +75,8 @@ export default async (req) => {
     url,
     formats: [{ type: 'json', schema: SCHEMA, prompt: EXTRACT_PROMPT }, 'markdown'],
     onlyMainContent: true,
-    waitFor: 3000,
+    waitFor: 1500,
+    actions: EXPAND_ACTIONS, // opens "Read more" so the whole description is on the page
     timeout: 55000, // generous — a background function has a 15-min budget, no 26s cap
     maxAge: 0, // v2 caches pages for 2 days by default; always read the live listing
     ...(withProxy ? { proxy: 'enhanced', blockAds: true } : {}),
@@ -108,6 +110,14 @@ export default async (req) => {
     const WALL = /(pardon our interruption|access to this page has been denied|verify (you are|you're) (a )?human|are you a human|press & hold|enable javascript and cookies to continue|unusual activity|perimeterx|px-captcha|\bcaptcha\b)/i;
     if (WALL.test(pageText)) {
       await put({ status: 'error', blocked: true, error: 'StreetEasy blocked this fetch with a "verify you are human" wall. Try again in a moment, or enter details manually.' });
+      return new Response('', { status: 202 });
+    }
+
+    // An extract whose address isn't on the page was made up (an LLM fills the schema even on a
+    // page with no listing), so it's refused rather than shown.
+    if (!ex.address || !addressOnPage(ex.address, pageTextOf(url, data.data || data))) {
+      console.error('streeteasy-import: no listing on the page', { url, address: String(ex.address || '').slice(0, 80) });
+      await put({ status: 'error', notListing: true, error: 'No listing could be read from that page. Check the link is a single StreetEasy listing, or enter the details manually.' });
       return new Response('', { status: 202 });
     }
 
