@@ -471,6 +471,9 @@ test('status updates: the list passes through; the StreetEasy switch is team-onl
   const { d, seen } = deps(KIMANI, () => Response.json([{ id: 'a1', status: 'Appointment Set' }]));
   assert.equal((await handleLeadAccept(get('?view=status-updates&limit=9999'), d)).status, 200);
   assert.equal(seen[0]?.url, `${BASE}/admin/status-updates?limit=500`);
+  assert.equal((await handleLeadAccept(get('?view=sessions'), d)).status, 200);
+  assert.equal(seen[1]?.url, `${BASE}/admin/sessions`);
+  seen.splice(1, 1);
   assert.equal((await handleLeadAccept(post({ applyStatus: false }), d)).status, 200);
   assert.equal(seen[1]?.url, `${BASE}/admin/settings`);
   assert.equal(seen[1]?.body, JSON.stringify({ applyStatus: false }));

@@ -33,6 +33,7 @@
 //   POST {signIn: {agent}}           start a sign-in that waits for the code StreetEasy texts to the agent's phone
 //   POST {signInCode: {agent, code}} hand that code to the waiting sign-in
 //   GET  ?view=status-updates&limit=N  role and status updates (from FileMaker, or tests) and what happened on StreetEasy
+//   GET  ?view=sessions          each agent's session log: Studio sign-ins, sign-outs, keep-warm rounds (the feed)
 //   POST {applyStatus: bool}  set those updates on StreetEasy (true), or only store them (false)
 //   GET  ?view=inbox&limit=N&kind=lead|sign-in-code|other  the emails Make posted, newest first (N up to 500);
 //        kind=other carries StreetEasy's client messages, parsed. Client details pass through, never logged.
@@ -188,6 +189,8 @@ export async function handleLeadAccept(req: Request, deps: LeadAcceptDeps): Prom
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 100));
         return json(await (await call(`/admin/status-updates?limit=${limit}`)).json());
       }
+      // Each agent's session log (sign-ins, sign-outs, keep-warm rounds), for the feed. No passwords or cookies.
+      if (view === 'sessions') return json(await (await call('/admin/sessions')).json());
       if (view === 'inbox') {
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 50));
         const kind = url.searchParams.get('kind');
