@@ -779,11 +779,13 @@
     var marks=[{t:m,n:''}];
     var cb=clientBroker(r);
     if(cb&&m!=='bad'){marks.push({t:'flag',n:''});note=note||'Client/broker?';}
+    // Rent stabilized (Erez, Dec 9): flagged for now, to be passed once the pattern is clear.
+    var rs=r.rentStabilized; if(rs){if(!hasMark({marks:marks},'flag'))marks.push({t:'flag',n:''});note=(m==='bad'?note:'')||'Rent stabilized?';}
     if(trig==='agent-answered'&&!note) note='Agent answered';
     var who=(r.client&&r.client.name)||r.clientName;
     return {key:'run:'+(r.id||r.at), at:r.at, kind:kind, qual:'', title:r.address||'(no address)', agent:shortName(r.agentName||r.agent), agents:[r.agent],
       ref:r.enquiryId?'enq. '+r.enquiryId:'', note:note, marks:marks,
-      hover:[(OUT[o]||{label:o}).label, who?'client '+who:'', r.secs!=null?r.secs+' s':'', cb?'mentions “'+(r.passCandidate.words||[]).join('”, “')+'” (detect only)':''].filter(Boolean).join(' · '), run:r};
+      hover:[(OUT[o]||{label:o}).label, who?'client '+who:'', r.secs!=null?r.secs+' s':'', cb?'mentions “'+(r.passCandidate.words||[]).join('”, “')+'” (detect only)':'',rs?'rent stabilized? “'+rs.snippet+'” ('+rs.from+')':''].filter(Boolean).join(' · '), run:r};
   }
   // The client/broker words, not counting StreetEasy's own footer (runs recorded before the service learned to skip it, Dec 9).
   var FOOTER_HIT=/brokerage license|MFTB Hold|Zillow,? Inc|registered trademark|real estate licenses/i;
@@ -1024,6 +1026,7 @@
     top.appendChild(el('h3',null,r.address||'(no address)')); top.firstChild.style.margin='0';
     top.appendChild(el('span','pill '+o.cls,o.label)); d.appendChild(top);
     if(r.reason){d.appendChild(el('p','reason',r.reason));}
+    if(r.rentStabilized){var rsp=el('p','reason');rsp.style.color='var(--warn)';rsp.textContent='Rent stabilized? (detect only, from the '+r.rentStabilized.from+'): “'+r.rentStabilized.snippet+'”';d.appendChild(rsp);}
     var f=el('dl','facts');
     [['When',ny(r.at)],['Type',TRIG[r.trigger||'lead']||r.trigger],['Agent',(r.agentName?r.agentName+' · ':'')+(r.agent||'unknown')],['Deadline',r.trigger==='repeat-inquiry'?'None (nothing to answer)':ny(r.deadline)],
      ['Took',r.secs!=null?r.secs+' seconds':'—'],['Email subject',r.subject||'—']].forEach(function(p){f.appendChild(el('dt',null,p[0]));f.appendChild(el('dd',null,p[1]));});
