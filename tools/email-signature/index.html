@@ -69,6 +69,11 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
 .btn:disabled { opacity:.5; cursor:not-allowed; }
 .status { font-size:12px; color:var(--cb-mid); margin-top:10px; text-align:center; min-height:1.5em; }
 .status.ok { color:var(--ok-fg); }
+/* A locked field: filled for you; Unlock to type your own (Kimani 2026-12-09) */
+.lbl-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.lock { font-family:inherit; font-size:10px; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:var(--cb-mid); background:none; border:0; border-bottom:1px solid var(--cb-border); padding:0 0 1px; cursor:pointer; }
+.lock:hover { color:var(--cb-black); border-color:var(--cb-black); }
+input[readonly] { background:#f4f3f0; color:#55534e; cursor:default; }
 .steps { margin-top:16px; padding-left:18px; font-size:13px; line-height:1.6; color:var(--cb-black); }
 .steps li + li { margin-top:4px; }
 </style>
@@ -90,11 +95,11 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
 
       <section class="panel">
         <h2 class="panel-title">Details</h2>
-        <p class="hint" style="margin-bottom:16px">From the agent’s record in the CMS. A change here is for this copy only; fix the record in the <a href="../agent-cms/">Agent CMS</a> to keep it.</p>
+        <p class="hint" style="margin-bottom:16px" id="detailsHint">From the agent’s record in the <a href="../agent-cms/">Agent CMS</a>. Save writes any change back to that record.</p>
         <div class="field"><label for="fName">Name</label><input type="text" id="fName" maxlength="80"></div>
-        <div class="field"><label for="fTitle">Title</label><input type="text" id="fTitle" maxlength="80"></div>
+        <div class="field"><div class="lbl-row"><label for="fTitle">Title</label><button type="button" class="lock" id="lockTitle" aria-controls="fTitle">Unlock</button></div><input type="text" id="fTitle" maxlength="80" readonly></div>
         <div class="two">
-          <div class="field"><label for="fEmail">Email</label><input type="email" id="fEmail" maxlength="120"></div>
+          <div class="field"><div class="lbl-row"><label for="fEmail">Email</label><button type="button" class="lock" id="lockEmail" aria-controls="fEmail">Unlock</button></div><input type="email" id="fEmail" maxlength="120" readonly></div>
           <div class="field"><label for="fPhone">Phone</label><input type="tel" id="fPhone" maxlength="20"></div>
         </div>
         <div class="field"><label class="check"><input type="checkbox" id="fPhoto" checked> Include the headshot</label></div>
@@ -114,7 +119,7 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
         <button class="btn ghost" id="copyHtmlBtn" type="button" disabled>Copy HTML code</button>
       </div>
       <div class="actions">
-        <button class="btn ghost" id="saveBtn" type="button" disabled>Save on the agent’s CMS page</button>
+        <button class="btn ghost" id="saveBtn" type="button" disabled>Save to the agent’s CMS</button>
       </div>
       <div class="status" id="status" role="status" aria-live="polite"></div>
       <ol class="steps">
@@ -134,7 +139,35 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
   var SIG = window.CBSignature;
   var $ = function(id){ return document.getElementById(id); };
   var esc = SIG.esc;
-  var S = { agents:[], team:false, slug:null, photo:null, photoBusy:false };
+  var S = { agents:[], team:false, slug:null, photo:null, photoBusy:false, base:null, emailLocked:true, titleLocked:true };
+
+  /* The house email: first initial, a dot, the last name (d.prestly@casa-blanca.com). */
+  function houseEmail(name){
+    var w = String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s'-]/g, ' ').split(/\s+/).filter(Boolean);
+    if (w.length < 2) return '';
+    return w[0][0] + '.' + w[w.length - 1].replace(/['-]/g, '') + '@casa-blanca.com';
+  }
+  /* Locked, the email follows the name: the record's own email while the name is the record's, the house format otherwise. */
+  function autoEmail(){
+    if (!S.emailLocked) return;
+    var name = $('fName').value.trim();
+    $('fEmail').value = (S.base && S.base.email && name === S.base.name) ? S.base.email : houseEmail(name);
+  }
+  function setLock(which, locked){
+    var input = $(which === 'email' ? 'fEmail' : 'fTitle'), btn = $(which === 'email' ? 'lockEmail' : 'lockTitle');
+    S[which + 'Locked'] = locked;
+    input.readOnly = locked;
+    btn.textContent = locked ? 'Unlock' : 'Lock';
+    btn.setAttribute('aria-pressed', String(!locked));
+    if (!locked) { input.focus(); input.select(); }
+    else if (which === 'email') autoEmail();
+    else if (!input.value.trim()) input.value = (S.base && S.base.title) || 'Licensed Real Estate Agent';
+    render();
+  }
+  $('lockEmail').addEventListener('click', function(){ setLock('email', !S.emailLocked); });
+  $('lockTitle').addEventListener('click', function(){ setLock('title', !S.titleLocked); });
+  $('fName').addEventListener('input', autoEmail);
+  if (!$('fTitle').value) $('fTitle').value = 'Licensed Real Estate Agent';
 
   function fields(){
     return { name:$('fName').value.trim(), title:$('fTitle').value.trim(), email:$('fEmail').value.trim(), phone:SIG.phone($('fPhone').value),
@@ -184,7 +217,9 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
     var a = S.agents.find(function(x){ return x.slug === slug; });
     if (!a) return;
     S.slug = slug; status('');
+    S.base = { name:a.name, title:a.title, email:a.email };
     $('fName').value = a.name; $('fTitle').value = a.title; $('fEmail').value = a.email; $('fPhone').value = a.phone;
+    if (!a.email) autoEmail();
     renderList(); render(); loadPhoto(a);
   }
   $('list').addEventListener('click', function(e){ var b = e.target.closest('.row'); if (b) pick(b.getAttribute('data-slug')); });
@@ -206,10 +241,15 @@ label.check { display:flex; align-items:center; gap:10px; font-size:13px; font-w
     try {
       var r = await SIG.api('?slug=' + encodeURIComponent(slug) + '&save=1', { method:'POST', headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify(Object.assign({}, f, { html: SIG.html(f) })) });
-      var saved = (await r.json()).saved;
+      var got = await r.json(), saved = got.saved, wrote = got.record || [];
       var a = S.agents.find(function(x){ return x.slug === slug; });
-      if (a) a.saved = { at: saved.at, by: saved.by };
-      renderList(); status('Saved on ' + f.name + '’s CMS page.', true);
+      if (a) {
+        a.saved = { at: saved.at, by: saved.by };
+        wrote.forEach(function(k){ a[k] = saved[k]; });
+        if (S.slug === slug) S.base = { name:a.name, title:a.title, email:a.email };
+      }
+      renderList();
+      status('Saved on ' + f.name + '’s CMS page' + (wrote.length ? ', and their ' + wrote.join(', ') + ' updated in the CMS (the draft: publish there to put it on their site).' : '.'), true);
     } catch (e) { status('Couldn’t save: ' + e.message); }
     finally { render(); }
   });
