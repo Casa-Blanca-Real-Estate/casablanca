@@ -30,6 +30,8 @@ GitHub Pages and call these functions on the Netlify origin (CORS is open).
 | `POST` | `/.netlify/functions/brand` | Add an asset — file: `{name,category,src(dataURL),filename}`; color: `{name,category:"color",hex}` |
 | `DELETE` | `/.netlify/functions/brand` | `{key}` — remove an asset |
 
+`POST` and `DELETE` are the Studio team's only (`tools-src/comp-report/server/api/team-edit.ts`): the page sends the sign-in as `X-Studio-Token`, and anyone else gets 401 or 403. Reading stays open.
+
 Categories: `logo`, `font`, `color`, `guideline`, `template`, `other`. Stored in Netlify
 Blobs store `brand`. Logos, the Object Sans fonts and the palette ship as static
 repo files (built-ins shown alongside live ones); dev-added assets persist in Blobs
@@ -83,7 +85,7 @@ and the one-time import: `tools-src/agent-pics/`.
 | Method | Path | Notes |
 |--------|------|-------|
 | `GET`  | `/.netlify/functions/site` | `{ workshop, changelog }` (strongly-consistent single-blob read) |
-| `POST` | `/.netlify/functions/site` | Update: `{workshop}` (full object), `{entry}` (prepend a changelog entry), `{changelog}` (full array), or `{deleteChangelogDate}` |
+| `POST` | `/.netlify/functions/site` | Update: `{workshop}` (full object), `{entry}` (prepend a changelog entry), `{changelog}` (full array), or `{deleteChangelogDate}`. Studio team only, as for `brand` |
 
 Stored in Blobs store `cb-site` under key `config`. The home page hydrates the next-workshop
 card and the "What's new" changelog from this on load and falls back to the inline JSON

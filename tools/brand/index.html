@@ -292,6 +292,8 @@
   var BACKEND=(localStorage.getItem('cb_backend')||'').replace(/\/+$/,'');
   var API=BACKEND+'/.netlify/functions/brand';
   function authed(){return CBStudio.isTeam();}
+  /* A change (upload, delete, edit) is the Studio team's only: the function checks the sign-in, sent as X-Studio-Token. */
+  function teamFetch(url,opts){return CBStudio.token().then(function(t){opts.headers=Object.assign({},opts.headers,t?{'X-Studio-Token':t}:{});return fetch(url,opts);});}
 
   /* ---- Tabs ---- */
   var tabs=document.getElementById('tabs');
@@ -615,7 +617,7 @@
     var chain=Promise.resolve();
     PALETTE.forEach(function(c){
       chain=chain.then(function(){
-        return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+        return teamFetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({name:c.name,category:'color',hex:c.hex})}).catch(function(){});
       });
     });
@@ -649,7 +651,7 @@
       btn.disabled=true;stat.textContent='Uploading…';
       var fmt=(file.name.split('.').pop()||'').toLowerCase();
       readFile(file).then(function(src){
-        return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+        return teamFetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({name:name,category:category,src:src,filename:file.name})});
       }).then(function(r){return r.json();}).then(function(d){
         btn.disabled=false;
@@ -662,7 +664,7 @@
           renderAll();
           setTimeout(load,1200); // reconcile with the server shortly after
         }
-        else{stat.textContent='Error: '+((d&&d.error)||'upload failed');}
+        else{stat.textContent='Error: '+((d&&(d.message||d.error))||'upload failed');}
       }).catch(function(){btn.disabled=false;stat.textContent='Network error — is the backend reachable?';});
     });
   });
@@ -684,14 +686,14 @@
     if(!/^#?[0-9a-fA-F]{3,8}$/.test(hex)){stat.textContent='Enter a valid hex like #aaa3cf.';return;}
     var oldKey=replaceColorKey;
     addColor.disabled=true;stat.textContent=oldKey?'Replacing…':'Saving…';
-    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+    teamFetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({name:name,category:'color',hex:hex})})
       .then(function(r){return r.json();}).then(function(d){
         addColor.disabled=false;
         if(d&&d.ok){
           // If replacing and the name changed, the key changed — remove the old one.
           var done=(oldKey&&oldKey!==d.key)
-            ? fetch(API,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:oldKey})}).catch(function(){})
+            ? teamFetch(API,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:oldKey})}).catch(function(){})
             : Promise.resolve();
           done.then(function(){
             stat.textContent=oldKey?'Replaced ✓':'Added ✓';
@@ -699,7 +701,7 @@
             replaceColorKey=null; setColorMode(); load();
           });
         }
-        else{stat.textContent='Error: '+((d&&d.error)||'failed');}
+        else{stat.textContent='Error: '+((d&&(d.message||d.error))||'failed');}
       }).catch(function(){addColor.disabled=false;stat.textContent='Network error.';});
   });
 
@@ -728,7 +730,7 @@
       window.__live[cat]=(window.__live[cat]||[]).filter(function(a){return a.key!==key;});
     });
     renderAll();
-    fetch(API,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key})})
+    teamFetch(API,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key})})
       .then(function(r){return r.json();}).then(function(){setTimeout(load,1000);})
       .catch(function(){alert('Could not delete — backend unreachable.');load();});
   });

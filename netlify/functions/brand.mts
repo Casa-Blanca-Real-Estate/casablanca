@@ -1,4 +1,6 @@
 import { getStore } from '@netlify/blobs';
+import { teamEditRefusal } from '../../tools-src/comp-report/server/api/team-edit.ts';
+import { productionAuthDeps } from '../../tools-src/comp-report/server/deps.ts';
 
 // Brand asset library — logos, fonts, colors, guidelines and other on-brand
 // downloads, managed in-platform by signed-in devs and readable by everyone.
@@ -8,13 +10,13 @@ import { getStore } from '@netlify/blobs';
 const CORS = {
   'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN || '*',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Studio-Token',
   'Vary': 'Origin',
 };
 
 const CATEGORIES = ['logo', 'font', 'color', 'guideline', 'template', 'other'];
 
-const json = (body, status = 200) =>
+const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { ...CORS, 'Content-Type': 'application/json' },
@@ -23,8 +25,14 @@ const json = (body, status = 200) =>
 const slug = (s) =>
   String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
 
-export default async (req) => {
+export default async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+
+  // Reading is open to everyone; a change is the Studio team's only (api/team-edit.ts).
+  if (req.method === 'POST' || req.method === 'DELETE') {
+    const refused = await teamEditRefusal(req, productionAuthDeps(req), CORS);
+    if (refused) return refused;
+  }
 
   try {
     const store = getStore('brand');
