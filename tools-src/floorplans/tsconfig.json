@@ -1,0 +1,6 @@
+{
+  // The Show Sheet's floor-plan redraw: its functions' code and the tests.
+  // Type-checking only — Netlify bundles the functions, and Node runs the tests directly.
+  "extends": "../agent-pics/tsconfig.json",
+  "include": [".", "../../netlify/functions/floorplan-redraw-background.mts", "../../netlify/functions/floorplans.mts"]
+}
