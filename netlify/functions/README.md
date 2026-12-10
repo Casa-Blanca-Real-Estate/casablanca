@@ -101,6 +101,18 @@ returned the whole list, names and emails included, to anyone. Code in `tools-sr
 in Blobs store `cb-feedback`, one key per submission (`items/<time>-<random>`), so two sent at
 once can't overwrite each other; the old single `list` key is still read, no longer written.
 
+**Profile Pic Generator, generative torso fill** (`/tools/profile-pic/`, "Cutout upgrades" switch on)
+| Method | Path | Notes |
+|--------|------|-------|
+| `GET`  | `/.netlify/functions/outpaint?w=&h=` | Is a provider key set, and what one call costs → `{ ready, provider, label, estimatedUsd }` or `{ ready:false, reason }` |
+| `POST` | `/.netlify/functions/outpaint` | `{ image, mask }` data URLs → `{ image }` with the white area of the mask filled. `?dry=1` returns the input, no provider called |
+
+Studio team only (the page sends `X-Studio-Token`). Spends money per call once a key is set:
+`OUTPAINT_PROVIDER` (`flux` · `gemini` · `stability` · `fal`, optional) plus that provider's key
+(`BFL_API_KEY`, `GEMINI_API_KEY`, `STABILITY_API_KEY` or `FAL_KEY`). No key → the button stays off and
+says so. Code in `tools-src/outpaint/`; the provider comparison is
+`docs/dispatch/01-outpaint-provider-comparison.md` (prices as of Sept 2026, re-check before choosing).
+
 ## Propagation note (important)
 
 Live edits (brand assets, workshop, changelog) are written to Netlify Blobs by the

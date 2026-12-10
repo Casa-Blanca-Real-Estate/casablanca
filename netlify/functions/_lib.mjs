@@ -22,5 +22,5 @@ export function json(body, status = 200) {
 }
 
 export function preflight() {
-  return new Response('', { status: 204, headers: cors() });
+  return new Response(null, { status: 204, headers: cors() });
 }
