@@ -189,8 +189,8 @@ export function handleNarratives(req: Request, deps: AuthDeps & { env?: Record<s
         const parent = await tx.query('select 1 from comp_report.narratives where id = $1 and report_id = $2', [parentId, reportId]);
         if (!parent.rowCount) throw new HttpError(400, 'bad_parent', 'That draft isn’t this report’s.');
       }
-      const facts = n.output.headline_facts[result];
-      const pinned = [n.output.meta.engine_version, n.output.meta.house_method.hash, n.output.meta.inputs_hash, JSON.stringify(facts)];
+      const facts = n.emailOutput.headline_facts[result];
+      const pinned = [n.emailOutput.meta.engine_version, n.emailOutput.meta.house_method.hash, n.emailOutput.meta.inputs_hash, JSON.stringify(facts)];
 
       /** The agent's own email, finished as it's recorded: a fork of the draft it came from. */
       const recordAgent = async (email: { headline: string; subject: string; text: string }, extra: { qa: unknown; acks: Acknowledgment[]; copied: boolean }) => {
@@ -246,7 +246,7 @@ export function handleNarratives(req: Request, deps: AuthDeps & { env?: Record<s
       )).rows[0]?.n ?? 0);
       if (used >= limit) throw new HttpError(429, 'write_limit', `You’ve reached today’s limit of ${limit} drafts. The template is still yours to edit.`);
 
-      const input = writerInputFrom({ output: n.output, comps: n.comps, intake: n.state.intake, brief: n.brief, send: n.state.send ?? {}, result, length });
+      const input = writerInputFrom({ output: n.emailOutput, comps: n.comps, intake: n.state.intake, brief: n.brief, send: n.state.send ?? {}, result, length });
       const { rows } = await tx.query<Row>(
         `insert into comp_report.narratives
            (report_id, origin, status, length, result_kind, audience, engine_version, house_method, inputs_hash, headline_facts, input, prompt_version)

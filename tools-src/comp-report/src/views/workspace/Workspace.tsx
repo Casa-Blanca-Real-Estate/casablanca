@@ -12,7 +12,7 @@ import { DEV_EVENT } from '../../dev-settings.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compute, EngineInputError, parseExport, type EngineOutput } from '../../../engine/index.ts';
 import { agentCardApi, ApiError, clientWordsApi, geocodeApi, maySample, reviewApi, workspaceApi, type CompEdit, type HubertEmailEdit, type HubertView, type LinkReadView, type LinksState, type AgentCard, type Me, type WorkspaceData, type WorkspacePatch } from '../../api.ts';
-import { engineInput, locationsFrom, namedPrices, removedComps, removedExportComps, homeLeftOut, workspaceComps, type ParsedImport, type RecordCache } from '../../../workspace/engine-input.ts';
+import { emailComps, engineInput, locationsFrom, secondTierStandsIn, namedPrices, removedComps, removedExportComps, homeLeftOut, workspaceComps, type ParsedImport, type RecordCache } from '../../../workspace/engine-input.ts';
 import { cleanAllClientRounds } from '../../../workspace/client-words.ts';
 import { homeFeatures } from '../../../workspace/features.ts';
 import { applyClientSet, applyHomeSet } from '../../../workspace/home-edit.ts';
@@ -337,6 +337,16 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
       return { output: null, engineError: message };
     }
   }, [today, intake, dealTerms, comps, prices, locations, propertyType]);
+  // What Send builds the email from: the same, unless the 1st tier is empty and the 2nd stands in for it.
+  const secondTierEmail = useMemo(() => secondTierStandsIn(comps), [comps]);
+  const emailOutput = useMemo((): EngineOutput | null => {
+    if (!output || !secondTierEmail) return output;
+    try {
+      return compute(engineInput({ asOf: today, intake, dealTerms, comps: emailComps(comps), prices, locations, propertyType }));
+    } catch {
+      return output;
+    }
+  }, [output, secondTierEmail, today, intake, dealTerms, comps, prices, locations, propertyType]);
   const level: Level = me.user.role === 'admin' && viewAsNewAgent ? 'practice' : me.user.capability;
   const readiness = useMemo(() => sortReadiness(comps, level), [comps, level]);
   const removed = useMemo(() => removedComps(parsed, data?.comps ?? [], recordCache.current), [parsed, data?.comps]);
@@ -659,6 +669,8 @@ export function Workspace({ reportId, me, onBack, onOpen }: { reportId: string; 
     applyLinks,
     openStart,
     output,
+    emailOutput,
+    secondTierEmail,
     engineError,
     revealed: isRevealed(call),
     reveal: state.reveal ?? null,

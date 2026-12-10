@@ -6,7 +6,7 @@ import { compute, parseExport } from '../../../engine/index.ts';
 import { SAMPLE_EXPORT } from '../../../server/sample/barclay-17l-export.ts';
 import { SAMPLE_INTAKE, SAMPLE_TIERS } from '../../../server/sample/barclay-17l.ts';
 import { addressOf, buildEmail, countedComps, type EmailInput } from '../../../workspace/email.ts';
-import { engineInput, workspaceComps } from '../../../workspace/engine-input.ts';
+import { emailComps, engineInput, secondTierStandsIn, workspaceComps } from '../../../workspace/engine-input.ts';
 import { DISCLAIMER, HEADLINE_PLACEHOLDER, SAMPLE_BANNER } from '../../../workspace/frame.ts';
 import { designedComps, designedHtml, emailHtml, parseEmailText, sameStreet, type DesignedInput } from './designed.ts';
 
@@ -332,4 +332,28 @@ test('the sign-off: the roster’s headshot (absolute, on this site) and phone, 
   // A phone that isn't a US number shows as typed, linked nowhere; a photo that isn't https or this site isn't loaded.
   const odd = designedHtml(designedInput({ agent: { name: 'K', office: 'o', email: null, phone: 'ext. 12', photo: 'javascript:alert(1)' } }));
   assert.ok(odd.includes('ext. 12') && !odd.includes('tel:') && !odd.includes('javascript:'));
+});
+
+// Zach's report (2026-12-09): every comp in the 2nd tier, none in the 1st. The email came out as the template,
+// the headline's placeholder showing and no comp boxes. The 2nd tier now stands in for the empty 1st.
+test('with nothing in the 1st tier, the email runs on the 2nd', () => {
+  const second = comps.map((c) => (c.judgment && c.judgment.tier !== 'excluded' ? { ...c, judgment: { ...c.judgment, tier: 'secondary' as const, anchor: false } } : c));
+  assert.ok(second.some((c) => c.judgment?.tier === 'secondary'));
+  const asTiered = compute(engineInput({ asOf: '2026-09-29', intake: SAMPLE_INTAKE, comps: second }));
+  assert.equal(countedComps(asTiered, result, second).length, 0, 'as tiered, nothing counts: the email Zach got');
+  assert.equal(asTiered.results[result].range, null);
+
+  assert.ok(secondTierStandsIn(second));
+  assert.ok(!secondTierStandsIn(comps), 'a 1st tier: the agent’s tiers stand');
+  assert.equal(emailComps(comps), comps);
+  const forEmail = compute(engineInput({ asOf: '2026-09-29', intake: SAMPLE_INTAKE, comps: emailComps(second) }));
+  const shown = countedComps(forEmail, result, second);
+  assert.ok(shown.length > 0, 'the 2nd tier shows as the comps');
+  assert.ok(forEmail.results[result].range, 'and gives the email its range');
+  const text = buildEmail({ ...base, output: forEmail, comps: second, headline: 'The closest sales put 17L at:' }).text;
+  assert.ok(!text.includes(HEADLINE_PLACEHOLDER));
+  assert.ok(shown.every((r) => text.includes(addressOf(r.comp))));
+
+  const none = comps.map((c) => (c.judgment ? { ...c, judgment: { ...c.judgment, tier: 'excluded' as const, anchor: false } } : c));
+  assert.ok(!secondTierStandsIn(none), 'nothing tiered: nothing to stand in, and Send asks for a tier');
 });

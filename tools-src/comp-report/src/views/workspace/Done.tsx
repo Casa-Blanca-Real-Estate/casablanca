@@ -101,7 +101,7 @@ export function Done({ ws }: StepProps) {
     );
   }
 
-  const o = ws.output;
+  const o = ws.emailOutput;
   const result = m.ready ? m.result : null;
   const r = o && result ? o.results[result] : null;
   const range = r?.range ?? null;

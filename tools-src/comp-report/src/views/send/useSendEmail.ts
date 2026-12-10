@@ -94,7 +94,8 @@ const findingText = (key: string) => key.slice(key.indexOf(':') + 1) || key;
 
 export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   const send = ws.send;
-  const o = ws.output;
+  // The email's numbers: with the 2nd tier standing in for an empty 1st (2026-12-09).
+  const o = ws.emailOutput;
   const format = opts.format ?? formatOf(send);
   const length = lengthOf(format);
   const { narratives, setNarratives, reload, error: loadError, writing } = useNarratives(ws.reportId, ws.revealed);

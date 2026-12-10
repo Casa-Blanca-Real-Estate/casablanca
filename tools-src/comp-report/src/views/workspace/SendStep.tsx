@@ -26,6 +26,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ResultKind } from '../../../engine/index.ts';
 import { clientProgress, clientSteps, lineBy } from '../../../workspace/client-words.ts';
+import { countedComps } from '../../../workspace/email.ts';
+import '../../styles/compform.css';
 import { ClientFlow } from '../send/ClientFlow.tsx';
 import { HeadlineDrafts } from '../send/ClientOverview.tsx';
 import type { SendIssue } from '../send/issues.ts';
@@ -64,7 +66,7 @@ export function SendStep({ ws }: StepProps) {
   // The client step (Dispatch 26): open at a step, or closed. It opens by itself the first time Send does.
   const [writing, setWriting] = useState<{ at: string | null } | null>(null);
   useEffect(() => {
-    if (!m.ready || ws.readOnly || m.send.clientFlowSeen) return;
+    if (!m.ready || ws.readOnly || m.send.clientFlowSeen || !countedComps(m.o, m.result, ws.comps).length) return;
     m.setSend({ clientFlowSeen: true });
     setWriting({ at: null });
   }, [m.ready]);
@@ -109,6 +111,8 @@ export function SendStep({ ws }: StepProps) {
     );
   }
   if (!m.ready) return <p className="notice error-notice">The engine couldn’t compute{ws.engineError ? `: ${ws.engineError}` : '.'}</p>;
+  // No comp the email can show (2026-12-09, Zach's report): it would go out as the template with its placeholder.
+  if (!countedComps(m.o, m.result, ws.comps).length) return <TierFirst ws={ws} m={m} />;
 
   const flow: Flow = {
     read,
@@ -143,6 +147,32 @@ export function SendStep({ ws }: StepProps) {
         <Preview ws={ws} m={m} onRead={() => setRead(true)} stepButton={<StepButton m={m} ws={ws} flow={flow} />} />
       </div>
       {writing && <ClientFlow ws={ws} m={m} startAt={writing.at} onClose={() => setWriting(null)} />}
+    </div>
+  );
+}
+
+/**
+ * Send with no comp the email can show: no comp in the 1st or 2nd tier, or the ones there can't count (a
+ * different type, outside the recency window). The email would be the template with its placeholder, so
+ * Send says what to do instead, and goes back to Sort.
+ */
+function TierFirst({ ws, m }: { ws: Workspace; m: SendModel }) {
+  const outById = new Map(m.o.comps.map((c) => [c.id, c]));
+  const tiered = ws.comps.filter((c) => !c.unsortable && (c.judgment?.tier === 'primary' || c.judgment?.tier === 'secondary'));
+  const why = tiered.map((c) => outById.get(c.id)?.per_result[m.result].not_included_because.find((r) => r !== 'tiered secondary')).find(Boolean);
+  return (
+    <div className="type-mismatch" role="status">
+      <p>
+        <strong>Tier a comp first.</strong> The email is built from your 1st-tier comps (or your 2nd tier, when the 1st is empty), and none of your comps can go in it yet.
+        {tiered.length > 0 && why ? ` ${tiered.length === 1 ? 'The comp you tiered' : 'The comps you tiered'} can’t count: ${why}.` : ' Put at least one comp in the 1st tier on Sort.'}
+      </p>
+      <button
+        type="button"
+        className="btn primary"
+        onClick={() => ws.go('sort')}
+      >
+        Back to Sort
+      </button>
     </div>
   );
 }
@@ -200,6 +230,9 @@ function BeforeYouSend({ ws, m, onWrite }: { ws: Workspace; m: SendModel; onWrit
   return (
     <section className="se2-card" aria-label="Before you send">
       <span className="se2-head">Before you send</span>
+      {ws.secondTierEmail && (
+        <p className="se2-note">Nothing is in your 1st tier, so this email uses your 2nd-tier comps for the range and the comp boxes. To change that, tier a comp 1st on Sort.</p>
+      )}
       {m.issues.length === 0 && !wordsLeft && (
         <p className="se2-good"><span className="se2-tick" aria-hidden="true">✓</span>All good. Ready to send.</p>
       )}

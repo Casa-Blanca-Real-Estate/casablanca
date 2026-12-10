@@ -82,8 +82,8 @@ export function handleClientWords(req: Request, deps: ClientWordsDeps): Promise<
       if (used >= limit) throw new HttpError(429, 'client_words_limit', `You’ve reached today’s limit of ${limit}. Your words are still yours to write.`);
 
       const send = n.state.send ?? {};
-      const result = asked ?? send.result ?? answerResult(n.output);
-      const report = writerInputFrom({ output: n.output, comps: n.comps, intake: n.state.intake, brief: n.brief, send, result, length: 'full' });
+      const result = asked ?? send.result ?? answerResult(n.emailOutput);
+      const report = writerInputFrom({ output: n.emailOutput, comps: n.comps, intake: n.state.intake, brief: n.brief, send, result, length: 'full' });
       let w: ClientWordsInput;
       if (target === OVERVIEW) {
         w = { job: 'feedback', target: 'overview', input: clientOverviewInput(report, send) };

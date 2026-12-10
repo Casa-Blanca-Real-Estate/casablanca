@@ -533,3 +533,20 @@ export function removedExportComps(imports: ParsedImport[], judgments: CompJudgm
   }
   return out;
 }
+
+/**
+ * The email's comps (2026-12-09, Zach's report): with nothing in the 1st tier, the 2nd tier stands in for it in
+ * the email, so the email has a range and a box per comp rather than the template's placeholder. Findings
+ * keeps the agent's tiers as they are; only what Send builds from (the email, its QA, the writer, the client's
+ * words) runs on these.
+ */
+export function secondTierStandsIn(comps: readonly WorkspaceComp[]): boolean {
+  const tiered = comps.filter((c) => !c.unsortable && c.judgment?.tier);
+  return !tiered.some((c) => c.judgment!.tier === 'primary') && tiered.some((c) => c.judgment!.tier === 'secondary');
+}
+
+/** The comps the email's numbers run on: the agent's, or with the 2nd tier as the 1st when the 1st is empty. */
+export function emailComps(comps: WorkspaceComp[]): WorkspaceComp[] {
+  if (!secondTierStandsIn(comps)) return comps;
+  return comps.map((c) => (c.judgment?.tier === 'secondary' && !c.unsortable ? { ...c, judgment: { ...c.judgment, tier: 'primary' as const } } : c));
+}

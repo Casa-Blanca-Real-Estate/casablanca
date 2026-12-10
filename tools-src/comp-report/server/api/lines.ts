@@ -74,7 +74,7 @@ export function handleLines(req: Request, deps: LinesDeps): Promise<Response> {
       }
       if (job === 'rewrite' && !written.length) throw new HttpError(409, 'nothing_to_tidy', 'Write a line first, or draft them from your notes.');
 
-      const report = writerInputFrom({ output: n.output, comps: n.comps, intake: n.state.intake, brief: n.brief, send, result: asked ?? answerResult(n.output), length: 'full' });
+      const report = writerInputFrom({ output: n.emailOutput, comps: n.comps, intake: n.state.intake, brief: n.brief, send, result: asked ?? answerResult(n.emailOutput), length: 'full' });
       const input: LinesInput = job === 'draft'
         ? { job, report }
         : { job, report: { home: report.home.name, audience: report.audience, lines: { chosen: current.chosen, consider: current.consider, next_step: current.nextStep } } };
