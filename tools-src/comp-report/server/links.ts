@@ -11,6 +11,7 @@
 // or copied.
 import { cleanListingExtract, LISTING_EXTRACT_PROMPT, LISTING_EXTRACT_SCHEMA } from '../engine/index.ts';
 import type { Role } from './db.ts';
+import { addressOnPage, EXPAND_ACTIONS, NOT_A_LISTING_PROMPT, pageTextOf } from './listing-guard.ts';
 
 export { checkListingLink, MAX_LINKS_PER_REQUEST, titleFromLink, type LinkCheck, type LinkPurpose } from '../workspace/links.ts';
 
@@ -91,9 +92,10 @@ export function firecrawlReader(opts: {
       headers: { Authorization: `Bearer ${opts.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         url,
-        formats: [{ type: 'json', schema: LISTING_EXTRACT_SCHEMA, prompt: LISTING_EXTRACT_PROMPT }, 'markdown'],
+        formats: [{ type: 'json', schema: LISTING_EXTRACT_SCHEMA, prompt: LISTING_EXTRACT_PROMPT + NOT_A_LISTING_PROMPT }, 'markdown'],
         onlyMainContent: true,
-        waitFor: 3000,
+        waitFor: 1500,
+        actions: EXPAND_ACTIONS, // opens “Read more”, so the whole description is on the page
         timeout: Math.max(5_000, Math.min(SCRAPE_TIMEOUT_MS, left - 5_000)),
         maxAge: 0, // v2 serves a cached copy up to 2 days old by default; a listing's status moves faster
         ...(stealth ? { proxy: 'enhanced', blockAds: true } : {}),
@@ -103,7 +105,7 @@ export function firecrawlReader(opts: {
     const body = (await res.json().catch(() => null)) as {
       success?: boolean;
       error?: string;
-      data?: { json?: unknown; extract?: unknown; markdown?: string; metadata?: { title?: string; description?: string; statusCode?: number } };
+      data?: { json?: unknown; extract?: unknown; markdown?: string; metadata?: { title?: string; description?: string; statusCode?: number; [key: string]: unknown } };
     } | null;
     return { status: res.status, body };
   }
@@ -164,6 +166,13 @@ export function firecrawlReader(opts: {
         const extract = data.json ?? data.extract;
         if (!extract || typeof extract !== 'object' || Array.isArray(extract) || !hasAnything(extract as Record<string, unknown>)) {
           return { ok: false, code: 'unreadable', message: 'Nothing could be read from that page. Type it in instead.' };
+        }
+        // An address that isn't on the page was made up: the extract fills the schema even when
+        // the page has no listing on it, often with the schema's own examples.
+        const address = (extract as Record<string, unknown>).address;
+        if (!address || !addressOnPage(address, pageTextOf(url, data))) {
+          console.error('comp-report: no listing on the page', { url, address: String(address ?? '').slice(0, 80) });
+          return { ok: false, code: 'unreadable', message: 'That page doesn’t show a listing that could be read. Check the link, or type it in.' };
         }
         return { ok: true, extract: cleanListingExtract(extract as Record<string, unknown>) };
       }
