@@ -1,0 +1,16 @@
+,value
+rows,129304
+snapshots,1276
+first,2024-02-09 11:33:27
+last,2026-12-09 14:14:18
+neighborhoods,182
+snapshots_12m,402
+gap_hours_median,16.2
+gap_same_day_median_h,6.0
+gap_overnight_median_h,17.9
+gap_weekend_median_h,66.5
+agent_slots_now,98
+agent_slots_avg_12m,138.2
+nbhds_with_agents_now,40
+nbhd_changes_per_snapshot_12m,27.5
+pct_changes_waiting_overnight_12m,56.9

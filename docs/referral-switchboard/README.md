@@ -12,6 +12,9 @@ way, since it tracks different things.
   Granola once it lands.
 - The two screenshots in `screenshots/`.
 
+**Latest (2026-12-10):** David's export is the snapshot history only (no enquiries). The first pass is in
+`slice-1/README.md`: switching load, overnight lag, demand per neighborhood, and what's still needed for the ratio.
+
 ## What Derek does by hand today
 
 - **Two sets of accounts:**
