@@ -14,6 +14,9 @@
 //   POST ?slug=&save=1     body: {name, title, email, phone, photo, html} → {saved}: the signature kept on the
 //                          agent (Kimani, 2026-12-01: generated and stored on their CMS page). One per agent,
 //                          the latest wins; GET ?slug= returns it, and the list says who has one.
+//                          For the team, a name, title, email or phone changed here is written back to the
+//                          agent's CMS record too (its draft, as the CMS's own Save does; Kimani 2026-12-09),
+//                          → {saved, record: [the fields written]}. Anyone else's save leaves the record alone.
 //
 // The photo is kept once per headshot in the comp report's public email-photo store
 // (server/email-photos.ts: a long random key, served `immutable` from /api/comp-report/email-photo),
@@ -33,6 +36,9 @@ import { formatPhone, isTeam, text, type SignUser } from '../property-signs/api.
 export interface Roster {
   slugs(): Promise<string[]>;
   record(slug: string): Promise<unknown>;
+  /** Reads one record fresh (strong), lets `change` edit it, and writes it back (`cb-agents`).
+   *  `change` returns false to write nothing. Without `edit`, a save never touches the record. */
+  edit?(slug: string, change: (record: Record<string, unknown>) => boolean): Promise<void>;
   files: FileBlobs;
 }
 
@@ -128,6 +134,37 @@ export async function readRoster(roster: Roster, now: number, atOnce = 8): Promi
   out.sort((a, b) => a.name.localeCompare(b.name));
   rosterCache = { at: now, agents: out };
   return out;
+}
+
+/** The record fields the signature's details map to, as the CMS keeps them in a draft. */
+const RECORD_FIELDS = [
+  ['name', 'identity', 'name'], ['title', 'identity', 'title'], ['email', 'contact', 'email'], ['phone', 'contact', 'phone'],
+] as const;
+
+/**
+ * Writes the details that differ from the record's into its draft, the way the CMS's Save does
+ * (no draft yet: a copy of the live side first). Returns the fields written, none when nothing changed.
+ */
+export async function writeBack(roster: Roster, a: SigAgent, sig: Pick<SavedSig, 'name' | 'title' | 'email' | 'phone'>, by: string, now: number): Promise<string[]> {
+  if (!roster.edit) return [];
+  const changed = RECORD_FIELDS.filter(([k]) => sig[k] && sig[k] !== a[k]);
+  if (!changed.length) return [];
+  let wrote = false;
+  await roster.edit(a.slug, (rec) => {
+    if (rec.status === 'archived') return false;
+    const draft: Record<string, unknown> = isObject(rec.draft) ? rec.draft : isObject(rec.live) ? JSON.parse(JSON.stringify(rec.live)) : {};
+    for (const [k, group, field] of changed) {
+      if (!isObject(draft[group])) draft[group] = {};
+      (draft[group] as Record<string, unknown>)[field] = sig[k];
+    }
+    rec.draft = draft;
+    rec.updatedAt = new Date(now).toISOString();
+    rec.updatedBy = by;
+    return (wrote = true);
+  });
+  if (!wrote) return [];
+  forgetRoster();
+  return changed.map(([k]) => k);
 }
 
 async function fileBytes(files: FileBlobs, slug: string, f: StoredFile): Promise<ArrayBuffer | null> {
@@ -234,7 +271,8 @@ export async function handleSignatures(req: Request, deps: SigDeps): Promise<Res
       const index = await readSavedIndex(deps.saved);
       index[agent.slug] = { at: sig.at, by: sig.by };
       await deps.saved.set('index', JSON.stringify(index));
-      return json({ saved: sig });
+      const record = team ? await writeBack(deps.roster, agent, sig, sig.by, deps.now()) : [];
+      return json({ saved: sig, record });
     }
 
     if (req.method === 'POST') {

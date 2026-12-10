@@ -144,3 +144,46 @@ test('a signature saved on an agent: cleaned, read back, listed, and only this s
   assert.equal((await post(ANA, 'sam-v', { name: 'Sam' })).status, 404);
   assert.equal((await post(ANA, 'ana-r', { name: 'Ana Ruiz' })).status, 200);
 });
+
+test('a team save writes the changed details back to the agent’s CMS draft; anyone else’s leaves the record alone', async () => {
+  const records: Record<string, Record<string, unknown>> = {
+    'sam-v': JSON.parse(JSON.stringify(sam)),
+    'ana-r': { slug: 'ana-r', live: { identity: { name: 'Ana Ruiz' }, contact: { email: 'a.ruiz@casa-blanca.com', phone: '' } } },
+  };
+  const r = roster(records);
+  let writes = 0;
+  r.edit = async (slug, change) => { const rec = records[slug]; if (rec && change(rec)) writes++; };
+  deps.roster = r;
+  const save = (u: SignUser, slug: string, body: unknown) =>
+    call(u, `?slug=${slug}&save=1`, { method: 'POST', body: JSON.stringify(body) });
+
+  // Nothing changed: no write.
+  let res = await (await save(KIMANI, 'sam-v', { name: 'Sam Valk', title: 'Head of Agent Success', email: 'sam@casa-blanca.com', phone: '212.555.0101' })).json();
+  assert.deepEqual(res.record, []);
+  assert.equal(writes, 0);
+
+  // Title and phone changed: those two, into the draft; the live side untouched.
+  res = await (await save(KIMANI, 'sam-v', { name: 'Sam Valk', title: 'Director', email: 'sam@casa-blanca.com', phone: '212 555 0199' })).json();
+  assert.deepEqual(res.record, ['title', 'phone']);
+  const d = records['sam-v']!.draft as { identity: Record<string, string>; contact: Record<string, string> };
+  assert.equal(d.identity.title, 'Director');
+  assert.equal(d.contact.phone, '212.555.0199');
+  assert.equal((records['sam-v']!.live as { identity: Record<string, string> }).identity.name, 'Sam Valk (old)');
+  assert.equal(records['sam-v']!.updatedBy, 'casacalliste@gmail.com');
+  // And the tool reads it straight back.
+  const list = await (await call(KIMANI, '')).json();
+  assert.equal(list.agents.find((a: { slug: string }) => a.slug === 'sam-v').title, 'Director');
+
+  // No draft yet: a copy of the live side, then the change.
+  res = await (await save(KIMANI, 'ana-r', { name: 'Ana Ruiz', title: 'Licensed Real Estate Agent', email: 'a.ruiz@casa-blanca.com', phone: '646 555 0100' })).json();
+  assert.deepEqual(res.record, ['phone']);
+  const ad = records['ana-r']!.draft as { identity: Record<string, string>; contact: Record<string, string> };
+  assert.equal(ad.identity.name, 'Ana Ruiz');
+  assert.equal(ad.contact.phone, '646.555.0100');
+
+  // An agent saving their own signature: kept, the record left alone.
+  const before = writes;
+  res = await (await save(ANA, 'ana-r', { name: 'Ana Ruiz', title: 'Boss', email: 'a.ruiz@casa-blanca.com', phone: '' })).json();
+  assert.deepEqual(res.record, []);
+  assert.equal(writes, before);
+});

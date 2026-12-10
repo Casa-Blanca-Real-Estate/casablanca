@@ -73,9 +73,9 @@ header{
 
 /* ── Main ── */
 main{
-  width: 100%; max-width: 700px;
+  width: 100%; max-width: 1960px;
   margin: 0 auto;
-  padding: 48px 24px 100px;
+  padding: 40px 40px 80px;
   display: flex; flex-direction: column;
   gap: var(--gap-stack);
 }
@@ -83,7 +83,7 @@ main{
 /* ── Hero ── */
 .hero-headline{
   font-weight: 800;
-  font-size: var(--text-hero);
+  font-size: clamp(28px, 2.4vw, 44px);
   line-height: 0.92;
   letter-spacing: -0.05em;
   text-transform: uppercase;
@@ -285,40 +285,73 @@ input[type="range"]{
   width: 0%; transition: width 0.3s ease;
 }
 
-/* ── Output grid ── */
-.outputs{ display: none; }
-.outputs.show{
+/* ── Layout: inputs left, the canvas of generated files right (Kimani 2026-12-09) ── */
+.gen-grid{
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: clamp(360px, 24vw, 440px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
 }
+.gen-inputs{ display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.gen-canvas{
+  position: sticky; top: 16px;
+  max-height: calc(100vh - 32px); overflow: auto;
+  background: #e7e5df; border-radius: var(--radius);
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 14px;
+  min-width: 0;
+  /* Short screens get smaller cards, so all ten stay in view without scrolling */
+  max-width: calc((100vh - 420px) * 5 / 3 + 80px);
+}
+@media (max-width: 900px){
+  .gen-grid{ grid-template-columns: minmax(0, 1fr); }
+  .gen-canvas{ position: static; max-height: none; }
+}
+.canvas-head{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.canvas-hint{ font-size: var(--text-small); color: var(--cb-mid); }
+.canvas-empty{
+  display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center;
+  text-align: center; min-height: 320px; padding: 24px;
+  border: 1.5px dashed #cfccc4; border-radius: var(--radius);
+  font-size: var(--text-body); color: var(--cb-mid); line-height: 1.5;
+}
+.canvas-empty b{ color: var(--cb-black); font-weight: 800; }
+.gen-canvas:has(#outputsGrid.show) .canvas-empty{ display: none; }
+.contrast-line{ display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.contrast-group{ display: flex; gap: 16px; }
+.out-actions{ display: flex; flex-direction: column; gap: 8px; }
+.out-actions:empty{ display: none; }
+.out-actions #roSave{ margin-top: 0; }
+
+/* ── Output grid: five across. The featured file takes a 2 × 2 block; the color row is the agent color and its three versions ── */
+.outputs{ display: none; }
+.outputs.show, .gen-canvas:has(#outputsGrid.show) #colorGrid{
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.color-group{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.color-panel{
+  grid-column: span 2;
+  background: var(--cb-surface); border: 1px solid var(--cb-border); border-radius: var(--radius);
+  padding: 16px; display: flex; flex-direction: column; gap: 4px;
+}
+.color-hint{ margin-top: 10px; font-size: var(--text-small); color: var(--cb-mid); line-height: 1.5; }
+.color-outputs{ grid-column: span 3; }
+.gen-canvas:has(#outputsGrid.show) #colorGrid{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .out-card-featured{
-  grid-column: 1 / -1;   /* full width row */
-  display: flex;
-  gap: 8px;
+  container-type: inline-size;
+  grid-column: span 2; grid-row: span 2;
+  display: flex; flex-direction: column;
   background: var(--cb-surface);
   border: 1px solid var(--cb-lavender);
   border-radius: var(--radius);
   overflow: hidden;
 }
-.out-card-featured .out-preview{
-  flex: 0 0 auto;
-  width: 320px;
-  min-height: 0;
-}
-.out-card-featured .out-preview canvas{
-  max-width: 100%;
-  max-height: 300px;
-}
-.out-card-featured .out-meta{
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  border-top: none;
-  border-left: 1px solid var(--cb-border);
-}
+.out-card-featured .out-preview{ flex: 1; }
 .out-card{
+  container-type: inline-size;
+  display: flex; flex-direction: column;
   background: var(--cb-surface);
   border: 1px solid var(--cb-border);
   border-radius: var(--radius);
@@ -328,10 +361,9 @@ input[type="range"]{
   background: #e0dbd4;
   padding: 10px;
   display: flex; align-items: center; justify-content: center;
-  min-height: 200px;
 }
-.out-preview canvas{
-  max-width: 100%; max-height: 190px;
+.out-preview canvas, .out-preview img{
+  width: 100%; height: auto; aspect-ratio: 1;
   border-radius: 3px;
   display: block;
 }
@@ -373,6 +405,14 @@ input[type="range"]{
   margin-top: 5px; transition: border-color 0.15s, color 0.15s;
 }
 .btn-copy:hover{ border-color: var(--cb-lavender); color: var(--cb-black); }
+
+/* Wide cards: the two buttons side by side, to keep each card short */
+@container (min-width: 250px){
+  .out-meta{ display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; }
+  .out-meta h4, .out-meta p{ grid-column: 1 / -1; }
+  .out-meta .btn-copy{ margin-top: 0; }
+  .out-meta .btn-dl, .out-meta .btn-copy{ white-space: nowrap; letter-spacing: 0.06em; padding-left: 4px; padding-right: 4px; }
+}
 
 /* ── Touch-up ── */
 #touchupCard{ display:none; }
@@ -625,7 +665,7 @@ input[type="range"]{
 .view-tab:hover{ border-color: var(--cb-lavender); color: var(--cb-black); }
 .view-tab[aria-selected="true"]{ background: var(--cb-black); color: #fff; border-color: var(--cb-black); }
 main.roster-mode > :not(.view-tabs):not(#rosterView):not(#lightbox){ display: none !important; }
-#rosterView{ display: flex; flex-direction: column; gap: var(--gap-stack); }
+#rosterView{ max-width: 960px; width: 100%; display: flex; flex-direction: column; gap: var(--gap-stack); }
 #rosterView[hidden], .ro-body[hidden]{ display: none; }
 .ro-body{ display: flex; flex-direction: column; gap: var(--gap-stack); }
 .ro-card{ background: var(--cb-surface); border: 1px solid var(--cb-border); border-radius: var(--radius); padding: 18px; }
@@ -740,6 +780,10 @@ main.roster-mode > :not(.view-tabs):not(#rosterView):not(#lightbox){ display: no
     <button class="view-tab" type="button" role="tab" id="tabRoster" aria-selected="false" aria-controls="rosterView">Roster</button>
   </div>
 
+  <!-- Inputs on the left, the ten versions on the right, side by side (Kimani 2026-12-09, after the email signature tool) -->
+  <div class="gen-grid">
+  <div class="gen-inputs">
+
   <!-- Hero -->
   <h1 class="hero-headline">Drop a photo.<br>Get ten versions.</h1>
 
@@ -747,7 +791,7 @@ main.roster-mode > :not(.view-tabs):not(#rosterView):not(#lightbox){ display: no
   <div>
     <span class="section-label">Agent Photo</span>
     <div style="display:flex;gap:8px;align-items:stretch;">
-      <div class="drop-zone" id="dropZone" style="flex:1;">
+      <div class="drop-zone" id="dropZone" style="flex:1;min-width:0;">
         <input type="file" id="photoInput" accept="image/*" multiple>
         <span class="drop-label">Drop photo here or click to upload</span>
         <span class="drop-hint">JPG · PNG · Multiple files supported</span>
@@ -778,35 +822,14 @@ main.roster-mode > :not(.view-tabs):not(#rosterView):not(#lightbox){ display: no
     </div>
   </div>
 
-  <!-- Color + Contrast combined -->
-  <div>
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;">
-      <div>
-        <span class="section-label" style="display:block;margin-bottom:10px;">Agent Color</span>
-        <div class="swatch-row" id="swatchRow">
-          <button class="swatch-btn" data-color="#aaa3cf" style="background:#aaa3cf;" title="Purple"></button>
-          <button class="swatch-btn" data-color="#e3b462" style="background:#e3b462;" title="Golden"></button>
-          <button class="swatch-btn" data-color="#72878c" style="background:#72878c;" title="Marine"></button>
-          <button class="swatch-btn" data-color="#e88f81" style="background:#e88f81;" title="Pink"></button>
-          <button class="swatch-btn" data-color="#4e5b41" style="background:#4e5b41;" title="Green"></button>
-          <button class="swatch-btn" data-color="#d55554" style="background:#d55554;" title="Red"></button>
-          <div class="swatch-custom-wrap">
-            <input type="color" id="igColorPicker" value="#aaa3cf" title="Custom color">
-            <span class="swatch-custom-label">Custom</span>
-          </div>
-        </div>
-      </div>
-      <div>
-        <span class="section-label" style="display:block;margin-bottom:10px;text-align:right;">B&amp;W Contrast</span>
-        <div id="contrast-group" style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
-          <label class="radio-opt"><span class="radio-label">Standard</span><input type="radio" name="contrast" value="1.0" checked><span class="radio-circle"></span></label>
-          <label class="radio-opt"><span class="radio-label">Boosted</span><input type="radio" name="contrast" value="1.08"><span class="radio-circle"></span></label>
-          <label class="radio-opt"><span class="radio-label">High</span><input type="radio" name="contrast" value="1.15"><span class="radio-circle"></span></label>
-        </div>
-      </div>
+  <!-- B&W contrast -->
+  <div class="contrast-line">
+    <span class="section-label" style="margin:0;">B&amp;W Contrast</span>
+    <div id="contrast-group" class="contrast-group">
+      <label class="radio-opt"><input type="radio" name="contrast" value="1.0" checked><span class="radio-circle"></span><span class="radio-label">Standard</span></label>
+      <label class="radio-opt"><input type="radio" name="contrast" value="1.08"><span class="radio-circle"></span><span class="radio-label">Boosted</span></label>
+      <label class="radio-opt"><input type="radio" name="contrast" value="1.15"><span class="radio-circle"></span><span class="radio-label">High</span></label>
     </div>
-    <!-- hidden hex value used by JS -->
-    <input type="hidden" id="igColorHex" value="#aaa3cf">
   </div>
 
   <!-- Crop & Scale -->
@@ -876,15 +899,55 @@ main.roster-mode > :not(.view-tabs):not(#rosterView):not(#lightbox){ display: no
     </div>
   </div>
 
-  <!-- Outputs -->
-  <div>
-    <div class="agent-tabs" id="agentTabs"></div>
-    <span class="section-label" id="outputsLabel" style="display:none;">Generated Files</span>
-    <div class="outputs" id="outputsGrid"></div>
-  </div>
-
-  <div style="height:1px;background:var(--cb-border);"></div>
   <p class="footer-note">Files stay on your device unless you save them to the roster.</p>
+
+  <!-- The next stop for a saved headshot: the agent's Gmail signature (tools/email-signature/, Kimani 2026-12-01). -->
+  <a class="sig-link" href="../email-signature/">
+    <span><span class="section-label">Next: the Gmail signature</span>
+    <span class="sig-link-sub">Make the agent's email signature with their saved headshot, copy it, paste it into Gmail.</span></span>
+    <span class="sig-link-go">Email signature &rarr;</span>
+  </a>
+  </div><!-- /.gen-inputs -->
+
+  <!-- The canvas: every generated file, with the agent color beside the three color versions -->
+  <div class="gen-canvas" id="genCanvas">
+    <div class="agent-tabs" id="agentTabs"></div>
+    <div class="canvas-head">
+      <span class="section-label" style="margin:0;">Generated Files</span>
+      <span class="canvas-hint" id="outputsLabel" style="display:none;">Click any version to see it full size</span>
+    </div>
+    <div class="canvas-empty" id="canvasEmpty">
+      <b>The ten versions show up here.</b>
+      <span>Drop a photo on the left and generate. Name, contrast, the sliders and the agent color all redraw them as you change them.</span>
+    </div>
+    <div class="outputs" id="outputsGrid"></div>
+
+    <div class="color-group">
+      <div class="color-panel">
+        <span class="section-label">Agent Color</span>
+        <div class="swatch-row" id="swatchRow">
+          <button class="swatch-btn" data-color="#aaa3cf" style="background:#aaa3cf;" title="Purple"></button>
+          <button class="swatch-btn" data-color="#e3b462" style="background:#e3b462;" title="Golden"></button>
+          <button class="swatch-btn" data-color="#72878c" style="background:#72878c;" title="Marine"></button>
+          <button class="swatch-btn" data-color="#e88f81" style="background:#e88f81;" title="Pink"></button>
+          <button class="swatch-btn" data-color="#4e5b41" style="background:#4e5b41;" title="Green"></button>
+          <button class="swatch-btn" data-color="#d55554" style="background:#d55554;" title="Red"></button>
+          <div class="swatch-custom-wrap">
+            <input type="color" id="igColorPicker" value="#aaa3cf" title="Custom color">
+            <span class="swatch-custom-label">Custom</span>
+          </div>
+        </div>
+        <!-- hidden hex value used by JS -->
+        <input type="hidden" id="igColorHex" value="#aaa3cf">
+        <p class="color-hint">The three color versions redraw as you pick.</p>
+      </div>
+      <div class="outputs color-outputs" id="colorGrid"></div>
+    </div>
+
+    <div id="outActions" class="out-actions"></div>
+  </div><!-- /.gen-canvas -->
+  </div><!-- /.gen-grid -->
+
 
 
   <!-- Roster (Dispatch 12): who needs a photo, and whose photo hasn't been deployed.
@@ -931,12 +994,6 @@ main.roster-mode > :not(.view-tabs):not(#rosterView):not(#lightbox){ display: no
   </div>
 </div>
 
-  <!-- The next stop for a saved headshot: the agent's Gmail signature (tools/email-signature/, Kimani 2026-12-01). -->
-  <a class="sig-link" href="../email-signature/">
-    <span><span class="section-label">Next: the Gmail signature</span>
-    <span class="sig-link-sub">Make the agent's email signature with their saved headshot, copy it, paste it into Gmail.</span></span>
-    <span class="sig-link-go">Email signature &rarr;</span>
-  </a>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -1082,6 +1139,24 @@ const progressFill= document.getElementById('progressFill');
 const outputsGrid = document.getElementById('outputsGrid');
 const outputsLabel= document.getElementById('outputsLabel');
 const agentTabs   = document.getElementById('agentTabs');
+const colorGrid   = document.getElementById('colorGrid');
+const outActions  = document.getElementById('outActions');
+
+// The canvas holds two grids: the plain versions, and the three color versions beside the agent color.
+const COLOR_IDS = ['SQ4_ColorName', 'SQ5_ColorClean', 'SQ6_ColorLogo'];
+function clearOutputs() { outputsGrid.innerHTML = ''; colorGrid.innerHTML = ''; }
+function placeCard(card, isFeatured, id) {
+  if (COLOR_IDS.includes(id))  colorGrid.appendChild(card);
+  else if (isFeatured)          outputsGrid.insertBefore(card, outputsGrid.firstChild);
+  else                          outputsGrid.appendChild(card);
+}
+// Redraw on the next frame, once, however many changes arrive (dragging the custom color fires many).
+let _renderQueued = false;
+function scheduleRender() {
+  if (!bwCanvas || _renderQueued) return;
+  _renderQueued = true;
+  requestAnimationFrame(() => { _renderQueued = false; if (bwCanvas) renderAll(); });
+}
 const addAgentBtn = document.getElementById('addAgentBtn');
 
 // Batch store: { key, id, label, zipName, blobs:[{dataURL,dlName,label,desc,ext}] }
@@ -1112,7 +1187,7 @@ function selectSwatch(color) {
 // Default: first swatch active
 swatchBtns[0].classList.add('active');
 swatchBtns.forEach(btn => {
-  btn.addEventListener('click', () => selectSwatch(btn.dataset.color));
+  btn.addEventListener('click', () => { selectSwatch(btn.dataset.color); scheduleRender(); });
 });
 
 // Name fields re-render
@@ -1129,6 +1204,7 @@ document.querySelectorAll('input[name="contrast"]').forEach(radio => {
 igColorPicker.addEventListener('input', () => {
   igColorHex.value = igColorPicker.value;
   swatchBtns.forEach(b => b.classList.remove('active'));
+  scheduleRender();
 });
 
 skipAI.addEventListener('change', () => {
@@ -1180,7 +1256,7 @@ function resetAll() {
   generateBtn.textContent = 'Remove Background & Generate';
   outputsLabel.style.display = 'none';
   outputsGrid.classList.remove('show');
-  outputsGrid.innerHTML = '';
+  clearOutputs();
   progressWrap.classList.remove('show');
   agentTabs.classList.remove('show');
   agentTabs.innerHTML = '';
@@ -1709,7 +1785,7 @@ function renderAll() {
     { label: 'SQ Color + Logo',    desc: 'JPG',         id: 'SQ6_ColorLogo',ext: 'jpg', mime: 'image/jpeg', prefix: safeInit, fn: () => makeSquareColorLogo(sz, igColor)            },
   ];
 
-  outputsGrid.innerHTML = '';
+  clearOutputs();
 
   // Store blobs for zip download
   window._outputBlobs = [];
@@ -1725,7 +1801,7 @@ function renderAll() {
     window._outputBlobs.push({ dataURL, dlName, label: out.label, desc: out.desc, ext: out.ext, isFeatured, id: out.id, mime: out.mime });
 
     // Thumbnail for grid
-    const thumbSz = isFeatured ? 300 : 200;
+    const thumbSz = isFeatured ? 640 : 400;   // drawn larger than shown, so the canvas stays sharp
     const thumb = document.createElement('canvas');
     thumb.width = thumb.height = thumbSz;
     thumb.getContext('2d').drawImage(full, 0, 0, thumbSz, thumbSz);
@@ -1760,12 +1836,8 @@ function renderAll() {
     card.appendChild(preview);
     card.appendChild(meta);
 
-    // Insert featured card first, then rest
-    if (isFeatured) {
-      outputsGrid.insertBefore(card, outputsGrid.firstChild);
-    } else {
-      outputsGrid.appendChild(card);
-    }
+    // Featured card first, the color versions beside the agent color
+    placeCard(card, isFeatured, out.id);
   }
 
   // ── Batch: save this agent's output and update tabs ──
@@ -1794,8 +1866,7 @@ function renderAll() {
     dlAllBtn = document.createElement('button');
     dlAllBtn.id        = 'dlAllBtn';
     dlAllBtn.className = 'btn-primary';
-    dlAllBtn.style.marginTop = '8px';
-    outputsGrid.parentElement.appendChild(dlAllBtn);
+    outActions.appendChild(dlAllBtn);
   }
   dlAllBtn.textContent = `Download All (${outputs.length} files)`;
   dlAllBtn.onclick = () => downloadAllZip(zipName, window._outputBlobs);
@@ -1834,7 +1905,7 @@ function switchToAgent(id) {
   window._outputBlobs = agent.blobs;
 
   // Rebuild grid from stored dataURLs using <img> — canvas data is lost in storage
-  outputsGrid.innerHTML = '';
+  clearOutputs();
   for (const b of agent.blobs) {
     const card = document.createElement('div');
     card.className = b.isFeatured ? 'out-card-featured' : 'out-card';
@@ -1844,7 +1915,7 @@ function switchToAgent(id) {
     preview.title = 'Click to preview';
     const img = document.createElement('img');
     img.src = b.dataURL;
-    img.style.cssText = 'max-width:100%;max-height:' + (b.isFeatured ? '300' : '190') + 'px;border-radius:3px;display:block;';
+    img.alt = b.label;
     preview.appendChild(img);
     preview.addEventListener('click', () => openLightbox(b.dataURL, b.label + ' · ' + b.desc, b.dataURL, b.dlName));
 
@@ -1863,16 +1934,14 @@ function switchToAgent(id) {
 
     meta.appendChild(dl); meta.appendChild(cp);
     card.appendChild(preview); card.appendChild(meta);
-    if (b.isFeatured) outputsGrid.insertBefore(card, outputsGrid.firstChild);
-    else              outputsGrid.appendChild(card);
+    placeCard(card, b.isFeatured, b.id);
   }
 
   let dlAllBtn = document.getElementById('dlAllBtn');
   if (!dlAllBtn) {
     dlAllBtn = document.createElement('button');
     dlAllBtn.id = 'dlAllBtn'; dlAllBtn.className = 'btn-primary';
-    dlAllBtn.style.marginTop = '8px';
-    outputsGrid.parentElement.appendChild(dlAllBtn);
+    outActions.appendChild(dlAllBtn);
   }
   dlAllBtn.textContent = 'Download All (' + agent.blobs.length + ' files)';
   dlAllBtn.onclick = () => downloadAllZip(agent.zipName, agent.blobs);
@@ -1889,7 +1958,7 @@ function removeAgent(id) {
   if (idx < 0) return;
   _agentStore.splice(idx, 1);
   if (_agentStore.length === 0) {
-    outputsGrid.innerHTML = '';
+    clearOutputs();
     outputsGrid.classList.remove('show');
     outputsLabel.style.display = 'none';
     const dlAllBtn = document.getElementById('dlAllBtn');
