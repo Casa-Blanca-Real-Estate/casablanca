@@ -102,6 +102,35 @@
   .stat{font-size:12px;color:#8a877f;min-height:16px;width:100%;margin-top:4px}
   .empty{color:#8a877f;font-size:13px;padding:8px 0}
 
+
+  /* Motion */
+  .mcard{display:grid;grid-template-columns:minmax(240px,400px) 1fr;gap:26px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+  @media(max-width:760px){.mcard{grid-template-columns:1fr}}
+  .mstage{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+  .mstage canvas{width:100%;height:100%;display:block}
+  .mstage.bg-check{background-color:#fff;background-image:conic-gradient(#e7e5ef 25%,#fff 0 50%,#e7e5ef 0 75%,#fff 0);background-size:22px 22px}
+  .mstage.bg-light{background:#fff}.mstage.bg-dark{background:#0f0f0f}
+  .mbgs{display:flex;gap:6px;margin-top:10px}
+  .mbg{font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:7px;padding:5px 9px;cursor:pointer}
+  .mbg.on{color:var(--plum);border-color:var(--accent)}
+  .mbg.replay{margin-left:auto;color:var(--plum)}
+  .mcard h3{margin:0 0 4px;font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .mcard .sub{margin:0 0 16px;font-size:13px;color:#8a877f}
+  .mlab{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .mcols{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+  .mchip{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0;position:relative}
+  .mchip.on{outline:2px solid var(--accent);outline-offset:2px}
+  .mhex{font:inherit;font-size:13px;width:96px;padding:6px 9px;border:1px solid var(--line);border-radius:8px}
+  .mpick{width:34px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;cursor:pointer}
+  .mcname{font-size:12px;color:#55514a;width:100%}
+  .mdls{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+  .mdl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-family:inherit;background:var(--paper2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--plum)}
+  .mdl:hover{border-color:var(--accent);background:#fff}
+  .mdl b{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+  .mdl span{font-size:11px;color:#8a877f}
+  .mdl[disabled]{opacity:.5;cursor:default}.mdl[disabled]:hover{border-color:var(--line);background:var(--paper2)}
+  .mstat{font-size:12px;color:#8a877f;min-height:16px;margin-top:10px}
+
   footer{background:var(--ink);color:#9a968f;text-align:center;padding:26px 20px 32px;font-size:12px}
   footer img{height:18px;opacity:.92;display:block;margin:0 auto 8px}
   @media(max-width:760px){ header .stax{display:none} }
@@ -123,6 +152,7 @@
   <button class="tab on" data-tab="logos">Logos</button>
   <button class="tab" data-tab="colors">Colors</button>
   <button class="tab" data-tab="type">Typography</button>
+  <button class="tab" data-tab="motion">Motion</button>
   <button class="tab" data-tab="guidelines">Guidelines</button>
   <button class="tab" data-tab="templates">Templates &amp; more</button>
 </nav>
@@ -206,6 +236,12 @@
     </div>
   </section>
 
+  <!-- MOTION -->
+  <section class="panel" id="p-motion">
+    <p class="lead">Animated brand assets for Reels, Stories and video edits. Pick a color, preview it, then download it. Transparent formats drop straight into Premiere, Final Cut, After Effects or CapCut over any footage.</p>
+    <div id="motion-list"></div>
+  </section>
+
   <!-- GUIDELINES -->
   <section class="panel" id="p-guidelines">
     <p class="lead">Brand guidelines, voice and how-to docs. Read before you make something for the brand.</p>
@@ -250,6 +286,7 @@
 </footer>
 
 <script src="../../assets/studio-header.js" defer></script>
+<script src="../../assets/brand/motion/loading-counter.js"></script>
 <script>
 (function(){
   var BACKEND=(localStorage.getItem('cb_backend')||'').replace(/\/+$/,'');
@@ -387,11 +424,188 @@
     c.toBlob(function(b){var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download='casa-blanca-swatches.png';a.click();setTimeout(function(){URL.revokeObjectURL(u);},2000);});
   };
 
+
+  /* ---- Motion ----
+     Each motion asset is a drawing script in assets/brand/motion/ that draws frame f of a W × H frame on a
+     canvas (see loading-counter.js). The page previews it and makes, in the browser, for any color:
+     a transparent WebM (Chrome and Edge record VP9 with alpha), an MP4 on the preview's background, and a
+     transparent PNG sequence (.zip, frame-exact). ProRes 4444 MOV can't be made in a browser: it's
+     pre-rendered for the preset colors by tools-src/brand-motion/render.mjs, and so is a frame-exact WebM.
+     A new motion asset: add its script and an entry to MOTION. */
+  var MOTION_DIR='../../assets/brand/motion/';
+  var MOTION_PRESETS=[{name:'Casa Black',hex:'#0f0f0f',slug:'black'},{name:'White',hex:'#ffffff',slug:'white'},{name:'Casa Lavender',hex:'#aaa3cf',slug:'lavender'}];
+  var MOTION=[
+    {id:'loading-counter',name:'Loading counter',lib:window.CasaLoadingCounter,
+     sub:'0% to 100% in Object Sans Heavy, the way casa-blanca.com loads. 1080 × 1080, 30 fps, about 3.5 s: 2.5 s of counting that slows from 90, then a hold on 100%.',
+     file:'casa-loading-counter'}
+  ];
+  function normHex(h){h=String(h||'').trim().toLowerCase();if(h[0]!=='#')h='#'+h;
+    if(/^#[0-9a-f]{3}$/.test(h))h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];return /^#[0-9a-f]{6}$/.test(h)?h:null;}
+  function motionColors(){
+    var seen={},out=[];
+    MOTION_PRESETS.concat(colorList()).forEach(function(c){var h=normHex(c.hex);if(!h||seen[h]||/\(UI\)/.test(c.name))return;/* the Studio's UI tints aren't brand colors */seen[h]=1;out.push({name:c.name,hex:h});});
+    return out;
+  }
+  function presetFor(hex){for(var i=0;i<MOTION_PRESETS.length;i++)if(MOTION_PRESETS[i].hex===hex)return MOTION_PRESETS[i];return null;}
+  function colorSlug(c){var p=presetFor(c.hex);return p?p.slug:(c.name&&c.name!=='Custom'?c.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):c.hex.slice(1));}
+  function saveBlob(blob,name){var u=URL.createObjectURL(blob);var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);}
+  function pickMime(list){if(!window.MediaRecorder)return null;for(var i=0;i<list.length;i++)if(MediaRecorder.isTypeSupported(list[i]))return list[i];return null;}
+  var WEBM_MIME=pickMime(['video/webm;codecs=vp9','video/webm;codecs=vp8']);
+  var MP4_MIME=pickMime(['video/mp4;codecs=avc1','video/mp4']);
+
+  // A store-only ZIP (PNGs are already compressed), so the PNG sequence needs no library.
+  var CRC_T=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  function crc32(u){var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+  function makeZip(files){
+    var parts=[],central=[],off=0,enc=new TextEncoder();
+    files.forEach(function(f){
+      var nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+      var h=new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,0x21,true);
+      h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
+      parts.push(h.buffer,nm,f.data);
+      var c=new DataView(new ArrayBuffer(46));
+      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(14,0x21,true);
+      c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+      central.push(c.buffer,nm);off+=30+nm.length+sz;
+    });
+    var cs=0;central.forEach(function(b){cs+=b.byteLength;});
+    var e=new DataView(new ArrayBuffer(22));
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    return new Blob(parts.concat(central,[e.buffer]),{type:'application/zip'});
+  }
+  function canvasBytes(c){return new Promise(function(res){c.toBlob(function(b){b.arrayBuffer().then(function(a){res(new Uint8Array(a));});},'image/png');});}
+
+  var motionCards=[];
+  function renderMotionColors(){ motionCards.forEach(function(fn){fn();}); }
+  function renderMotion(){
+    var box=document.getElementById('motion-list'); if(!box) return;
+    box.innerHTML='';
+    MOTION.forEach(function(m){ if(m.lib) box.appendChild(motionCard(m)); });
+  }
+  function motionCard(m){
+    var L=m.lib, card=document.createElement('div'); card.className='mcard';
+    card.innerHTML=
+      '<div><div class="mstage bg-check"><canvas width="'+L.W+'" height="'+L.H+'"></canvas></div>'+
+      '<div class="mbgs"><button class="mbg on" data-bg="check">Transparent</button><button class="mbg" data-bg="light">Light</button><button class="mbg" data-bg="dark">Dark</button><button class="mbg replay" data-replay>Replay</button></div></div>'+
+      '<div><h3>'+esc(m.name)+'</h3><p class="sub">'+esc(m.sub)+'</p>'+
+      '<div class="mlab">Color</div><div class="mcols" data-cols></div>'+
+      '<div class="mlab">Download</div><div class="mdls" data-dls></div><div class="mstat" data-mstat></div></div>';
+    var stage=card.querySelector('.mstage'), cv=stage.querySelector('canvas'), ctx=cv.getContext('2d');
+    var stat=card.querySelector('[data-mstat]'), state={color:MOTION_PRESETS[0],bg:'check',busy:false};
+
+    // Preview: plays the frames in real time, then loops after a short pause.
+    var t0=0, lastF=-1;
+    function loop(now){
+      if(!t0) t0=now;
+      var f=Math.floor((now-t0)/1000*L.FPS);
+      if(f>=L.FRAMES+18){t0=now;f=0;}
+      f=Math.min(f,L.FRAMES-1);
+      if(f!==lastF){L.draw(ctx,f,state.color.hex);lastF=f;}
+      requestAnimationFrame(loop);
+    }
+    L.ready().then(function(){requestAnimationFrame(loop);});
+    function replay(){t0=0;lastF=-1;}
+    function redraw(){lastF=-1;}
+
+    card.querySelector('.mbgs').addEventListener('click',function(e){
+      if(e.target.closest('[data-replay]')){replay();return;}
+      var b=e.target.closest('[data-bg]'); if(!b) return;
+      state.bg=b.getAttribute('data-bg'); stage.className='mstage bg-'+state.bg;
+      [].forEach.call(card.querySelectorAll('[data-bg]'),function(x){x.classList.toggle('on',x===b);});
+      drawDls();
+    });
+
+    var cols=card.querySelector('[data-cols]');
+    function drawCols(){
+      var list=motionColors(), cur=state.color.hex;
+      cols.innerHTML=list.map(function(c){
+        return '<button class="mchip'+(c.hex===cur?' on':'')+'" title="'+esc(c.name+' · '+c.hex)+'" data-hex="'+c.hex+'" data-name="'+esc(c.name)+'" style="background:'+c.hex+'"></button>';
+      }).join('')+
+      '<input class="mpick" type="color" value="'+cur+'" title="Any color">'+
+      '<input class="mhex" type="text" value="'+cur+'" maxlength="7" spellcheck="false" aria-label="Hex">'+
+      '<div class="mcname">'+esc(state.color.name)+' · '+cur+'</div>';
+    }
+    function setColor(c){state.color=c;drawCols();drawDls();redraw();}
+    cols.addEventListener('click',function(e){var b=e.target.closest('.mchip');if(b)setColor({name:b.getAttribute('data-name'),hex:b.getAttribute('data-hex')});});
+    cols.addEventListener('input',function(e){
+      if(e.target.classList.contains('mpick')){var h=normHex(e.target.value);state.color={name:'Custom',hex:h};redraw();
+        cols.querySelector('.mhex').value=h;cols.querySelector('.mcname').textContent='Custom · '+h;}
+    });
+    cols.addEventListener('change',function(e){
+      if(e.target.classList.contains('mpick')){setColor(namedOrCustom(normHex(e.target.value)));return;}
+      if(e.target.classList.contains('mhex')){var h=normHex(e.target.value); if(h) setColor(namedOrCustom(h)); else e.target.value=state.color.hex;}
+    });
+    function namedOrCustom(h){var l=motionColors();for(var i=0;i<l.length;i++)if(l[i].hex===h)return l[i];return {name:'Custom',hex:h};}
+
+    var dls=card.querySelector('[data-dls]');
+    function bgHex(){return state.bg==='dark'?'#0f0f0f':'#ffffff';}
+    function drawDls(){
+      var p=presetFor(state.color.hex), base=MOTION_DIR+m.file+'-'+(p?p.slug:'');
+      var bgName=state.bg==='dark'?'black':'white';
+      var items=[
+        {k:'mov',t:'MOV · ProRes 4444',d:p?'Transparent · for editing apps':'Pre-rendered for Casa Black, White and Lavender only',off:!p},
+        {k:'webm',t:'WebM · VP9',d:p?'Transparent · web and editors':(WEBM_MIME?'Transparent · made in your browser':'Needs Chrome or Edge'),off:!p&&!WEBM_MIME},
+        {k:'png',t:'PNG sequence',d:'Transparent · '+L.FRAMES+' frames, .zip'},
+        {k:'mp4',t:'MP4 · on '+bgName,d:MP4_MIME?'For posting or previewing':'Needs a recent Chrome, Edge or Safari',off:!MP4_MIME}
+      ];
+      dls.innerHTML=items.map(function(i){return '<button class="mdl" data-dl="'+i.k+'"'+(i.off?' disabled':'')+'><b>'+esc(i.t)+'</b><span>'+esc(i.d)+'</span></button>';}).join('');
+      dls.setAttribute('data-base',base);
+    }
+    dls.addEventListener('click',function(e){
+      var b=e.target.closest('[data-dl]'); if(!b||b.disabled||state.busy) return;
+      var kind=b.getAttribute('data-dl'), p=presetFor(state.color.hex), name=m.file+'-'+colorSlug(state.color);
+      if((kind==='mov'||kind==='webm')&&p){
+        var a=document.createElement('a');a.href=MOTION_DIR+m.file+'-'+p.slug+'.'+kind;a.download=name+'.'+kind;document.body.appendChild(a);a.click();a.remove();return;
+      }
+      state.busy=true; [].forEach.call(dls.querySelectorAll('button'),function(x){x.style.opacity='.6';});
+      var job = kind==='png'? pngSeq(name) : record(kind==='webm'?WEBM_MIME:MP4_MIME, kind==='mp4'?bgHex():null, name+(kind==='webm'?'.webm':'-on-'+(state.bg==='dark'?'black':'white')+'.mp4'));
+      job.then(function(){stat.textContent='Downloaded ✓';},function(err){stat.textContent='Could not make it: '+(err&&err.message||err);})
+        .then(function(){state.busy=false;[].forEach.call(dls.querySelectorAll('button'),function(x){x.style.opacity='';});setTimeout(function(){if(!state.busy)stat.textContent='';},4000);});
+    });
+
+    function offscreen(){var c=document.createElement('canvas');c.width=L.W;c.height=L.H;return c;}
+    function pngSeq(name){
+      var c=offscreen(),x=c.getContext('2d'),files=[],f=0,color=state.color.hex;
+      return L.ready().then(function step(){
+        if(f>=L.FRAMES){saveBlob(makeZip(files),name+'-png-sequence.zip');return;}
+        stat.textContent='Drawing frame '+(f+1)+' of '+L.FRAMES+'…';
+        L.draw(x,f,color);
+        return canvasBytes(c).then(function(u){files.push({name:name+'/'+name+'_'+String(f).padStart(4,'0')+'.png',data:u});f++;return step();});
+      });
+    }
+    // MediaRecorder films in real time, so this takes about as long as the clip (≈3.5 s).
+    function record(mime,bg,filename){
+      return L.ready().then(function(){return new Promise(function(res,rej){
+        var c=offscreen(),x=c.getContext('2d'),art=offscreen(),ax=art.getContext('2d'),color=state.color.hex;
+        var stream=c.captureStream(0),track=stream.getVideoTracks()[0],chunks=[],rec;
+        try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:10e6});}catch(err){rej(err);return;}
+        rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+        rec.onstop=function(){saveBlob(new Blob(chunks,{type:mime.split(';')[0]}),filename);res();};
+        rec.start();
+        var f=0,t0=performance.now();
+        (function tick(){
+          if(f>=L.FRAMES){setTimeout(function(){rec.stop();},Math.round(1000/L.FPS));return;}
+          stat.textContent='Recording… '+Math.round(f/L.FRAMES*100)+'%';
+          x.clearRect(0,0,L.W,L.H);
+          if(bg){x.fillStyle=bg;x.fillRect(0,0,L.W,L.H);}
+          L.draw(ax,f,color);x.drawImage(art,0,0);
+          track.requestFrame(); f++;
+          setTimeout(tick,Math.max(0,t0+f*1000/L.FPS-performance.now()));
+        })();
+      });});
+    }
+
+    drawCols(); drawDls(); motionCards.push(drawCols);
+    return card;
+  }
+
   /* ---- Load live assets from backend ---- */
   window.__live={logo:[],font:[],color:[],guideline:[],template:[],other:[]};
   function renderAll(){
     ['logo','font','guideline','template','other'].forEach(renderCategory);
     renderColors();
+    renderMotionColors();
   }
   var seededColors=false;
   function seedDefaultColors(){
@@ -520,6 +734,7 @@
   });
 
   applyDev();
+  renderMotion();
   renderAll();
   load();
 })();
