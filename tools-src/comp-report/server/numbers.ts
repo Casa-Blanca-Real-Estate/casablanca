@@ -9,7 +9,7 @@
 // 2026-10-29: financing, the pre-approval, the pace, what's moving them),
 // never the client's name (workspace/client.ts).
 import { compRecordFromListing, compute, parseExport, type EngineOutput } from '../engine/index.ts';
-import { engineInput, locationsFrom, removedComps, removedExportComps, workspaceComps, type ParsedImport, type WorkspaceComp } from '../workspace/engine-input.ts';
+import { emailComps, engineInput, locationsFrom, removedComps, removedExportComps, secondTierStandsIn, workspaceComps, type ParsedImport, type WorkspaceComp } from '../workspace/engine-input.ts';
 import type { CompRecord } from '../engine/index.ts';
 import type { Brief, WorkspaceState } from '../workspace/state.ts';
 import { numbersSummary } from '../workspace/summary.ts';
@@ -25,6 +25,8 @@ export { newYorkToday };
 
 export interface NeutralNumbers {
   output: EngineOutput;
+  /** What the email is built from: `output`, or with the 2nd tier standing in for an empty 1st (emailComps). */
+  emailOutput: EngineOutput;
   comps: WorkspaceComp[];
   state: WorkspaceState;
   brief: Brief;
@@ -74,8 +76,12 @@ export async function neutralNumbers(tx: Queryable, reportId: string, asOf = new
   const locations = locationsFrom(await loadGeocodes(tx, (await reportBuildings(tx, reportId)).map((b) => b.key)));
   // No prices, no deal terms: nothing here can carry the call or a target.
   const output = compute(engineInput({ asOf, intake: state.intake, comps, locations, propertyType: report.property_type }));
+  // What the email runs on: the same, unless the 1st tier is empty and the 2nd stands in (emailComps).
+  const emailOutput = secondTierStandsIn(comps)
+    ? compute(engineInput({ asOf, intake: state.intake, comps: emailComps(comps), locations, propertyType: report.property_type }))
+    : output;
   return {
-    output, comps, state, brief: report.brief ?? {}, revealed: report.revealed, removed,
+    output, emailOutput, comps, state, brief: report.brief ?? {}, revealed: report.revealed, removed,
     removedComps: removedComps(parsed, judgments), propertyType: report.property_type,
   };
 }

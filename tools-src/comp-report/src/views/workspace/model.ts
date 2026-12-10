@@ -68,6 +68,10 @@ export interface Workspace {
   openStart: (screen: StartScreen) => void;
 
   output: EngineOutput | null;
+  /** What Send's email is built from: `output`, or with the 2nd tier standing in when the 1st is empty. */
+  emailOutput: EngineOutput | null;
+  /** No comp in the 1st tier, so the email runs on the 2nd (workspace/engine-input.ts emailComps). */
+  secondTierEmail: boolean;
   engineError: string | null;
   /** The call is given or skipped, so the range shows (§3.1). */
   revealed: boolean;
