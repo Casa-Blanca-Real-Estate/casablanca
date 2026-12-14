@@ -18,7 +18,9 @@ first pass on it, the ratio set out as a formula, and exactly what's still neede
 several questions (below, "Settled by the full transcript"). Two emails asking for the rest went out
 2026-12-14 from creative@ (contents in `slice-1/README.md`). Erez's second export (Dec 14: the same summary table
 for Jun–Dec, plus the *Referral agents* change column) added nothing new, so the enquiry log is what unblocks the
-ratio.
+ratio. Derek answered the same day (categories by price, his ratio sheet, no notes kept); see
+`slice-1/README.md`, "Derek's answers". A call with Derek, Erez and Kimani on the leads-per-agent target is being
+set up.
 
 ## What Derek does by hand today
 
@@ -141,10 +143,10 @@ ratio.
 - **The enquiry log export** (12 months, with referral account, campaign, listing and spam mark): David and Erez.
   Asked 2026-12-14.
 - **Which referral accounts had which Launch neighborhoods, over time.** Ask David whether InCasa keeps it; Derek's
-  notes are the fallback. Asked 2026-12-14.
+  notes aren't kept, so InCasa is the only source for the past. Asked 2026-12-14.
 - **The target leads per agent per week, and whether it differs by category:** a decision for Erez and Derek.
-- **What A2, A3 and A4 can each take, by price;** whether rentals differ.
-- **Derek's ratio estimates per neighborhood.**
+- Whether rentals change what each category takes. (Prices answered 12-14; a new formula waits on Erez's go.)
+- **The cap behind the ratios:** how many referral accounts exist, and the most neighborhoods one should carry.
 - Why agent demand fell from about 150 to 90 agent-neighborhoods in October 2026.
 - Whether this lives in Lead Accept, or in a new Studio tool for the operations backend (Kimani leans toward a new
   tool).

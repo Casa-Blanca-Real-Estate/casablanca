@@ -118,6 +118,63 @@ so useful data only starts in January. For the past, Derek's notes are the bette
 - whether Derek still has his twice-daily notes, even rough ones going back a few months;
 - and tells him no tiers are needed.
 
+## Derek's answers (email, 2026-12-14)
+
+1. **T, the leads per agent per week:** he'd rather talk it through on a call ("pretty nuanced"). Kimani and Erez are
+   setting one up.
+2. **Categories, by lead price:**
+
+   | Category | Takes leads |
+   |---|---|
+   | A01 | $0–499,999. Up to $850K if no A02–A04 agent in that A01's neighborhood is available. Above that, the lead goes to an A02–A04 agent whatever their neighborhoods. |
+   | A02 | $0–1,199,999 |
+   | A03 | $0–2,999,999 |
+   | A04 | $500K and up |
+
+   So under-$500K leads can go to A01, A02 and A03 agents, but not A04. Derek has written a newer formula that David
+   will build once Erez says go. Whether rentals differ wasn't answered.
+3. **His ratios:** "NBHD ratios.xlsx" on Drive (file `1fCqZzUcZHEYPJiQMPY982YK2EtcYT8Ja`). It has one row per ZIP,
+   neighborhood and sub-neighborhood, each with a ratio. `derek_ratios.py` collapses it to neighborhoods and applies
+   it to the snapshots.
+   - **7:** Soho, Tribeca.
+   - **5:** Dumbo, Cobble Hill, Greenpoint, Central Park South, Midtown South.
+   - **4:** Williamsburg, Carroll Gardens, Columbia St Waterfront, Flatiron, Chinatown, Nolita, Little Italy,
+     Roosevelt Island.
+   - **3:** Gowanus, Park Slope, Windsor Terrace, Boerum Hill, Prospect Heights, Kensington, Prospect Park South,
+     Red Hook, Gramercy, Financial District, Civic Center, Stuy Town, West Village, Midtown, East Harlem, Battery
+     Park City, Long Island City.
+   - **2:** most of the rest of Brownstone Brooklyn and Manhattan below Inwood, plus Astoria.
+   - **1:** Midtown East, Upper East Side, every other Queens neighborhood, the Bronx and Staten Island.
+   - **Blank:** a few rows (LIC 11101, Elmhurst 11380, Far Rockaway).
+4. **His notes:** he deletes them as he goes. So the account history can only come from InCasa (David), or from
+   logging that starts once Launch is back on in January.
+
+**The ratios applied:**
+
+| Snapshot | Agent-neighborhoods with leads on | Account-neighborhoods to turn on (Derek's ratios) | Old 1:1 |
+|---|---|---|---|
+| Dec 9, 2:14pm | 98 in 40 neighborhoods | 289 | 98 |
+| Dec 14, 9am | 58 in 33 neighborhoods | 153 | 58 |
+| September average | 199 in 90 neighborhoods | 603 | 199 |
+
+**What this shows:**
+- **The totals are big.** On Dec 9, Soho alone would need 42 accounts (6 agents × 7) and Tribeca 35.
+- **There's probably a hidden cap.** The totals likely exceed the number of referral accounts, and Derek said about
+  10 neighborhoods on one account is a lot. So in practice the ratio is capped, either by how many accounts there are
+  or by how many neighborhoods one account can carry. Ask him what the cap is.
+- **The price cap is separate.** Upper East Side comes to 6 (6 agents × 1), but Derek keeps it at 2 because most
+  of its agents are A04. The ratio sheet doesn't capture this; the category rule above has to.
+- **No ratio below 1.** The sheet can't say "fewer accounts than agents". Forest Hills is 1, though Derek described
+  turning on about one account there whatever the agent count. Ask whether some neighborhoods should be a fixed
+  number instead of a ratio.
+
+**For the call:**
+- T, put plainly: "when is a neighborhood covered?"
+- How many referral accounts exist, and the most neighborhoods one account should carry.
+- Fixed counts versus ratios for busy neighborhoods.
+- Whether rentals change the categories.
+- When the new category formula goes live.
+
 ## Open questions this adds
 
 - Why did agent slots drop from ~150 to ~90 in October 2026?
