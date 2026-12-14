@@ -8,12 +8,15 @@ way, since it tracks different things.
 **Sources:**
 - The Granola transcript, https://notes.granola.ai/t/1117d679-43f2-4d32-81df-f4eddde18348 ("Referral agent
   neighborhood automation and ratio strategy with Derek"). Its speaker labels are unreliable.
-- Derek's Google Meet recording. The share is pending; Derek named it after neighborhoods and HomeStory. Prefer it to
-  Granola once it lands.
+- **The Meet transcript and Gemini notes** ("Conference Room 1 - 2026/12/09 12:54 EST - Notes by Gemini", a Google
+  Doc Kimani has): the whole 1h50 call, with real speaker names, including the first hour (HomeStory, tiers,
+  rent-stabilized spam) that Granola missed. **The fullest account; prefer it.** The video itself isn't shared yet.
 - The two screenshots in `screenshots/`.
 
-**Latest (2026-12-10):** David's export is the snapshot history only (no enquiries). The first pass is in
-`slice-1/README.md`: switching load, overnight lag, demand per neighborhood, and what's still needed for the ratio.
+**Latest (2026-12-14):** David's export is the snapshot history only (no enquiries). `slice-1/README.md` has the
+first pass on it, the ratio set out as a formula, and exactly what's still needed. The full transcript settled
+several questions (below, "Settled by the full transcript"). Two emails asking for the rest are drafted in
+`slice-1/README.md` and not sent: Kimani is waiting on other information first.
 
 ## What Derek does by hand today
 
@@ -78,6 +81,37 @@ way, since it tracks different things.
   - Real time is the goal. Only *pausing and unpausing leads* matters: InCasa already knows each agent's
     neighborhoods, and a change to an agent's neighborhoods doesn't need a signal.
 
+## Settled by the full transcript (read 2026-12-14)
+
+- **Tiers come from StreetEasy, not from Derek.** Each account's campaigns page shows its tier next to *Experts*
+  ("initial access"…). Erez wants a FileMaker field for it, *StreetEasy NBHD access*: a dropdown of initial, expanded
+  and full, shown as 1–3 stars on the list and the agent view. The bot reads it from the account rather than anyone
+  typing it in. Derek tells David the field and where it goes. A tier change also shows as a popup when a deal goes
+  into contract (Derek is recording that workflow for Kimani).
+- **Super pause is obsolete,** a leftover from manual assignment, and is being removed. So is the "latest summary not
+  fully reconciled" popup. *Reconciled* and *complete* are relics: the export's complete tick stops in Oct 2024.
+- **The *Referral agents* column** is this snapshot's *Referrals to turn on* minus the last snapshot's (David). Not
+  needed.
+- **Mirror agents:** an agent mirrored to a referral account gets that account's leads, and can still get leads from
+  other accounts. *Restrict to mirror* would limit them to only the mirrored account's. Not a ratio input.
+- **Categories in use:** A2, A3 and A4 (written A02, A04… in InCasa). A2 takes under $500K; A4 doesn't. The rest is
+  still to define.
+- **The ratio:** Erez calls it "an art, not a science". Derek will send his best estimate per neighborhood. Erez is
+  looking into FileMaker's export options.
+- **Rent-stabilized spam distorts lead counts.** One $199K West Village unit drew about 50 enquiries in 3 months.
+  Derek has had Launch off in West Village for about a month because of it, and reports 3–4 such listings a week
+  (Upper East Side, Midtown). The plan: the lead bot reads the listing description before accepting. Erez said to
+  match any form of "stabiliz". If the bot must accept, it marks the lead spam and leaves it unassigned. Lead Accept
+  already *flags* these (detect only, `2d771c7`, Dec 9); passing them and marking them spam is still to build. For the
+  ratio, the enquiry export needs the listing and the spam mark, so junk units can be filtered out.
+- **Account performance:** Erez wants each referral account's StreetEasy performance decile pulled into the CRM
+  instead of calculated. That's worth checking later as a ratio input: does a higher decile bring an account more
+  leads?
+- **Credentials:** Erez wants portal logins in FileMaker, not only 1Password, so the bot can read them. HomeStory
+  portal passwords should match the referral accounts' StreetEasy ones. Relevant to slice 2's sign-ins.
+- **HomeStory is out of scope.** It goes back to direct-to-agent routing by each agent's real neighborhoods and the
+  pause button. No switchboard needed.
+
 ## The plan as discussed
 
 1. **Ratio first (slice 1).**
@@ -97,13 +131,20 @@ way, since it tracks different things.
    - The summary list should show only the rows marked X, with the full list still available.
    - Stop keeping every past snapshot: the 129K rows make sorting slow.
    - A push to the service when leads are paused or unpaused.
-   - The referral accounts' tiers.
+   - The tier field (*StreetEasy NBHD access*), filled by the bot.
+   - Remove super pause and the "not fully reconciled" popup; move *Mentor view on app* to User Prefs.
 
 ## Open
 
-- Derek's ratio per neighborhood, and the tier for each referral account.
-- The export: what David can give, and in what shape.
+- **The enquiry log export** (12 months, with referral account, campaign, listing and spam mark): David and Erez.
+  Email drafted, not sent.
+- **Which referral accounts had which Launch neighborhoods, over time.** Ask David whether InCasa keeps it; Derek's
+  notes are the fallback. Email drafted, not sent.
+- **The target leads per agent per week, and whether it differs by category:** a decision for Erez and Derek.
+- **What A2, A3 and A4 can each take, by price;** whether rentals differ.
+- **Derek's ratio estimates per neighborhood.**
+- Why agent demand fell from about 150 to 90 agent-neighborhoods in October 2026.
 - Whether this lives in Lead Accept, or in a new Studio tool for the operations backend (Kimani leans toward a new
   tool).
-- What "category" means exactly (A02, A04…): price bands? Erez or Derek to confirm.
-- StreetEasy's Manage Neighborhoods page: not yet looked at by the service (a read-only look first).
+- StreetEasy's Manage Neighborhoods page: not yet looked at by the service (a read-only look first). Tiers can be read
+  there too.

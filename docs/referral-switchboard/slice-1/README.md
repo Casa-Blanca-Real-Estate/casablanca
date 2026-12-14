@@ -1,6 +1,6 @@
 # Slice 1: the ratio, first pass on David's export (2026-12-10)
 
-**State: in progress, blocked on the enquiries export.** This export gives the demand side only. A ratio needs the
+**State (2026-12-14): in progress, blocked on the enquiry log export.** This export gives the demand side only. A ratio needs the
 supply side too: leads per neighborhood, and the referral account each came through.
 
 ## What David sent
@@ -62,35 +62,66 @@ Numbers are from the last 12 months (Dec 2025 – Dec 2026, 402 snapshots), unle
    Feb and Oct 2024, at a median of 8 minutes after the snapshot. If Derek still ticked it, it would date each change.
    It doesn't help for 2025–26.
 
-## What's still needed for the ratio
+## The ratio, as a formula (2026-12-14)
 
-From David. These are unchanged from the 12-09 ask, minus the snapshot history, which this export covers:
+Kimani's framing: **referral accounts (A) supply leads; active agents (B) demand them.** For each neighborhood:
 
-1. **Enquiries, 6–12 months**, one row per lead, with:
-   - date and time;
-   - neighborhood;
-   - price;
-   - rent or sale;
-   - **the referral account it came in through**;
-   - **the campaign: Launch, Like Listings or Buildings**;
-   - who it was offered to, and who accepted.
-2. **Which referral accounts had which Launch neighborhoods, over time.** Possible sources:
-   - InCasa's referral agents panel, if it keeps history;
-   - an audit log;
-   - or, failing both, Derek's twice-daily notes.
-3. **Agents' categories** (A02, A04…) and what each takes. Tiers per referral account (Derek is sending these).
+- **B**: active agents with the neighborhood on and leads on. We have this, live and in the export.
+- **T**: the leads per agent per week that count as "enough". A business decision for Erez and Derek, possibly by
+  category.
+- **Y**: Launch leads per week from one referral account with the neighborhood on. **The missing number.**
+- **F**: leads that arrive anyway from Like Listings and Buildings. Derek leaves those on, so they're free supply.
 
-With (1) and (2), the ratio per neighborhood is roughly the target flow per agent ÷ the Launch yield per referral
-account, capped where the under-$500K share is high and few agents can take those leads. The target flow per agent
-is the open question for Erez and Derek. Until (2) exists, a rougher version uses (1) alone: leads per neighborhood
-per week against average agents on, from this file. Derek's own ratios will be the check either way.
+> **Referral accounts to turn on = (B × T − F) ÷ Y.** The ratio per agent is roughly T ÷ Y.
+
+The formula is then adjusted three ways:
+
+- **Price cap.** P is the share of a neighborhood's leads under $500K. Cap the count so those leads don't swamp the
+  few agents who can take them (Dena in Upper East Side, Midtown East and Chelsea).
+- **Tier ceiling.** Only accounts whose tier opens the neighborhood count. A low-yield neighborhood stops at whatever
+  that allows. With Derek's own numbers, Flatiron gets about 1 lead per 2 weeks with 15 accounts on, so Y ≈ 0.03 per
+  account per week. Feeding 4 agents 1 lead a week each would take about 120 accounts.
+- **Diminishing returns.** If StreetEasy splits a fixed pool across more accounts, Y falls as accounts are added.
+  Lead counts compared across different numbers of accounts on will show whether it does.
+
+**Why the campaign matters.** Launch is the only lever. Counting Like Listings and Buildings leads in Y overstates
+what switching an account on adds. Those leads belong in F instead.
+
+**Why the listing matters.** Rent-stabilized junk units (see the brief) can inflate a neighborhood's lead count many
+times over. We need to filter them out.
+
+## What's still needed
+
+| # | What | Gives | From |
+|---|---|---|---|
+| 1 | **Enquiry log, 12 months.** One row per lead: date and time, neighborhood, price, rental or sale, listing (StreetEasy ID or address and unit), **referral account it came through**, **campaign (Launch, Like Listings or Buildings)**, offered to, accepted by (or nobody), marked spam | Y, F and P | David, with Erez (he's looking into FileMaker exports) |
+| 2 | **Which referral accounts had which Launch neighborhoods, over time** | How many accounts were on when the leads came in: the bottom half of Y | David, if InCasa keeps it; else Derek's notes |
+| 3 | **T**, and whether it differs by category | The target | Erez and Derek: a decision |
+| 4 | **What A2, A3 and A4 can take, by price** | The price cap | Derek |
+| 5 | **Derek's ratio estimates per neighborhood** | The check on the data | Derek (he offered on the call) |
+
+Tiers are no longer on this list: the bot reads them from each account (see the brief).
+
+**If (2) doesn't exist:** the bot can log each account's Launch neighborhoods every day from now on, read-only, using
+the sign-ins Lead Accept already has. That logging costs Derek nothing. But Launch is all off over the holiday break,
+so useful data only starts in January. For the past, Derek's notes are the better bet.
+
+## The two emails (drafted 2026-12-14, not sent)
+
+Kimani is holding them until other information comes in.
+
+**1. To David, cc Erez: "Referral switchboard: enquiry log export".** It asks for:
+- item 1, with the referral account, campaign and listing columns marked as the ones that matter most;
+- item 2: does InCasa keep the history? If not, say so.
+
+**2. To Derek, cc Erez: "Referral switchboard: a few answers from you".** It asks for:
+- items 3–5;
+- whether Derek still has his twice-daily notes, even rough ones going back a few months;
+- and tells him no tiers are needed.
 
 ## Open questions this adds
 
 - Why did agent slots drop from ~150 to ~90 in October 2026?
 - Is a sweep of the unmapped spellings David's to do, or Derek's (they come from agents' contact cards)?
 - The NBHD Summary's own ratio field: we still don't know where it's set. Moot if the service holds the ratios.
-
-The questions from 12-09 (category meaning, tiers, mirror agents, balance/reconciled, super pause, the holiday
-break, where this lives) are still open. Kimani is back on them Monday 12-14. Derek's Meet recording hasn't
-come in yet.
+- Does an account's StreetEasy performance decile change its Y? Check once the decile is in the CRM.
