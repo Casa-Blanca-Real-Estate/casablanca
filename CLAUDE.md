@@ -10,7 +10,7 @@ next round: `docs/comp-report/feedback/2026-10-15-noble/` (its `09-plan.md` orde
 `08-claude-design-handoff.md` was the first brief for Claude Design; the design pass of the week of 11-02 works from
 `docs/comp-report/design-pass/README.md`, every surface as built, with screenshots). The demo to Erez, Hannah and Kara (2026-10-22)
 reorders it: `docs/comp-report/feedback/2026-10-22-bosses-demo/notes.md` (Kimani's decisions at its end win).
-**Deadline: in Noble's hands for agent training 2026-11-13.** **Latest (2026-12-05): Noble's second walk-through (12-04) and the plan for Tuesday 12-08's team demo and the holiday beta are in `docs/comp-report/feedback/2026-12-04-noble-sequel/notes.md`** (Dispatches 27–28 out; Monday's design calls are D-30). The schedule, its case and its risks are in `09-plan.md`, "Status and dates".
+**Deadline: in Noble's hands for agent training 2026-11-13.** **Latest (2026-12-14): Zach's walk, a real buyer report, in `docs/comp-report/feedback/2026-12-14-zach/notes.md` (calls D-31 to D-34).** Before that (2026-12-05): Noble's second walk-through (12-04) and the plan for Tuesday 12-08's team demo and the holiday beta are in `docs/comp-report/feedback/2026-12-04-noble-sequel/notes.md`** (Dispatches 27–28 out; Monday's design calls are D-30). The schedule, its case and its risks are in `09-plan.md`, "Status and dates".
 The master design is
 `docs/comp-report/01-design.md` — every comp report dispatch builds from it; `00-orientation.md`
 holds the research and sources behind it. Everything that was in flight before it
