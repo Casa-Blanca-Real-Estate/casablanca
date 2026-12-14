@@ -1,4 +1,6 @@
 import { getStore } from '@netlify/blobs';
+import { teamEditRefusal } from '../../tools-src/comp-report/server/api/team-edit.ts';
+import { productionAuthDeps } from '../../tools-src/comp-report/server/deps.ts';
 
 // Live site content editable in-platform by signed-in devs and read by everyone:
 // the next workshop card and the "What's new" changelog. Stored as a single
@@ -8,13 +10,13 @@ import { getStore } from '@netlify/blobs';
 const CORS = {
   'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN || '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Studio-Token',
   'Vary': 'Origin',
 };
 
 const KEY = 'config';
 
-const json = (body, status = 200) =>
+const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -28,8 +30,14 @@ async function read(store) {
   } catch (e) { return {}; }
 }
 
-export default async (req) => {
+export default async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+
+  // Reading is open to everyone; a change is the Studio team's only (api/team-edit.ts).
+  if (req.method === 'POST') {
+    const refused = await teamEditRefusal(req, productionAuthDeps(req), CORS);
+    if (refused) return refused;
+  }
 
   try {
     const store = getStore('cb-site');

@@ -680,6 +680,8 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
   function currentEmail(){var u=CBStudio.user;return u?String(u.email).toLowerCase():'';}
   function dnSignedIn(){try{var d=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');return !!(d&&d.token&&Date.parse(d.expiresAt)>Date.now());}catch(e){return false;}}
   function authed(){return CBStudio.isTeam();}
+  /* A change (upload, delete, edit) is the Studio team's only: the function checks the sign-in, sent as X-Studio-Token. */
+  function teamFetch(url,opts){return CBStudio.token().then(function(t){opts.headers=Object.assign({},opts.headers,t?{'X-Studio-Token':t}:{});return fetch(url,opts);});}
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function $(id){return document.getElementById(id);}
   function el(tag,cls){var n=document.createElement(tag);if(cls)n.className=cls;return n;}
@@ -1151,11 +1153,11 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     else { next.date=date; }
     if(!date){ $('wsErr').textContent='Pick a date.'; return; }
     $('wsSave').disabled=true; $('wsErr').textContent='Saving…';
-    fetch(SITE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workshop:next})})
+    teamFetch(SITE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workshop:next})})
       .then(function(r){return r.json();}).then(function(d){
         $('wsSave').disabled=false;
         if(d&&d.ok){ workshop=(d.config&&d.config.workshop)||next; renderWorkshop(); wsModal.classList.remove('open'); }
-        else{ $('wsErr').textContent='Error: '+((d&&d.error)||'save failed'); }
+        else{ $('wsErr').textContent='Error: '+((d&&(d.message||d.error))||'save failed'); }
       }).catch(function(){ $('wsSave').disabled=false; $('wsErr').textContent='Network error — backend unreachable.'; });
   };
 
@@ -1185,19 +1187,19 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     if(!date||!title){ $('clErr').textContent='Add a date and title.'; return; }
     var entry={date:date,title:title,items:items};
     $('clSave').disabled=true; $('clErr').textContent='Publishing…';
-    fetch(SITE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry:entry})})
+    teamFetch(SITE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry:entry})})
       .then(function(r){return r.json();}).then(function(d){
         $('clSave').disabled=false;
         if(d&&d.ok){ changelog=(d.config&&d.config.changelog)||[entry].concat(changelog); renderChangelog();
           $('clDate').value='';$('clTitle').value='';$('clItems').value='';$('clErr').textContent='Published ✓'; }
-        else{ $('clErr').textContent='Error: '+((d&&d.error)||'failed'); }
+        else{ $('clErr').textContent='Error: '+((d&&(d.message||d.error))||'failed'); }
       }).catch(function(){ $('clSave').disabled=false; $('clErr').textContent='Network error — backend unreachable.'; });
   };
   clList.addEventListener('click',function(e){
     var b=e.target.closest('[data-cldel]'); if(!b||!authed()) return;
     var date=b.getAttribute('data-cldel');
     if(!confirm('Delete the “'+b.getAttribute('data-cltitle')+'” update for everyone?')) return;
-    fetch(SITE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deleteChangelogDate:date})})
+    teamFetch(SITE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deleteChangelogDate:date})})
       .then(function(r){return r.json();}).then(function(d){
         if(d&&d.config&&Array.isArray(d.config.changelog)){ changelog=d.config.changelog; renderChangelog(); }
       }).catch(function(){ alert('Could not delete — backend unreachable.'); });
