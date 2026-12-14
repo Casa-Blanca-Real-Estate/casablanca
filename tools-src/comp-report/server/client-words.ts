@@ -108,11 +108,32 @@ export const CLIENT_WORDS_PROMPTS: Record<string, ClientWordsPrompt> = {
       CURRENT_HOUSE_VOICE.text,
     ].join('\n\n'),
   },
+  // Zach's report (2026-12-14): drafts and feedback told him two same-line comps had worse views and
+  // parking than the home, from listings that just didn't list them. against_the_home now leaves those
+  // out (workspace/writer-input.ts), and these say the facts are listings', with gaps.
+  'client-feedback-2026-12-14': {
+    id: 'client-feedback-2026-12-14',
+    job: 'feedback',
+    system: '',
+  },
+  'client-draft-2026-12-14': {
+    id: 'client-draft-2026-12-14',
+    job: 'draft',
+    system: '',
+  },
 };
 
+/** The rule both 2026-12-14 prompts add: no comparison the input doesn't make. */
+const LISTINGS_HAVE_GAPS = 'The comp\'s facts come from its listing, and listings leave things out. Say a comp\'s views, light, exposure, parking, outdoor space or building amenities are better or worse than the home\'s only when against_the_home or the agent\'s note for this comp says so; a feature a listing doesn\'t mention is unknown, not missing. In feedback, don\'t call the agent\'s words unsupported for leaving such a comparison out.';
+for (const id of ['client-feedback-2026-12-14', 'client-draft-2026-12-14'] as const) {
+  const before = CLIENT_WORDS_PROMPTS[id === 'client-feedback-2026-12-14' ? 'client-feedback-2026-11-06' : 'client-draft-2026-10-27']!;
+  // The rule goes in just before the house voice, which stays last.
+  CLIENT_WORDS_PROMPTS[id]!.system = before.system.replace(CURRENT_HOUSE_VOICE.text, `${LISTINGS_HAVE_GAPS}\n\n${CURRENT_HOUSE_VOICE.text}`);
+}
+
 export const CURRENT_CLIENT_WORDS_PROMPT: Record<ClientRoundKind, ClientWordsPrompt> = {
-  feedback: CLIENT_WORDS_PROMPTS['client-feedback-2026-11-06']!,
-  draft: CLIENT_WORDS_PROMPTS['client-draft-2026-10-27']!,
+  feedback: CLIENT_WORDS_PROMPTS['client-feedback-2026-12-14']!,
+  draft: CLIENT_WORDS_PROMPTS['client-draft-2026-12-14']!,
 };
 
 const list = { type: 'array', items: { type: 'string' } } as const;

@@ -2,6 +2,7 @@
 // figure the input doesn't hold is dropped, a drafted sentence with a
 // fair-housing hard term goes with it, the agent's own words get the list
 // checked in code, and the request carries nothing of the target or the call.
+import { CURRENT_HOUSE_VOICE } from './house-voice.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ClientCompInput, ClientOverviewInput } from '../workspace/client-words.ts';
@@ -67,7 +68,7 @@ test('feedback asks for more of the agent’s thinking when their points are thi
   const w: ClientWordsInput = { job: 'feedback', target: 'overview', input };
   const r = parseClientWords(JSON.stringify({ works: [], unclear: [], unsupported: [], off_voice: [], more_thinking: ['What do you make of the longer sales?'] }), w)!;
   assert.equal(r.text, 'Tell me more:\n- What do you make of the longer sales?');
-  assert.equal(CURRENT_CLIENT_WORDS_PROMPT.feedback.id, 'client-feedback-2026-11-06');
+  assert.equal(CURRENT_CLIENT_WORDS_PROMPT.feedback.id, 'client-feedback-2026-12-14');
   assert.ok(CURRENT_CLIENT_WORDS_PROMPT.feedback.system.includes('don\'t supply the points yourself'));
 });
 
@@ -80,4 +81,13 @@ test('the request: Opus 5.5 at low effort, structured output, fallbacks; no targ
   const text = req.messages[0]!.content[0]!.text;
   assert.ok(text.includes('5 Franklin #14A'));
   assert.doesNotMatch(text, /target|budget|offer_price|deal_terms/i);
+});
+
+test('the 2026-12-14 prompts: a feature a listing doesn’t mention is unknown, not missing (Zach’s report)', () => {
+  for (const job of ['draft', 'feedback'] as const) {
+    const p = CURRENT_CLIENT_WORDS_PROMPT[job];
+    assert.ok(p.id.endsWith('2026-12-14'));
+    assert.ok(p.system.includes('a feature a listing doesn\'t mention is unknown, not missing'));
+    assert.ok(p.system.trimEnd().endsWith(CURRENT_HOUSE_VOICE.text.trimEnd()), 'the house voice stays last');
+  }
 });
