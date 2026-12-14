@@ -116,8 +116,9 @@ const args = { output, result: 'with_estimates' as const, ledger: ledgerFor({ ou
 
 test('a range end written at another rounding is found, with the range’s own figure', () => {
   const found = roundingFindings('Recent sales put 17L’s value between $4.225M and $4.9M.', args);
-  assert.deepEqual(found.map((f) => [f.text, f.expected, f.end]), [['$4.225M', '$4.23M', 'low'], ['$4.9M', '$4.92M', 'high']]);
-  assert.equal(found[1]!.index, 'Recent sales put 17L’s value between $4.225M and '.length);
+  // $4.225M is the low end written more finely than $4.23M: right, so not flagged (Zach's 5H, 2026-12-14).
+  assert.deepEqual(found.map((f) => [f.text, f.expected, f.end]), [['$4.9M', '$4.92M', 'high']]);
+  assert.equal(found[0]!.index, 'Recent sales put 17L’s value between $4.225M and '.length);
   assert.deepEqual(roundingFindings('Between $4.23M and $4.92M, or $4.9 million at the top.', args).map((f) => f.text), ['$4.9 million']);
   assert.deepEqual(roundingFindings('Between $4.23M and $4.92M.', args), [], 'the range’s own figures');
   assert.deepEqual(roundingFindings('PRICE PER SQ FT FOR 17L\n$2,400 - $4.8M\n$2,450 - $4.9M\n$2,457 - $4.92M\n\nAt most $4.9M.', args).map((f) => [f.text, f.index]),
@@ -126,7 +127,7 @@ test('a range end written at another rounding is found, with the range’s own f
   assert.deepEqual(roundingFindings('Between $4.2M and $4.9M.', args).map((f) => f.text), ['$4.9M']);
   // Nor is a figure that reads as the agent's own number: here, $4.85M.
   const theirs = ledgerFor({ output, result: 'with_estimates', comps, intake: SAMPLE_INTAKE, agentFigures: [4_850_000] });
-  assert.deepEqual(roundingFindings('Between $4.225M and $4.9M.', { ...args, ledger: theirs }).map((f) => f.text), ['$4.225M']);
+  assert.deepEqual(roundingFindings('Between $4.23M and $4.9M.', { ...args, ledger: theirs }).map((f) => f.text), []);
   assert.deepEqual(roundingFindings('The comps say $4.9M.', { ...args, output: compute(engineInput({ asOf: '2026-09-29', intake: SAMPLE_INTAKE, comps: [] })) }), [], 'no range, nothing to round to');
 });
 
@@ -191,4 +192,32 @@ test('fixing both of the handoff’s issues — the rounding and the missing siz
   assert.ok(fixed.includes(fixedHeadline));
   assert.deepEqual(roundingFindings(fixed, args), []);
   assert.deepEqual(qaStatus(draftChecks({ text: fixed, headline: fixedHeadline, ledger, result: 'with_estimates', output, sample: false })), { ready: true, line: 'Ready to send' });
+});
+
+test('a unit is a name, not a figure: #16M, or 16M when a comp is unit 16M (Zach’s report, 2026-12-14)', () => {
+  const units = { ...ledger, names: [...ledger.names, '55 East End Avenue #16M'] };
+  const caught = (text: string) => unmatchedNumbers(text, units).map((n) => n.text);
+  assert.deepEqual(caught('Compare #16M, two floors up.'), []);
+  assert.deepEqual(caught('16M sold at the top of the range.'), []);
+  assert.deepEqual(caught('It could go for $16M.'), ['$16M'], 'a dollar figure is still a figure');
+  assert.deepEqual(caught('Unit #22M is another line.'), [], 'after a #, whatever the unit');
+});
+
+test('Zach’s false alarms (2026-12-14): the ask less the range or his figures, and an end written finely, aren’t flagged', () => {
+  const ask = 4_995_000;
+  const intake = { ...SAMPLE_INTAKE, askingPrice: { value: ask, asOf: '2026-09-29' } } as typeof SAMPLE_INTAKE;
+  const ledger = ledgerFor({ output, result: 'with_estimates', comps, intake, agentFigures: [4_950_000, 4_900_000] });
+  const caught = (text: string) => unmatchedNumbers(text, ledger).map((n) => n.text);
+  // His headline's shape: "it looks roughly $45K–$95K above market", the ask less his own two figures.
+  assert.deepEqual(caught('My read on the $4.995M ask: it looks roughly $45K–$95K above market.'), []);
+  // The ask less the range's low end as the email writes it ($4,225,352 is "$4.23M"): $765K.
+  assert.deepEqual(caught('The ask is about $765K over the bottom of the range.'), []);
+  // The ask less the range's high end rounded the way people do ($4.92M): $75K.
+  assert.deepEqual(caught('About $75K over the top.'), []);
+  // The ask less the range's high end ($4,915,912): $79K.
+  assert.deepEqual(caught('The ask is about $79K over the top of the range.'), []);
+  assert.deepEqual(caught('The ask is about $60K over.'), ['$60K'], 'a gap that is none of these is still caught');
+  // An end written more finely than the range's own figure ($4.916M for $4.92M) is right.
+  assert.deepEqual(roundingFindings('Up to $4.916M.', { ...args, ledger }), []);
+  assert.deepEqual(roundingFindings('Up to $4.9M.', args).map((f) => f.text), ['$4.9M'], 'less finely is still a rounding');
 });

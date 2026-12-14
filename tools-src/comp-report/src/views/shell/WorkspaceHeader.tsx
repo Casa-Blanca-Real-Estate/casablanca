@@ -2,7 +2,7 @@
 // masthead is the target property: "← Reports", the address large and heavy, ✎ Edit (the New comp window as
 // Edit details) and All details ▾ (every fact, in a white panel under it), and the line under the address with
 // the save status. Under it the step tabs (1 Add comps · 2 Sort · 3 Findings · 4 Send), with what's left and
-// the next button at the right (Next: Sort →, Review comps →, Findings →, Send →, or Send's step button).
+// the next button at the right (Next: Sort →, Review comps →, Findings →, Email →, or Send's step button).
 import { useState, type ReactNode } from 'react';
 import { readinessLine, skipQuestion } from '../workspace/screens.ts';
 import type { ScreenId } from '../workspace/screens.ts';

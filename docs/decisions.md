@@ -27,6 +27,7 @@ pic roster) can run now. One setting of yours unlocks more: the Jev key, for Dis
 | D-28 | Noble's walk-through: 28 calls (NB-1 to NB-10 answered 2026-10-21, NB-23 on 2026-10-27, NB-14 A and NB-15 A on 2026-10-29; the rest of NB-11 to NB-28 open, plus NB-29, buyer urgency) | Soon — Phase A builds on the defaults | Quick each | Dispatches 15–24 |
 | D-29 | The bosses' demo: what changes (answered 2026-10-22) | Now — Dispatches 25 and 26 build on it | — | Dispatches 25, 26 |
 | D-30 | Noble's second walk: Monday's design calls (NS-20 to NS-27) | Now — Monday 12-07, before Tuesday's team demo | Quick each | Dispatch 25/26 order; the beta |
+| D-31 to D-34 | Zach's walk (2026-12-14): the step's label, the deeper data, picking comps for the email, the flow's length | Soon — the holiday beta | Quick (31, 33), Think (32, 34) | ZS-3 to ZS-7 |
 
 Answered on 2026-09-29: D-1 to D-11, D-13, D-14, D-16, D-18 to D-23. They're in **Resolved**, with where
 each was applied.
@@ -165,6 +166,19 @@ Human Rights Law: `tools-src/comp-report/workspace/fair-housing.ts` (version `fh
 work, so the block can be loosened where it's needed: this line is that note. Q1 (who reviews the list) is open.
 
 ---
+
+### D-31 to D-34 · Zach's walk: the calls it raised
+`Soon — during the holiday beta` · `Quick (D-31, D-33) · Think (D-32, D-34)`
+
+Zach Spiess ran a real buyer report (12-13) and walked Kimani through it (12-14). Findings and what was built:
+`docs/comp-report/feedback/2026-12-14-zach/notes.md`.
+
+| # | Call | Recommended | Your answer |
+|---|---|---|---|
+| D-31 (ZS-3) | The progress row's 4th step: "Email" (built), "Review & send", or "The email"? | Email | *type here* |
+| D-32 (ZS-4) | The deeper data: a PDF the agent attaches, or a link to a read-only page; which pieces (the comp table, the home's listing history, price by contract date); and one chart in the email (the home's listing history?). With Noble and Hannah | Settle the pieces with Noble and Hannah first; then a link page | *type here* |
+| D-33 (ZS-5) | Build the email-comps picker as planned (`email-comps-plan.md`): the agent ticks comps at any tier, the tiers stay the default and keep driving the range | Yes; same box for an added 2nd-tier comp, no cap | *type here* |
+| D-34 (ZS-7) | Is the flow too long? Zach's 5H report: 61 min to Send (details 12, add comps 19, Sort 22, your number 7). What did agents say at the holiday party? | Wait for the party's answers; tags are already your rework | *type here* |
 
 ### D-30 · Noble's second walk: Monday's design calls
 `Now — Monday 2026-12-07, at the office` · `Quick each`

@@ -1,22 +1,12 @@
 {
   "repo": "https://github.com/Casa-Blanca-Real-Estate/casablanca",
   "newIds": [
-    "CR-15",
-    "CR-16",
-    "CR-17",
-    "LA-1",
-    "LA-3",
-    "LA-4",
-    "LA-5",
-    "LA-6",
-    "LA-7",
-    "LT-3",
-    "LT-4",
-    "LT-5",
-    "LT-6",
-    "LT-7",
-    "LT-8",
-    "LT-9"
+    "CR-18",
+    "CR-19",
+    "CR-20",
+    "CR-21",
+    "TD-30",
+    "TD-31"
   ],
   "topics": [
     {
@@ -799,6 +789,112 @@
             ]
           ],
           "source": "#168 · #167"
+        },
+        {
+          "id": "CR-18",
+          "q": "Label the progress row's 4th step: Email, Review & send, or The email?",
+          "short": "The Send step's label",
+          "quick": true,
+          "needsYou": true,
+          "context": "<p>Zach took \"Send\" for a button that sends the email (6 rage clicks in PostHog). #217 renames it <strong>Email</strong> (and Findings' button to \"Email →\") and underlines the step you're on instead of boxing it. D-31, ZS-3 in <a href=\"{repo}/docs/comp-report/feedback/2026-12-14-zach/notes.md\">Zach's notes</a>.</p>",
+          "options": [
+            [
+              "A",
+              "Email",
+              "as built in #217",
+              true
+            ],
+            [
+              "B",
+              "Review & send",
+              ""
+            ],
+            [
+              "C",
+              "The email",
+              ""
+            ]
+          ],
+          "source": "#217"
+        },
+        {
+          "id": "CR-19",
+          "q": "Build the email-comps picker: the agent ticks which comps go in the email, at any tier?",
+          "short": "Pick comps for the email",
+          "quick": true,
+          "needsYou": true,
+          "context": "<p>Zach wanted 2nd-tier comps in his email and couldn't add them. Plan: <a href=\"{repo}/docs/comp-report/feedback/2026-12-14-zach/email-comps-plan.md\">email-comps-plan.md</a>. The tiers stay the default and keep driving the range; a rail card on Send lets the agent add, drop or swap. About a day. Recommended with it: an added 2nd-tier comp gets the same box, no label; no cap (a soft note past 6). D-33.</p>",
+          "options": [
+            [
+              "A",
+              "Yes, build it as planned",
+              "",
+              true
+            ],
+            [
+              "B",
+              "Yes, with changes",
+              "say which in the note"
+            ],
+            [
+              "C",
+              "Not now",
+              ""
+            ]
+          ],
+          "source": "#217"
+        },
+        {
+          "id": "CR-20",
+          "q": "The deeper data: a PDF the agent attaches, or a link to a read-only page? And which pieces?",
+          "short": "Deeper data: PDF or link",
+          "quick": false,
+          "needsYou": true,
+          "context": "<p>Zach sent his clients a ChatGPT-made 2-page PDF (comp table, charts) instead of our email. Candidates, in order: every comp in one table; the home's own listing history (one chart in the email?); price by contract date with peak seasons. Settle the pieces with Noble and Hannah first. D-32, ZS-4 in <a href=\"{repo}/docs/comp-report/feedback/2026-12-14-zach/notes.md\">Zach's notes</a>; his PDF is in the project files, zach-feedback-2026-12-14/from-zach/.</p>",
+          "options": [
+            [
+              "A",
+              "A link to a read-only page",
+              ""
+            ],
+            [
+              "B",
+              "A PDF the agent attaches",
+              ""
+            ],
+            [
+              "C",
+              "Both",
+              ""
+            ],
+            [
+              "D",
+              "Neither for now",
+              ""
+            ]
+          ],
+          "source": "#217"
+        },
+        {
+          "id": "CR-21",
+          "q": "Is the comp report flow too long? What did agents say at the holiday party?",
+          "short": "Is the flow too long?",
+          "quick": false,
+          "needsYou": true,
+          "context": "<p>Zach's 5H report: 61 min to reach Send (details 12, add comps 19, Sort 22, your number 7), 71 to copy. His 12-12 report: 56 min. Noble's 12-09 comp: ~8 min. Write what agents said in the note. D-34.</p>",
+          "options": [
+            [
+              "A",
+              "Too long: cut steps",
+              "say where in the note"
+            ],
+            [
+              "B",
+              "Fine for now",
+              ""
+            ]
+          ],
+          "source": "#217"
         }
       ],
       "settled": [
@@ -1173,6 +1269,36 @@
             ]
           ],
           "source": "#154"
+        },
+        {
+          "id": "TD-30",
+          "q": "Review and merge #217, then release it",
+          "short": "Merge and release #217",
+          "quick": true,
+          "needsYou": true,
+          "context": "<p>Zach's walk: Copy is held only by what can't go to a client; a greyed Copy says why when pressed; the Send step reads Email; Hubert no longer claims worse views or parking from what a listing left out. Merging isn't deploying: it needs the release too.</p>",
+          "options": [
+            [
+              "A",
+              "Done"
+            ]
+          ],
+          "source": "#217"
+        },
+        {
+          "id": "TD-31",
+          "q": "Ask Zach what came up empty on 12-12 (\"clicked send to email and the content wasn't there\")",
+          "short": "Ask Zach: the empty email",
+          "quick": true,
+          "needsYou": true,
+          "context": "<p>His 12-12 report (493eca81) copied Full four times between 9:03 and 9:09 ET; not reproduced. Ask what he pasted into and where it came up empty. ZS-8.</p>",
+          "options": [
+            [
+              "A",
+              "Done"
+            ]
+          ],
+          "source": "#217"
         }
       ],
       "settled": [
@@ -1715,6 +1841,13 @@
     }
   ],
   "changes": [
+    {
+      "date": "2026-12-14",
+      "label": "Mon Dec 14",
+      "items": [
+        "From Zach's walk (#217): CR-18 the Send step's label, CR-19 the email-comps picker, CR-20 the deeper data (PDF or link), CR-21 the flow's length. To-dos TD-30 (merge and release #217) and TD-31 (ask Zach about the empty email)."
+      ]
+    },
     {
       "date": "2026-11-19",
       "label": "Thu Nov 19",

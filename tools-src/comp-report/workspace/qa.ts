@@ -126,6 +126,18 @@ export function ledgerFor(args: {
   }
   for (const v of args.agentFigures ?? []) add(v, 'usd', 'a figure you gave', 'agent');
 
+  // How far the ask sits from the range and from the agent's own figures: "$45K–$95K above market"
+  // is the ask less the range's ends (Zach's 5H headline, 2026-12-14). A gap of two known figures is known.
+  const ask = i.askingPrice?.value;
+  if (ask) {
+    // The range's ends as they are, as the email writes them, and rounded the way people round them: Zach's
+    // range started at $999,000, which he and Hubert called $1M, so the ask less it was "$95K".
+    const ends = [r.range?.low.value, r.range?.high.value].filter((v): v is number => typeof v === 'number');
+    const shown = ends.flatMap((v) => [moneyTokens(clientPrice(v))[0]?.value, Math.round(v / 5_000) * 5_000, Math.round(v / 10_000) * 10_000]);
+    const marks = [...ends, ...shown, ...(args.agentFigures ?? [])];
+    for (const m of marks) if (m && m !== ask) add(Math.abs(ask - m), 'usd', 'the gap between the ask and the range or your figure', 'fact');
+  }
+
   const names = [
     ...h.names.map((n) => `${n.address ?? ''} ${n.unit ?? ''}`),
     ...args.comps.map(compName),
@@ -474,7 +486,9 @@ export function roundingFindings(text: string, args: { output: EngineOutput; res
     const lineStart = text.lastIndexOf('\n', t.index) + 1;
     const lineEnd = text.indexOf('\n', t.index);
     if (TABLE_LINE.test(text.slice(lineStart, lineEnd < 0 ? text.length : lineEnd))) continue;
-    const hits = ends.filter((e) => readsAs(t, e.value) && normalMoney(t.text) !== e.figure);
+    // Flagged only when written less precisely than the range's own figure ("$4.9M" for $4.92M). The
+    // exact end written more finely ("$1.025M" where the range says $1.03M) is right (Zach's 5H, 2026-12-14).
+    const hits = ends.filter((e) => readsAs(t, e.value) && normalMoney(t.text) !== e.figure && t.step > (moneyTokens(e.figure)[0]?.step ?? 0));
     if (!hits.length) continue;
     const e = hits.sort((a, b) => Math.abs(a.value - t.value) - Math.abs(b.value - t.value))[0]!;
     // The price table's steps are round by design ($4.9M at $2,450 a foot), so they don't count here.

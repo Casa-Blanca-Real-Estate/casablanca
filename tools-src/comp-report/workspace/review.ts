@@ -240,7 +240,7 @@ export function reviewInput(args: {
       source: SOURCE_WORDS[comp.judgment?.source.kind ?? 'export'],
       facts: sized ? facts : Object.fromEntries(Object.entries(facts).filter(([k]) => k !== 'price_per_sqft')),
       features,
-      against_the_home: comparisons.map(againstHome).filter((x): x is string => Boolean(x)),
+      against_the_home: comparisons.map((k) => againstHome(k, { sameBuilding: out?.flags.same_building_as_subject ?? false })).filter((x): x is string => Boolean(x)),
       checks: (out?.checks ?? []).filter((k) => k.status === 'flagged').map((k) => k.message),
     },
   };

@@ -84,9 +84,23 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** Factors whose difference, better or worse, is worth a comp's line; the rest (equipment, policies, recency) aren't. */
 const QUALITATIVE = new Set(['views', 'outdoor_space', 'service_level', 'amenities', 'unit_type', 'building_era', 'parking']);
 
-/** The engine's comparison against the home, in words — only its own measurements, never a new figure. */
-export function againstHome(k: ComparisonOut): string | null {
+/** What a comp in the home's own building shares with it, whatever its listing lists (Zach's report, 2026-12-14). */
+const BUILDING_WIDE = new Set(['service_level', 'amenities', 'building_era', 'parking']);
+
+/**
+ * The engine's comparison against the home, in words — only its own measurements, never a new figure.
+ *
+ * A better-or-worse that's only as good as a listing's tags stays out (Zach's report, 2026-12-14: the
+ * writer told his client two same-line comps had worse views and parking than the home, because their
+ * listings didn't list the water view or the garage the agent gave the home). Out: a qualitative
+ * difference that rests on what a listing didn't list (confidence approx), and in the home's own
+ * building, the building's things (door, amenities, era, parking) and the views, which the floor and
+ * the agent's note say better than two listings' tags.
+ */
+export function againstHome(k: ComparisonOut, opts: { sameBuilding?: boolean } = {}): string | null {
   if (k.status !== 'compared') return null;
+  if (opts.sameBuilding && (BUILDING_WIDE.has(k.factor) || k.factor === 'views')) return null;
+  if (QUALITATIVE.has(k.factor) && k.confidence === 'approx') return null;
   const n = k.units === null ? null : Math.abs(k.units);
   // Signed so positive means the comp is worse: subject minus comp for area, rooms and floors; comp minus subject for carry.
   const worse = (k.units ?? 0) > 0;
@@ -154,7 +168,7 @@ export function writerInput(args: {
       tier: out.tier === 'primary' ? 'primary' : 'secondary',
       ...(out.anchor ? { closest_comp: true as const } : {}),
       facts,
-      against_the_home: pr.comparisons.map(againstHome).filter((x): x is string => Boolean(x)),
+      against_the_home: pr.comparisons.map((k) => againstHome(k, { sameBuilding: out.flags.same_building_as_subject })).filter((x): x is string => Boolean(x)),
       agent_note: note,
       agent_tags: comp.judgment?.tags ?? [],
     };
