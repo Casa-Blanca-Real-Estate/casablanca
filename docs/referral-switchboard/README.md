@@ -15,8 +15,10 @@ way, since it tracks different things.
 
 **Latest (2026-12-14):** David's export is the snapshot history only (no enquiries). `slice-1/README.md` has the
 first pass on it, the ratio set out as a formula, and exactly what's still needed. The full transcript settled
-several questions (below, "Settled by the full transcript"). Two emails asking for the rest are drafted in
-`slice-1/README.md` and not sent: Kimani is waiting on other information first.
+several questions (below, "Settled by the full transcript"). Two emails asking for the rest went out
+2026-12-14 from creative@ (contents in `slice-1/README.md`). Erez's second export (Dec 14: the same summary table
+for Jun–Dec, plus the *Referral agents* change column) added nothing new, so the enquiry log is what unblocks the
+ratio.
 
 ## What Derek does by hand today
 
@@ -137,9 +139,9 @@ several questions (below, "Settled by the full transcript"). Two emails asking f
 ## Open
 
 - **The enquiry log export** (12 months, with referral account, campaign, listing and spam mark): David and Erez.
-  Email drafted, not sent.
+  Asked 2026-12-14.
 - **Which referral accounts had which Launch neighborhoods, over time.** Ask David whether InCasa keeps it; Derek's
-  notes are the fallback. Email drafted, not sent.
+  notes are the fallback. Asked 2026-12-14.
 - **The target leads per agent per week, and whether it differs by category:** a decision for Erez and Derek.
 - **What A2, A3 and A4 can each take, by price;** whether rentals differ.
 - **Derek's ratio estimates per neighborhood.**

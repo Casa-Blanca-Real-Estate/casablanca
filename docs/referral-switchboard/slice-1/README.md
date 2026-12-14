@@ -106,13 +106,12 @@ Tiers are no longer on this list: the bot reads them from each account (see the 
 the sign-ins Lead Accept already has. That logging costs Derek nothing. But Launch is all off over the holiday break,
 so useful data only starts in January. For the past, Derek's notes are the better bet.
 
-## The two emails (drafted 2026-12-14, not sent)
-
-Kimani is holding them until other information comes in.
+## The two emails (sent 2026-12-14 from creative@)
 
 **1. To David, cc Erez: "Referral switchboard: enquiry log export".** It asks for:
 - item 1, with the referral account, campaign and listing columns marked as the ones that matter most;
-- item 2: does InCasa keep the history? If not, say so.
+- item 2: does InCasa keep the *Referral agents* panel per snapshot? If so, export that table, and the *Qualified
+  agents at time of snapshot* table with categories. If not, say so.
 
 **2. To Derek, cc Erez: "Referral switchboard: a few answers from you".** It asks for:
 - items 3–5;
