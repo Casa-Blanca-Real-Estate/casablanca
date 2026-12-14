@@ -153,6 +153,7 @@ export function unmatchedNumbers(text: string, ledger: Ledger): UnmatchedNumber[
   // A link's digits (a listing id) aren't figures.
   const scan = blank(text, ledger.frame).replace(/https?:\/\/\S+/g, (u) => ' '.repeat(u.length));
   const nameNumbers = new Set(ledger.names.flatMap((n) => n.match(/\d+/g) ?? []).map(Number));
+  const unitNames = new Set(ledger.names.flatMap((n) => n.match(/\b\d+[a-z]{1,2}\b/gi) ?? []).map((u) => u.toLowerCase()));
   const out: UnmatchedNumber[] = [];
   const dated: Array<[number, number]> = [];
   for (const m of scan.matchAll(DATE)) {
@@ -169,6 +170,8 @@ export function unmatchedNumbers(text: string, ledger: Ledger): UnmatchedNumber[
   for (const t of tokens(scan)) {
     if (dated.some(([a, b]) => t.index >= a && t.index < b)) continue;
     if (t.kind === 'bare' && nameNumbers.has(t.value)) continue;
+    // A unit is a name, not a figure: "#16M", or "16M" when a comp's unit is 16M (Zach's report, 2026-12-14).
+    if (!t.text.startsWith('$') && (scan[t.index - 1] === '#' || unitNames.has(t.text.toLowerCase()))) continue;
     if (ledger.numbers.some((k) => matches(t, k))) continue;
     out.push({ text: t.text, index: t.index, context: around(text, t.index, t.text.length) });
   }

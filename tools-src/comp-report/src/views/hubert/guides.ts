@@ -26,7 +26,7 @@ export const STEP_NOW: Record<GuideStep, { name: string; todo: string }> = {
   review: { name: 'Sort · One comp at a time', todo: 'Look at the listing, compare it to the home, then tier it.' },
   gate: { name: 'Your number', todo: 'Give your own read of the value before you see the range.' },
   findings: { name: 'Findings', todo: 'Check what sets the low and the high end of the range.' },
-  send: { name: 'Send', todo: 'Write your lines, check the email, then copy it into Gmail.' },
+  send: { name: 'Email', todo: 'Write your lines, check the email, then copy it into Gmail.' },
   done: { name: 'Done', todo: 'Mark it as sent once it’s gone. You can reopen it to edit.' },
 };
 
@@ -62,7 +62,7 @@ const GUIDES: Record<GuideStep, (side: 'buyer' | 'seller') => Omit<Guide, 'step'
       : 'The range from your comps, on the facts and with your estimates. Check what sets the low and the high end, and where the client’s target sits against them. Ask me what any figure means.',
   }),
   send: () => ({
-    title: 'Send',
+    title: 'Email',
     text: 'The client email. Write your lines (how you chose the comps, what to consider, the next step), check the Designed email, then copy it into Gmail. Tell me what you want it to say and I’ll change the words.',
   }),
   done: () => ({

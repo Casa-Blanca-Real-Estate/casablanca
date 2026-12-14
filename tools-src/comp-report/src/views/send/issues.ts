@@ -34,7 +34,12 @@ export interface SendIssue {
   /** 1, 2, 3…: the panel's number and the annotation's. */
   n: number;
   text: string;
-  /** Holds Copy until it's fixed or answered: the "N to fix". A note doesn't. */
+  /**
+   * Holds Copy until it's fixed: the "N to fix". Only what can't go to a client (Zach's call, 2026-12-14):
+   * appraisal language, a fair-housing term, a placeholder or a missing name, headline or disclaimer.
+   * The rest (a number QA can't trace, a rounding, the estimates note, a near fair-housing term) is
+   * "to check": listed and marked, never in the way of Copy.
+   */
   blocking: boolean;
   /** Can't be answered away (§9.3): the red underline. */
   hard: boolean;
@@ -108,7 +113,7 @@ export function sendIssues(a: IssueArgs): SendIssue[] {
             text: fig
               ? `${says(headline)} ${i.text}; the range’s ${fig.end} end is ${fig.figure}. Use the range’s figure.`
               : `${i.text} doesn’t match the comps, the facts or anything you stated. Edit it, or say whose it is.`,
-            blocking: true, hard: false, body, headline, target: body.length || headline.length ? null : 'subject',
+            blocking: false, hard: false, body, headline, target: body.length || headline.length ? null : 'subject',
             fix: fig ? { kind: 'replace', to: fig.figure } : null, answers: ['attributed', 'acknowledged'],
           });
         }
@@ -140,7 +145,7 @@ export function sendIssues(a: IssueArgs): SendIssue[] {
             text: level === 'hard'
               ? `Take out “${i.text}”: fair housing (${i.note}). Describe the home and the market, not who it suits.`
               : `Check “${i.text}”: it’s close to a fair-housing term. Keep it only if it’s about the property.`,
-            blocking: true, hard: level === 'hard', body: spans(a.body), headline: spans(a.headline), target: 'subject',
+            blocking: level === 'hard', hard: level === 'hard', body: spans(a.body), headline: spans(a.headline), target: 'subject',
             fix: null, answers: level === 'hard' ? [] : ['acknowledged'],
           });
         }
@@ -158,7 +163,7 @@ export function sendIssues(a: IssueArgs): SendIssue[] {
         list.push({
           key: 'estimates',
           text: sizeOnly ? 'The email uses your size estimate and doesn’t say so.' : 'The email uses your estimates and doesn’t say so.',
-          blocking: true, hard: false, body: [], headline: [], target: 'end',
+          blocking: false, hard: false, body: [], headline: [], target: 'end',
           fix: missing.length ? { kind: 'estimates', sentences: missing } : null, answers: [],
         });
         break;
@@ -180,7 +185,7 @@ export function sendIssues(a: IssueArgs): SendIssue[] {
     const expected = (rHead.find((f) => f.text === text) ?? rBody.find((f) => f.text === text))!.expected;
     list.push({
       key, text: `${says(headline)} ${text}; the range is ${expected}. Round it the same way.`,
-      blocking: true, hard: false, body, headline, target: null, fix: { kind: 'replace', to: expected }, answers: ['acknowledged'],
+      blocking: false, hard: false, body, headline, target: null, fix: { kind: 'replace', to: expected }, answers: ['acknowledged'],
     });
   }
 
@@ -214,12 +219,12 @@ export function sendIssues(a: IssueArgs): SendIssue[] {
     .map(({ i }, k) => ({ ...i, n: k + 1 }));
 }
 
-/** "2 to fix"; with only notes left, "Ready, with a note"; with none, "Ready to send". */
+/** "2 to fix"; with only things to check left, "Ready · 1 to check"; with none, "Ready to send". */
 export function issuesHeading(issues: SendIssue[]): string {
   const fix = issues.filter((i) => i.blocking).length;
   if (fix) return `${fix} to fix`;
   const notes = issues.length;
-  if (notes) return notes === 1 ? 'Ready, with a note' : `Ready, with ${notes} notes`;
+  if (notes) return `Ready · ${notes} to check`;
   return 'Ready to send';
 }
 

@@ -192,3 +192,12 @@ test('fixing both of the handoff’s issues — the rounding and the missing siz
   assert.deepEqual(roundingFindings(fixed, args), []);
   assert.deepEqual(qaStatus(draftChecks({ text: fixed, headline: fixedHeadline, ledger, result: 'with_estimates', output, sample: false })), { ready: true, line: 'Ready to send' });
 });
+
+test('a unit is a name, not a figure: #16M, or 16M when a comp is unit 16M (Zach’s report, 2026-12-14)', () => {
+  const units = { ...ledger, names: [...ledger.names, '55 East End Avenue #16M'] };
+  const caught = (text: string) => unmatchedNumbers(text, units).map((n) => n.text);
+  assert.deepEqual(caught('Compare #16M, two floors up.'), []);
+  assert.deepEqual(caught('16M sold at the top of the range.'), []);
+  assert.deepEqual(caught('It could go for $16M.'), ['$16M'], 'a dollar figure is still a figure');
+  assert.deepEqual(caught('Unit #22M is another line.'), [], 'after a #, whatever the unit');
+});

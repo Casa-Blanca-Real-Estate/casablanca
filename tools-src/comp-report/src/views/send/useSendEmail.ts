@@ -182,7 +182,8 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   const signatureName = ws.agentCard?.name || ws.agentName || signedAs || '';
   const issues = sendIssues({ checks, body: shown.text, headline, ledger, output: o, result, acks, signer: signatureName });
   const status = qaStatus(checks);
-  const copyable = status.ready && issues.every((i) => !i.blocking);
+  // Only what can't go to a client holds Copy (Zach's walk, 2026-12-14); the rest is listed to check (send/issues.ts).
+  const copyable = issues.every((i) => !i.blocking);
   // The writer's headlines, cut to lead-ins (the design pass): the ones that don't lead into a price drop out.
   const writerPicks = written ? written.headlines.map(leadIn).filter((x): x is string => Boolean(x)) : [];
   const headlinePicks = writerPicks.length ? [...new Set(writerPicks)] : codeDrafts;

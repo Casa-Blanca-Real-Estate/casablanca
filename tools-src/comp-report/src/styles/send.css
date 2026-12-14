@@ -395,3 +395,17 @@ label.se-field { display: flex; flex-direction: column; gap: 6px; font-size: 13p
 .se-done-more { display: flex; justify-content: center; gap: 24px; font-size: 12px; }
 .se-done-more .link:disabled { opacity: .4; cursor: default; }
 .se-optional { margin-left: 6px; font-weight: 400; font-size: 11px; letter-spacing: .04em; text-transform: none; color: #8a877f; }
+
+/* A greyed Copy still answers a press (Zach's walk, 2026-12-14): it says why, and marks what's in the way. */
+.btn.se2-lock.se2-why-on, .btn.se2-lock.se2-why-on:hover { cursor: pointer; }
+.btn.primary.se2-lock:not(:disabled):hover, .sh-steps .btn.primary.se2-lock:not(:disabled):hover { background: #dddbd5; color: #555550; border-color: #dddbd5; }
+.se2-why {
+  margin: 10px 0 0; padding: 10px 12px; font-size: 12px; line-height: 1.5; color: var(--cb-black);
+  background: var(--cb-highlight); border-left: 3px solid var(--cb-red);
+  animation: se2-why-in .25s ease-out;
+}
+.se2-why-list { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.se2-why-list li { display: flex; gap: 8px; align-items: flex-start; }
+.se2-issue.se2-hot { outline: 2px solid var(--cb-red); outline-offset: 4px; animation: se2-hot 1.2s ease-out 2; }
+@keyframes se2-why-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes se2-hot { 0% { background: transparent; } 30% { background: var(--cb-highlight); } 100% { background: transparent; } }

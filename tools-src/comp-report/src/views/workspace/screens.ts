@@ -27,7 +27,8 @@ export const PROGRESS: { id: ProgressId; n: number; label: string }[] = [
   { id: 'comps', n: 1, label: 'Add comps' },
   { id: 'sort', n: 2, label: 'Sort' },
   { id: 'findings', n: 3, label: 'Findings' },
-  { id: 'send', n: 4, label: 'Send' },
+  // "Email", not "Send": agents took the step for a send button (Zach's walk, 2026-12-14). The screen's id stays send.
+  { id: 'send', n: 4, label: 'Email' },
 ];
 
 export function progressStep(screen: ScreenId): ProgressId {

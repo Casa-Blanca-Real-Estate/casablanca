@@ -575,7 +575,10 @@ body:has(.nc-hub.resizing) .sh-page { transition: none; }
 .sh-steps .sh-step:hover:not([aria-disabled='true']) { color: var(--cb-black); background: #f1effa; }
 .sh-steps .sh-step .sh-step-n { width: 20px; height: 20px; background: transparent; color: currentColor; border: 1px solid currentColor; font-size: 11px; }
 .sh-steps .sh-step.done { color: #3a3a3a; }
-.sh-steps .sh-step.current { color: var(--cb-black); font-weight: 800; font-size: 14px; background: #fff; border-color: var(--cb-black); padding: 8px 12px; }
+.sh-steps .sh-step.current { color: var(--cb-black); font-weight: 800; font-size: 14px; background: none; border-color: transparent; padding: 8px 12px; }
+/* The step you're on reads as a place, not a button (Zach's walk, 2026-12-14: he pressed "Send" to send): an underline, no box. */
+.sh-steps .sh-step.current { box-shadow: inset 0 -2px 0 var(--cb-black); cursor: default; }
+.sh-steps .sh-step.current:hover { background: none; }
 .sh-steps .sh-step.current .sh-step-n { width: 20px; height: 20px; background: transparent; color: var(--cb-black); border-color: var(--cb-black); font-size: 11px; }
 .sh-steps .sh-step[aria-disabled='true'] { color: #a9a7a1; }
 .sh-steps-gap { flex: 1; }

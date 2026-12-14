@@ -59,6 +59,9 @@ interface Flow {
   out: boolean;
   copyOpen: () => void;
   copyOnly: () => void;
+  /** A press on a greyed Copy: when it last happened (0: not yet), so the rail can say why and mark what's in the way. */
+  nudged: number;
+  point: () => void;
 }
 
 export function SendStep({ ws }: StepProps) {
@@ -75,6 +78,8 @@ export function SendStep({ ws }: StepProps) {
   const [read, setRead] = useState(() => Boolean(ws.send.copiedAt));
   const [outNow, setOutNow] = useState(false);
   const out = outNow || Boolean(ws.send.copiedAt);
+  // A greyed Copy still answers a press (Zach's walk, 2026-12-14: he pressed it and nothing said why).
+  const [nudged, setNudged] = useState(0);
 
   // What Send shows, written down for Hubert (get_email): Designed, the Full draft's plain text.
   const seenKey = m.ready && !m.off ? JSON.stringify([m.format, m.length, m.shown.subject, m.send.headline?.value ?? '', m.shown.text]) : null;
@@ -118,8 +123,20 @@ export function SendStep({ ws }: StepProps) {
     read,
     out,
     // Copy, then Gmail's compose window in a new tab, in the same click: the clipboard and the pop-up both need it.
+    nudged,
+    point: () => {
+      setNudged(Date.now());
+      // After the card renders: bring it, and what it points at, into view.
+      window.setTimeout(() => {
+        const at = document.querySelector<HTMLElement>(read ? '.se2-issue.se2-hot' : '.se2-why') ?? document.querySelector<HTMLElement>('.se2-why');
+        at?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }, 30);
+    },
     copyOpen: () => {
-      if (!read || !m.copyable) return;
+      if (!read || !m.copyable) {
+        flow.point();
+        return;
+      }
       void m.copy('designed').then((ok) => {
         if (ok) ws.toast('Email copied. Gmail opened in a new tab: paste it in (⌘V).');
       });
@@ -127,7 +144,10 @@ export function SendStep({ ws }: StepProps) {
       setOutNow(true);
     },
     copyOnly: () => {
-      if (!read || !m.copyable) return;
+      if (!read || !m.copyable) {
+        flow.point();
+        return;
+      }
       void m.copy('designed').then((ok) => {
         if (ok) setOutNow(true);
       });
@@ -139,7 +159,7 @@ export function SendStep({ ws }: StepProps) {
       {slot && createPortal(<StepButton m={m} ws={ws} flow={flow} />, slot)}
       <div className="se2-cols">
         <aside className="se2-rail" aria-label="Sending the email">
-          <BeforeYouSend ws={ws} m={m} onWrite={(at) => setWriting({ at })} />
+          <BeforeYouSend ws={ws} m={m} hot={nudged > 0 && read && !m.copyable} onWrite={(at) => setWriting({ at })} />
           <EmailCard ws={ws} m={m} flow={flow} onWrite={() => setWriting({ at: null })} />
           <TextCard m={m} out={out} />
           {m.both && <WhichResult m={m} />}
@@ -200,9 +220,9 @@ function StepButton({ m, ws, flow }: { m: SendModel; ws: Workspace; flow: Flow }
     return (
       <button
         type="button"
-        className="btn primary se2-step"
-        disabled={!m.copyable}
-        title={m.copyable ? 'Copies the email and opens Gmail with the subject filled in' : 'Fix what’s listed first'}
+        className={`btn primary se2-step${m.copyable ? '' : ' se2-lock se2-why-on'}`}
+        aria-disabled={m.copyable ? undefined : true}
+        title={m.copyable ? 'Copies the email and opens Gmail with the subject filled in' : 'Press to see what to fix first'}
         onClick={flow.copyOpen}
       >
         Copy &amp; open in Gmail
@@ -219,7 +239,7 @@ function StepButton({ m, ws, flow }: { m: SendModel; ws: Workspace; flow: Flow }
  * Before you send: QA's issues, numbered as the preview marks them, then the
  * client's words still to write, then Ask Hubert to review. Empty: all good.
  */
-function BeforeYouSend({ ws, m, onWrite }: { ws: Workspace; m: SendModel; onWrite: (at: string | null) => void }) {
+function BeforeYouSend({ ws, m, hot, onWrite }: { ws: Workspace; m: SendModel; hot: boolean; onWrite: (at: string | null) => void }) {
   const steps = clientSteps(m.o, m.result, ws.comps);
   const p = clientProgress(m.send, steps);
   const wordsLeft = !p.overview || p.written < p.total;
@@ -238,8 +258,11 @@ function BeforeYouSend({ ws, m, onWrite }: { ws: Workspace; m: SendModel; onWrit
       )}
       {m.issues.length > 0 && (
         <ol className="se2-issues">
-          {m.issues.map((i) => <IssueRow key={i.key} i={i} m={m} canChange={canChange} />)}
+          {m.issues.map((i) => <IssueRow key={i.key} i={i} m={m} canChange={canChange} hot={hot && i.blocking} />)}
         </ol>
+      )}
+      {m.issues.length > 0 && m.copyable && (
+        <p className="se2-note">None of these hold Copy: they’re worth a look before it goes. Fix what’s wrong, or leave it.</p>
       )}
       {canChange && fixable.length > 1 && (
         <button type="button" className="lk se2-fixall" onClick={() => m.fix()}>✦ Fix the {fixable.length} QA can fix</button>
@@ -312,7 +335,7 @@ function issueElement(i: SendIssue): HTMLElement | null {
   return null;
 }
 
-function IssueRow({ i, m, canChange }: { i: SendIssue; m: SendModel; canChange: boolean }) {
+function IssueRow({ i, m, canChange, hot }: { i: SendIssue; m: SendModel; canChange: boolean; hot: boolean }) {
   const on = useMarksOn();
   const [fixing, setFixing] = useState(false);
   const inWords = i.body.length > 0 || i.headline.length > 0 || i.target === 'headline';
@@ -332,7 +355,7 @@ function IssueRow({ i, m, canChange }: { i: SendIssue; m: SendModel; canChange: 
     (document.activeElement as HTMLElement | null)?.blur();
   };
   return (
-    <li className="se2-issue">
+    <li className={`se2-issue${hot ? ' se2-hot' : ''}`}>
       <span className={`se2-n${i.blocking ? '' : ' note'}`} aria-label={`Issue ${i.n}`}>{i.n}</span>
       <div className="se2-issue-body">
         <span>{i.text}</span>
@@ -368,7 +391,8 @@ function EmailCard({ ws, m, flow, onWrite }: { ws: Workspace; m: SendModel; flow
   const [plain, setPlain] = useState(false);
   const locked = !flow.read;
   const blocked = !m.copyable;
-  const lockTitle = locked ? 'Read the full email first' : blocked ? 'Fix what’s listed first' : undefined;
+  const lockTitle = locked ? 'Read the full email first' : blocked ? 'Press to see what to fix first' : undefined;
+  const must = m.issues.filter((i) => i.blocking);
   return (
     <section className="se2-card" aria-label="The email">
       <span className="se2-head">1 · Email subject</span>
@@ -387,9 +411,8 @@ function EmailCard({ ws, m, flow, onWrite }: { ws: Workspace; m: SendModel; flow
       <div className="se2-copy-row">
         <button
           type="button"
-          className={`btn primary se2-open${locked ? ' se2-lock' : ''}`}
+          className={`btn primary se2-open${locked || blocked ? ' se2-lock se2-why-on' : ''}`}
           aria-disabled={locked || blocked || undefined}
-          disabled={!locked && blocked}
           title={lockTitle}
           onClick={flow.copyOpen}
         >
@@ -406,6 +429,25 @@ function EmailCard({ ws, m, flow, onWrite }: { ws: Workspace; m: SendModel; flow
           <CopyIcon />
         </button>
       </div>
+      {flow.nudged > 0 && (locked || blocked) && (
+        <div className="se2-why" role="alert" key={flow.nudged}>
+          {locked ? (
+            <span>Copy opens once you’ve read the email to its end. Scroll the preview on the right, or press <strong>Read the full email ↓</strong> at the top.</span>
+          ) : (
+            <>
+              <span>Copy waits on {must.length === 1 ? 'one thing' : `${must.length} things`} that can’t go to a client, marked in Before you send:</span>
+              <ol className="se2-why-list">
+                {must.map((i) => (
+                  <li key={i.key}>
+                    <span className="se2-n" aria-hidden="true">{i.n}</span>
+                    <span>{i.text}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
+      )}
       <div className="se2-help">
         <span>Then paste it into the message (⌘V).</span>
         <button type="button" className="se2-tip" aria-label="How Copy and open works" onMouseEnter={() => setTip(true)} onMouseLeave={() => setTip(false)} onFocus={() => setTip(true)} onBlur={() => setTip(false)}>?</button>
@@ -419,7 +461,15 @@ function EmailCard({ ws, m, flow, onWrite }: { ws: Workspace; m: SendModel; flow
       <button type="button" className="lk se2-plain-link" onClick={() => setPlain(!plain)}>{plain ? 'Hide plain text' : 'Plain text (Full · Short)'}</button>
       {plain && (
         <div className="se2-plain">
-          <button type="button" className="btn" disabled={blocked} title={blocked ? 'Fix what’s listed first' : undefined} onClick={() => void m.copy('full')}>Copy full</button>
+          <button
+            type="button"
+            className={`btn${blocked ? ' se2-lock se2-why-on' : ''}`}
+            aria-disabled={blocked || undefined}
+            title={blocked ? 'Press to see what to fix first' : undefined}
+            onClick={() => (blocked ? flow.point() : void m.copy('full'))}
+          >
+            Copy full
+          </button>
           <button type="button" className="btn" onClick={() => void m.copy('short')}>Copy short</button>
         </div>
       )}

@@ -41,7 +41,9 @@ test('the handoff’s two issues, numbered from the headline down, marked where 
   assert.deepEqual(rounding.headline, [{ start: HEADLINE.indexOf('$4.9M'), end: HEADLINE.indexOf('$4.9M') + 5 }]);
   assert.deepEqual(rounding.body, [{ start: BODY.indexOf('$4.9M'), end: BODY.indexOf('$4.9M') + 5 }]);
   assert.equal(estimates.target, 'end');
-  assert.equal(issuesHeading(issues), '2 to fix');
+  // Neither can't go to a client, so neither holds Copy (Zach's walk, 2026-12-14): two to check.
+  assert.deepEqual(issues.map((i) => i.blocking), [false, false]);
+  assert.equal(issuesHeading(issues), 'Ready · 2 to check');
   assert.equal(fixLabel(issues), 'Fix both');
 });
 
@@ -90,11 +92,11 @@ test('a figure just off the range is fixed to the range’s figure; a point valu
   const headline = 'The closest sales support listing 17L between $4.23M and $4.92M.';
   const body = `Hi Sam,\n\n${headline}\n\nThe home’s interior size is our estimate. I think it’s worth $4.95M.\n\nKimani\n\n${DISCLAIMER}`;
   const issues = issuesFor(body, headline);
-  assert.deepEqual(issues.map((i) => [i.key, i.blocking]), [['range:worth $4.95m', false], ['number:$4.95M', true]], 'in the order they’re met');
+  assert.deepEqual(issues.map((i) => [i.key, i.blocking]), [['range:worth $4.95m', false], ['number:$4.95M', false]], 'in the order they’re met');
   assert.equal(issues[1]!.text, 'The email says $4.95M; the range’s high end is $4.92M. Use the range’s figure.');
   const fixed = applyFixes({ body, headline }, issues);
   assert.ok(fixed.body.includes('I think it’s worth $4.92M.'));
-  assert.equal(issuesHeading(issuesFor(fixed.body, headline)), 'Ready, with a note');
+  assert.equal(issuesHeading(issuesFor(fixed.body, headline)), 'Ready · 1 to check');
 });
 
 test('no headline: the first issue, and it points at the headline field', () => {
@@ -127,4 +129,11 @@ test('an email with no name to sign with is held: it would reach the client sign
   const placeholder = `${BODY.replace('Kimani', '[your name]')}`;
   const marked = sendIssues({ checks, body: placeholder, headline: HEADLINE, ledger, output, result, acks: [], signer: 'Kimani' }).find((i) => i.key === 'signer');
   assert.deepEqual(marked?.body, [{ start: placeholder.indexOf('[your name]'), end: placeholder.indexOf('[your name]') + 11 }]);
+});
+
+test('what holds Copy: a placeholder and a missing disclaimer do; a stray figure doesn’t (Zach’s walk, 2026-12-14)', () => {
+  const body = `Hi Sam,\n\n${HEADLINE_PLACEHOLDER}\n\nThe home’s interior size is our estimate. It could go for $6.1M.\n\nKimani`;
+  const issues = issuesFor(body, 'The closest sales support listing 17L between $4.23M and $4.92M.');
+  assert.deepEqual(issues.map((i) => [i.key, i.blocking]), [['placeholder', true], ['number:$6.1M', false], ['disclaimer', true]]);
+  assert.equal(issuesHeading(issues), '2 to fix');
 });
