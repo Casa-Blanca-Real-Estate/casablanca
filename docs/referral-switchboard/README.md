@@ -22,6 +22,11 @@ ratio. Derek answered the same day (categories by price, his ratio sheet, no not
 `slice-1/README.md`, "Derek's answers". A call with Derek, Erez and Kimani on the leads-per-agent target is being
 set up.
 
+**Latest (2026-12-15):** David sent the 12-month enquiry log (first pass in `slice-1/README.md`). On the call that
+followed, the plan changed: the past can't separate Launch from other leads. So from now on every lead is tagged
+(`AI_segment`, `AI_access_tier`), FileMaker sends Claude a nightly neighborhood summary, and Claude shadows Derek for
+4–6 weeks before acting. Mirror accounts get their own pause/unpause signal. See `2026-12-15-call.md`.
+
 ## What Derek does by hand today
 
 - **Two sets of accounts:**

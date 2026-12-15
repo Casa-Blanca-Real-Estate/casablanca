@@ -259,3 +259,28 @@ neighborhood side of the same call; this section has the parts for the auto-acce
   HomeStory to always send one.
 - **Agent categories:** A2, A3 and A4 are in use. A2 takes leads under $500K; A4 doesn't. Julius moves from A3 to A2,
   on admin pause. This matters for *Derek's lead rules* above if they turn on price.
+
+## From the Dec 15 call (segments, tiers, claiming)
+
+Full notes: `docs/referral-switchboard/2026-12-15-call.md`. The parts for this tool:
+
+- **Tag every lead.** David added `AI_segment` (Experts Launch, Like Listings or Vertical Living) and `AI_access_tier`
+  (Initial, Expanded or Full) to the Inquiries AI layout, and brought them into InCasa's script. The service fills
+  them on each run:
+  - **Segment:** from the lead's connection, Experts → Connections → View Insights → Inquiries → "SEGMENT: …".
+  - **Access tier:** from the account's campaigns page ("Experts launch | full access").
+
+  Test it on the next lead (Dec 15), and give David an example to check.
+- **Mirror accounts.** FileMaker will signal the service to **pause** or **unpause** a referral account's StreetEasy
+  leads ("Pause all leads" on its campaigns page). It fires when the last mirrored agent pauses and when the first
+  unpauses. The service needs an endpoint for that signal and the action behind it.
+- **The nightly neighborhood summary** comes from FileMaker to Claude to study, for the switchboard. How it's sent
+  (an endpoint on this service, an email, or a file) is ours to tell David.
+- **Claiming deals.** Claude's dry run on Hannah's account (Dec 14) found about 7 claimable deals.
+  - **The path that works:** navigating inside the agent's account. The public listing and building pages hit bot
+    checks.
+  - **Recorded closings:** sometimes the claim is on a "recorded closing" page, not the original listing page.
+  - **Agents without access:** some active agents have no StreetEasy account, or we don't have their password, so
+    those can't be claimed yet.
+  - **Timing (Erez):** when a deal closes in InCasa, start a 60-day countdown, then retry in 30-day steps (maybe 15).
+  - **Next:** Derek forwarded 3 deals to Kimani for a live test, and Erez will go through the flow with Kimani.
