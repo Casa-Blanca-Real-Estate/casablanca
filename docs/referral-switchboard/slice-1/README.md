@@ -175,6 +175,49 @@ so useful data only starts in January. For the past, Derek's notes are the bette
 - Whether rentals change the categories.
 - When the new category formula goes live.
 
+## David's enquiry export (2026-12-15), first pass
+
+The export is "Leads list last 12 mts.xlsx", from David's email of Dec 15. It isn't committed. It has 9,025 leads,
+Dec 15 2025 – Dec 15 2026, with these columns:
+- date, created timestamp;
+- neighborhoods (StreetEasy's sub-neighborhood names, sometimes several per lead);
+- price from and to;
+- role (spam is a role);
+- most recent address;
+- originator (the StreetEasy account the lead came through);
+- referred by;
+- assigned agent;
+- status.
+
+**Not in it:** the campaign (Launch, Like Listings or Buildings), rental or sale (role only shows *Renter*), and
+the listing ID (the address is there instead). David asked what "campaign" means; Kimani answered that it's the
+StreetEasy Experts campaign. Account history (item 2) is going to a call with David.
+
+`leads.py` makes `data/leads-by-neighborhood.csv` and `data/leads-by-source-account.csv`. It counts StreetEasy leads
+that aren't spam (8,024) and maps sub-neighborhoods to Derek's parents.
+
+- **Volume:** about 150 StreetEasy leads a week. It peaked in January (≈900 a month) and has fallen to ≈520 in
+  November.
+- **Originators are never the assigned agent** (0%). So every originator is acting as a referral account. 89 of
+  them produced leads in the year, 42–67 in any one month, each covering about 11 neighborhoods (median).
+- **Leads per agent per week, by neighborhood** (leads a week ÷ average agents on). This is T as it actually
+  happened:
+  - **High:** Upper East Side 3.8 (27 leads a week), Astoria 4.2, Forest Hills 3.1, Upper West Side 2.7, Midtown
+    East 2.6.
+  - **Low:** Soho 0.24, Flatiron 0.29, Midtown 0.49, Lower East Side 0.53.
+- **Derek's ratios follow it.** Where a neighborhood's lead flow per agent is low, his ratio is high: rank
+  correlation −0.53 across 38 neighborhoods. The median leads per agent per week by ratio:
+  - ratio 1: 2.55;
+  - ratio 2: 1.02;
+  - ratio 3: 0.87;
+  - ratio 4: 0.57;
+  - ratio 7: 0.24.
+
+  So his "art" is roughly *more accounts where each agent gets fewer leads*. The data could set it, given T.
+- **Under $500K:** 44% of all StreetEasy leads. Upper East Side 55%, Midtown East 57%, Midtown West 60%, and
+  Queens 75% or more.
+- **Unassigned:** 12% overall. Upper East Side 17%, Forest Hills 18%, Bushwick 21%.
+
 ## Open questions this adds
 
 - Why did agent slots drop from ~150 to ~90 in October 2026?
