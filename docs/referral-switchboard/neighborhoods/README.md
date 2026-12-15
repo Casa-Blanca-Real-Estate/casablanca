@@ -31,7 +31,6 @@ InCasa.
 **To add a spelling:** add it to `HAND` in `build.py` and rebuild, or add it straight to the JSON's `aliases`.
 
 **Open:**
-- **Whole-borough picks.** An agent who picks "Brooklyn" wants the whole borough, but the summary can't count that
-  against any one neighborhood. For now `resolve` flags it as a borough. Whether to spread it over the borough's
-  neighborhoods is a question for Derek.
+- **Whole-borough picks** (Kimani, 2026-12-15): no agent should be picking a whole borough. Keep flagging them as
+  `kind: "borough"` and leave them out of the counts. Only raise it with Derek if they turn up often.
 - **Rockaway.** "Far Rockaway" is folded into InCasa's "Rockaway All".
