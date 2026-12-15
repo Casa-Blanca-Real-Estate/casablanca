@@ -1,13 +1,6 @@
 {
   "repo": "https://github.com/Casa-Blanca-Real-Estate/casablanca",
-  "newIds": [
-    "CR-18",
-    "CR-19",
-    "CR-20",
-    "CR-21",
-    "TD-30",
-    "TD-31"
-  ],
+  "newIds": [],
   "topics": [
     {
       "num": "01",
@@ -67,31 +60,6 @@
           "source": "NW-045"
         },
         {
-          "id": "NB-12",
-          "q": "Should the five-row price table also go in the email?",
-          "short": "Five-row price table: email too?",
-          "quick": true,
-          "needsYou": false,
-          "context": "<p><strong>What this is about.</strong> The price table on Findings runs 10 to 12 rows and confused Noble. The replacement is five rows (low, three inner points, high) plus a calculator (NW-065).</p><p><strong>Why it needs you.</strong> The email uses the same rows today (Frankie's full steps). One table everywhere is easier to explain, and the writer and QA then check what the agent saw.</p>",
-          "options": [
-            [
-              "A",
-              "Five rows on Findings and in the email",
-              "",
-              true
-            ],
-            [
-              "B",
-              "Five on Findings, the full steps in the email"
-            ],
-            [
-              "C",
-              "Five everywhere, full steps behind a \"more rows\" link on Findings"
-            ]
-          ],
-          "source": "NW-065 b"
-        },
-        {
           "id": "NB-13",
           "q": "Should Hubert see the agent's own number and the target after the reveal?",
           "short": "Hubert sees the target and your call",
@@ -141,27 +109,6 @@
             ]
           ],
           "source": "NW-085 a"
-        },
-        {
-          "id": "NB-17",
-          "q": "May an agent mark a report as sent without using the Copy button?",
-          "short": "Mark as sent without Copy",
-          "quick": true,
-          "needsYou": false,
-          "context": "<p><strong>What this is about.</strong> Noble could not reach Done (NW-086). Mark as sent only turns on after a copy through the button. A hand copy from the textarea never does.</p><p><strong>Why it needs you.</strong> Allowing it changes a rule you set. The copy log would still record only real copies.</p>",
-          "options": [
-            [
-              "A",
-              "Yes, Mark as sent always works",
-              "",
-              true
-            ],
-            [
-              "B",
-              "No, a button copy comes first"
-            ]
-          ],
-          "source": "NW-086 a"
         },
         {
           "id": "NB-20",
@@ -322,7 +269,9 @@
         "<strong>NB-19 · Who writes the Findings take</strong>: A as built: \"How Hubert got there\" is a template from the calculator's 1st-tier comps, recorded 2026-11-10 in the done sweep.",
         "<strong>NB-22 · Sessions reading production</strong>: A, the inspection API (#115), working since 2026-11-10 (TD-23), recorded 2026-11-10 in the done sweep.",
         "<strong>NB-30 · What the pre-approval amount means</strong>: A as built (#118), the purchase price on the letter, recorded 2026-11-10 in the done sweep.",
-        "<strong>NB-31 · Client facts to Hubert</strong>: A as built (#118), after the reveal and never the client's name, recorded 2026-11-10 in the done sweep."
+        "<strong>NB-31 · Client facts to Hubert</strong>: A as built (#118), after the reveal and never the client's name, recorded 2026-11-10 in the done sweep.",
+        "<strong>NB-12 · Five-row price table: email too?</strong>: overtaken: Findings has the five-row table, and the Designed email (#139) carries no price table, recorded 2026-12-15 in the sweep.",
+        "<strong>NB-17 · Mark as sent without Copy</strong>: overtaken by Send's step button (#139): read the email, Copy & open in Gmail, then Mark as sent, recorded 2026-12-15 in the sweep."
       ]
     },
     {
@@ -333,31 +282,6 @@
       "linkLabel": "Open the design pass brief",
       "intro": "<p>Your Claude Design pass. Built and released: the Designed email and Send (#139, 2026-11-06), then Reports, the shared top bar, Done and a light pass on Sort, the Gate and Findings (the overnight build, 2026-11-06). The questions below are what that build left open. DP-9 and DP-10 are left over from the design port (#77).</p>",
       "questions": [
-        {
-          "id": "DP-9",
-          "q": "After Noble: keep Co-op as the default type?",
-          "short": "Co-op default, again",
-          "quick": true,
-          "context": "<p>Mason's finding in #77: the engine counts like for like, so a co-op report counts no condo comps, and most Tribeca homes are condos. Sort and Findings say so and offer <strong>Make this report a condo</strong> in one click, which carries the demo. Options for after: default to Condo, or read the type from the home's listing.</p>",
-          "options": [
-            [
-              "A",
-              "Keep Co-op",
-              "",
-              true
-            ],
-            [
-              "B",
-              "Default to Condo"
-            ],
-            [
-              "C",
-              "Read it from the listing",
-              "a small build"
-            ]
-          ],
-          "source": "#77"
-        },
         {
           "id": "DP-10",
           "q": "A full agent's why on the Gate: optional?",
@@ -377,76 +301,6 @@
             ]
           ],
           "source": "#77"
-        },
-        {
-          "id": "DP-14",
-          "q": "One way to open Hubert: the top-bar pill or the edge tab?",
-          "short": "How Hubert opens",
-          "quick": true,
-          "context": "<p><strong>What this is about.</strong> Hubert opens from a pill in the top bar and from a tab on the screen's edge (#105). Two doors to the same drawer.</p>",
-          "options": [
-            [
-              "A",
-              "The pill; drop the tab",
-              "recommended",
-              true
-            ],
-            [
-              "B",
-              "The tab; drop the pill",
-              ""
-            ],
-            [
-              "C",
-              "Keep both",
-              ""
-            ]
-          ],
-          "source": "The design pass brief, section 10 · #117"
-        },
-        {
-          "id": "DP-17",
-          "q": "Sort's compact comp card from the canvas: build it before Nov 13, or after?",
-          "short": "Sort's compact card",
-          "quick": true,
-          "context": "<p>The canvas's \"2 · Sort\" opens a comp into a shorter card: your note and actions on one line, the photo beside status, floor, distance and subway, then tags and features as chips. Tonight's build gave Sort the new top bar and header row but kept today's open card, which holds the feature pickers, tags, notes, photos, checks and the per-comp review: the brief said Sort hasn't had its full review with you yet. Rebuilding the card is a day's work and touches the most-used screen just before training.</p>",
-          "options": [
-            [
-              "A",
-              "After Nov 13, with its design review",
-              "recommended",
-              true
-            ],
-            [
-              "B",
-              "Before Nov 13: design it with me this week, then build"
-            ]
-          ],
-          "source": "The overnight build, 2026-11-06"
-        },
-        {
-          "id": "DP-18",
-          "q": "The Gate: one number, or a low and a high?",
-          "short": "One number at the Gate",
-          "quick": true,
-          "context": "<p>The canvas asks for <strong>Your number</strong>, one figure. The tool asks for a low and a high, and the engine, Findings' bar, Hubert's take and the Access log all use both. Tonight's build kept low and high (now \"Your low\" and \"Your high\") and took the canvas's wording: the question names the home, one line under it, and the button reads \"Lock it in · Show the range →\". One number is a small engine and Findings change, after Nov 13.</p>",
-          "options": [
-            [
-              "A",
-              "Keep a low and a high",
-              "recommended",
-              true
-            ],
-            [
-              "B",
-              "One number, after Nov 13"
-            ],
-            [
-              "C",
-              "One number, before Nov 13"
-            ]
-          ],
-          "source": "The overnight build, 2026-11-06"
         },
         {
           "id": "DP-21",
@@ -492,7 +346,11 @@
         "<strong>DP-16 · Admin's tab name</strong>: \"Mentee reports\" as built and released, recorded 2026-11-10 in the done sweep.",
         "<strong>DP-19 · Done or Send's sent state</strong>: its own screen, as built and released, recorded 2026-11-10 in the done sweep.",
         "<strong>DP-20 · Start with Hubert</strong>: the fuller version, as wired and released, recorded 2026-11-10 in the done sweep.",
-        "<strong>DP-22 · Sort's default order</strong>: newest first, as wired and released, recorded 2026-11-10 in the done sweep."
+        "<strong>DP-22 · Sort's default order</strong>: newest first, as wired and released, recorded 2026-11-10 in the done sweep.",
+        "<strong>DP-9 · Co-op default, again</strong>: read from the listing (C): Co-op or Condo follows the home's listing once read (New comp window, #168), recorded 2026-12-15 in the sweep.",
+        "<strong>DP-14 · How Hubert opens</strong>: overtaken: Hubert is a panel on the left across the workspace (#181); the right drawer is gone, recorded 2026-12-15 in the sweep.",
+        "<strong>DP-17 · Sort's compact card</strong>: built: Sort's compact card shipped in #182 (released 12-01), recorded 2026-12-15 in the sweep.",
+        "<strong>DP-18 · One number at the Gate</strong>: a low and a high (A), kept as \"Your low\" / \"Your high\" and released in #182, recorded 2026-12-15 in the sweep."
       ]
     },
     {
@@ -521,32 +379,6 @@
             ]
           ],
           "source": "D-25 in {repo}/docs/decisions.md · #76"
-        },
-        {
-          "id": "CR-3",
-          "q": "Does the writer's house voice read right?",
-          "short": "The writer's house voice: right?",
-          "quick": false,
-          "context": "<p><strong>What this is about.</strong> Claude drafts the headlines and the email's sections in Casa's voice, in Frankie's order. You said to wait for the real eval drafts. They're in: 12 drafts (100 Barclay and Frankie's #517; full, short and text), about $0.20, in project files <code>writer-eval/2026-10-29-eval.md</code>, with the code in #112.</p><p><strong>The eval's read.</strong> Plain, specific, Frankie's order; 11 of 12 pass every number check. If you want a revision, four fixes: it adds its own points under Things to consider beyond the agent's; one headline gives a single price (\"about $4.23M\"); the carrying-cost line repeats on every comp; the text message still carries the whole email frame.</p>",
-          "options": [
-            [
-              "A",
-              "Fix those four, keep the rest of the voice",
-              "",
-              true
-            ],
-            [
-              "B",
-              "Keep it exactly as is",
-              ""
-            ],
-            [
-              "C",
-              "Change more",
-              "say how in the note"
-            ]
-          ],
-          "source": "#76 · #112"
         },
         {
           "id": "CR-4",
@@ -637,48 +469,6 @@
           "source": "#116"
         },
         {
-          "id": "CR-9",
-          "q": "Require the Studio sign-in on the older functions too?",
-          "short": "Lock down the older functions",
-          "quick": true,
-          "context": "<p><strong>What this is about.</strong> The new Studio sign-in (#116) hides pages but doesn't protect what's behind them. The older functions (Claude copy generation, the StreetEasy import, the image proxy, brand/site) still answer anyone without a signed-in token.</p><p><strong>Why it needs you.</strong> It's a small follow-up PR, but every tool call would then need a sign-in, including any outside script that calls them (a Make scenario, say). The PR would list every caller it finds first.</p>",
-          "options": [
-            [
-              "A",
-              "Yes, in a follow-up PR, after checking what calls them",
-              "recommended",
-              true
-            ],
-            [
-              "B",
-              "Not now",
-              ""
-            ]
-          ],
-          "source": "#116"
-        },
-        {
-          "id": "CR-10",
-          "q": "When StreetEasy turns a link read away (\"verify you're human\"), try once more by itself a minute later?",
-          "short": "Retry a refused StreetEasy read",
-          "quick": true,
-          "context": "<p>Today the agent has to press Try again. On Nov 6 the same link worked a few minutes later. An automatic retry costs at most one extra Firecrawl read per failure, and the failure still shows if the second try fails too.</p>",
-          "options": [
-            [
-              "A",
-              "Yes, one automatic retry about a minute later",
-              "",
-              true
-            ],
-            [
-              "B",
-              "No, the agent presses Try again",
-              ""
-            ]
-          ],
-          "source": "#147 · the Nov 6 walkthrough"
-        },
-        {
           "id": "CR-11",
           "q": "Settings: may agents edit their own profile there (name, phone, photo)?",
           "short": "Agents edit their own profile",
@@ -698,97 +488,6 @@
             ]
           ],
           "source": "#150"
-        },
-        {
-          "id": "CR-14",
-          "q": "Noble's trainees: put them in Practice for the training?",
-          "short": "Trainees in Practice",
-          "quick": true,
-          "context": "<p>From the Friday handoff prep (#154, on top of #143). New sign-ups start as Full, the database default. D-11 says new agents work in Practice until their fifth closing.</p>",
-          "options": [
-            [
-              "A",
-              "Noble or you set each trainee to Practice in the Access panel before the session",
-              "no build; revisit the default before the wider rollout",
-              true
-            ],
-            [
-              "B",
-              "New sign-ups default to Practice now",
-              "small change; experienced agents then need a grant to Full"
-            ],
-            [
-              "C",
-              "Everyone stays on Full for the training",
-              ""
-            ]
-          ],
-          "source": "#154 · D-11"
-        },
-        {
-          "id": "CR-15",
-          "q": "The New comp window's step 3: what should it be called?",
-          "short": "Name for New comp step 3",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>From the New comp port (#168). For now step 3 reads <strong>\"Own or shared\"</strong>, the canvas's placeholder, which you said you don't love. Renaming it is a single word change. Write the name you want in the note.</p>",
-          "options": [
-            [
-              "A",
-              "Keep \"Own or shared\" for Nov 13",
-              "rename after"
-            ],
-            [
-              "B",
-              "A new name",
-              "write it in the note"
-            ]
-          ],
-          "source": "#168 · #167"
-        },
-        {
-          "id": "CR-16",
-          "q": "The home's laundry \"None\": none listed, or not allowed?",
-          "short": "Laundry \"None\" meaning",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>From #168. Picking <strong>None</strong> for the home's laundry saves as \"none listed\", the same as the old picker did. It could mean \"not allowed\" in the building instead.</p>",
-          "options": [
-            [
-              "A",
-              "None listed, as now",
-              "",
-              true
-            ],
-            [
-              "B",
-              "Not allowed",
-              ""
-            ]
-          ],
-          "source": "#168 · #167"
-        },
-        {
-          "id": "CR-17",
-          "q": "Next while the StreetEasy page is being read: wait, or let the agent move on?",
-          "short": "Next during the StreetEasy read",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>From #168. Following the canvas, Next stays disabled while the StreetEasy page is read, which usually takes 10 to 40 seconds. Letting the agent move on means the read's results fill in later, behind them.</p>",
-          "options": [
-            [
-              "A",
-              "Keep Next disabled until the read finishes",
-              "as on the canvas",
-              true
-            ],
-            [
-              "B",
-              "Let the agent move on while it reads",
-              ""
-            ]
-          ],
-          "source": "#168 · #167"
         },
         {
           "id": "CR-18",
@@ -901,7 +600,14 @@
         "<strong>CR-2 · \"Appraisal contingency\"</strong>: A, keep it blocked; a note is kept for the day Casa does appraisal work. Recorded 2026-10-29 in D-25.",
         "<strong>CR-12 · Agents load the sample</strong>: the same data for everyone is fine for now. That can be the sample, or whatever report Noble uses and fills in live while the trainees follow along, recorded 2026-11-10 (in chat).",
         "<strong>CR-13 · Glossary sign-off</strong>: Noble approves the glossary and the step-by-step guide before the training, and you'll double-check it too, recorded 2026-11-10 (in chat).",
-        "<strong>CR-7 · Activity log: samples and link reads</strong>: left out, as built in #110, recorded 2026-11-10 in the done sweep."
+        "<strong>CR-7 · Activity log: samples and link reads</strong>: left out, as built in #110, recorded 2026-11-10 in the done sweep.",
+        "<strong>CR-3 · The writer's house voice: right?</strong>: Fix those four, keep the rest (A): the four voice fixes shipped in #121, recorded 2026-12-15 in the sweep.",
+        "<strong>CR-9 · Lock down the older functions</strong>: Not now (B): you said 12-10 the creative tools needn't lock out signed-out users; #120 closed, and #215 made only Brand Assets and dashboard edits team-only, recorded 2026-12-15 in the sweep.",
+        "<strong>CR-10 · Retry a refused StreetEasy read</strong>: A, one automatic retry a minute later, with a line telling the agent what happened and that it's retrying (your note, 11-11). Not built yet: queued as a small follow-up, recorded 2026-12-15 in the sweep.",
+        "<strong>CR-14 · Trainees in Practice</strong>: Everyone stays on Full (C): your call at the 12-08 team meeting; later FileMaker's mentor/mentee status sets levels, recorded 2026-12-15 in the sweep.",
+        "<strong>CR-15 · Name for New comp step 3</strong>: renamed: step 3 is now \"Laundry / outdoors\" (#202, 12-08), recorded 2026-12-15 in the sweep.",
+        "<strong>CR-16 · Laundry \"None\" meaning</strong>: A, none listed, as built (11-11), recorded 2026-12-15 in the sweep.",
+        "<strong>CR-17 · Next during the StreetEasy read</strong>: A, Next waits for the read (11-11). Your note (let them fill notes, client name and target, and keep adding or editing comps while others read) is kept for the flow-length work (CR-21), recorded 2026-12-15 in the sweep."
       ]
     },
     {
@@ -1036,21 +742,6 @@
           "source": "#75"
         },
         {
-          "id": "TD-5",
-          "q": "Walk the comp report on production",
-          "short": "Walk the comp report",
-          "quick": false,
-          "needsYou": true,
-          "context": "<p>Make a new comp from 100 Barclay #17L's link, add five comps by link and confirm them, tier and note them on Sort, give your number on Findings, then pick a headline and copy the email on Send. Leave notes with Ctrl+. as you go. Now the writer is in (#76), try <strong>Write it</strong> on Send too.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "#57 · #76"
-        },
-        {
           "id": "TD-6",
           "q": "Confirm CR-1's step 6 in Netlify's function log",
           "short": "CR-1 step 6 in the log",
@@ -1091,51 +782,6 @@
           "source": "{repo}/docs/decisions.md"
         },
         {
-          "id": "TD-13",
-          "q": "Record the next walk-through with Noble",
-          "short": "Record the next walk-through",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>Screen and mic, on your machine, per NB-26. Share the file or transcript in the repo's feedback folder.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "NW-097"
-        },
-        {
-          "id": "TD-15",
-          "q": "Pick a co-op and pull its StreetEasy export for the co-op sample",
-          "short": "A co-op for the sample",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>A real co-op sale with comps near it, exported the way the 100 Barclay one was. Put it where Mason can read it (the sources folder). Needed for the co-op sample and for reviewing the co-op flow (NW-054, NW-066).</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "NW-054 b"
-        },
-        {
-          "id": "TD-16",
-          "q": "Invite a second address and check the sign-in works",
-          "short": "Test an invite end to end",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>After Mason's fix for \"We couldn't check your access\" lands (NW-091), invite one real second address, accept the invite, and confirm you get in with no sign-out first. Tell Casanova if it fails.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "NW-091 a"
-        },
-        {
           "id": "TD-17",
           "q": "Ask Noble to confirm the size-scale bands",
           "short": "Noble on the size scale",
@@ -1163,41 +809,6 @@
             ]
           ],
           "source": "#110",
-          "needsYou": true
-        },
-        {
-          "id": "TD-22",
-          "q": "Tell us what came of the Noble sit-down",
-          "short": "The Noble sit-down",
-          "quick": true,
-          "context": "<p>TD-9 is done, but what came of it isn't recorded: the glossary's questions, the floor and distance thresholds, the differences approach. A line in the note or a dev note is enough.</p>",
-          "options": [
-            [
-              "A",
-              "Written in the note"
-            ]
-          ],
-          "source": "D-28",
-          "needsYou": true
-        },
-        {
-          "id": "TD-24",
-          "q": "Get a password for your admin sign-in",
-          "short": "Your dev sign-in",
-          "quick": true,
-          "context": "<p>For #116's Studio sign-in, your admin address needs a password in Netlify Identity. Netlify → Identity → <strong>Invite users</strong>, invite the address, then set the password from the email. Put the address you want in the note (it should be one already in <code>CR_ADMIN_EMAILS</code>), or ask a thread to send the invite. Never paste a password into a chat.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ],
-            [
-              "B",
-              "Send the invite for me",
-              "put the address in the note"
-            ]
-          ],
-          "source": "#116",
           "needsYou": true
         },
         {
@@ -1241,51 +852,6 @@
           "source": "#127"
         },
         {
-          "id": "TD-27",
-          "q": "Design onboarding and the full first-use flow (next week)",
-          "short": "Onboarding design",
-          "quick": true,
-          "context": "<p>From your note on 2026-11-06: the first-run orientation and the whole flow from sign-in to a sent report, for practice agents before Nov 13. DP-13 (tour, checklist or video) feeds it. The design pass brief lists what's still undesigned: Review comps and the client's words as one pattern, Hubert's drawer, the New report window with Hubert, Edit details.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "Kimani, 2026-11-06",
-          "needsYou": true
-        },
-        {
-          "id": "TD-29",
-          "q": "Put Noble and the dry-run agent on the roster with a name, phone and headshot",
-          "short": "Roster for the training accounts",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>From #154. The email sign-off comes from the roster. Anyone who isn't on it gets \"[your name]\". Your own test account isn't on the roster, so check Noble and the dry-run agent in the CMS before Friday.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "#154"
-        },
-        {
-          "id": "TD-30",
-          "q": "Review and merge #217, then release it",
-          "short": "Merge and release #217",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>Zach's walk: Copy is held only by what can't go to a client; a greyed Copy says why when pressed; the Send step reads Email; Hubert no longer claims worse views or parking from what a listing left out. Merging isn't deploying: it needs the release too.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "#217"
-        },
-        {
           "id": "TD-31",
           "q": "Ask Zach what came up empty on 12-12 (\"clicked send to email and the content wasn't there\")",
           "short": "Ask Zach: the empty email",
@@ -1315,7 +881,16 @@
         "<strong>TD-23 · The inspection API's keys</strong>: done. Sessions reach <code>/api/comp-report/inspect</code> through the Casa cloud environment's network secret (a custom <code>X-Inspect-Key</code> header), checked 2026-11-10.",
         "<strong>TD-19 · Release #102–#110</strong>: done, released with #111–#119 on 2026-10-29.",
         "<strong>TD-20 · A real report on production</strong>: done, the 60 Collister report in your Nov 6 walkthrough.",
-        "<strong>TD-28 · Release the Hubert round</strong>: done, #147 and #150 released 2026-11-06."
+        "<strong>TD-28 · Release the Hubert round</strong>: done, #147 and #150 released 2026-11-06.",
+        "<strong>TD-5 · Walk the comp report</strong>: done: you've walked it on production many times, including the live 12-04 walk, recorded 2026-12-15 in the sweep.",
+        "<strong>TD-13 · Record the next walk-through</strong>: done: Noble's second walk (12-04) is recorded (Granola) and written up in docs/comp-report/feedback/2026-12-04-noble-sequel/, recorded 2026-12-15 in the sweep.",
+        "<strong>TD-15 · A co-op for the sample</strong>: done: Noble's walk brought a real co-op's export, 61 Eastern Pkwy #5G (sources folder). A co-op sample built from it is a separate step, recorded 2026-12-15 in the sweep.",
+        "<strong>TD-16 · Test an invite end to end</strong>: done: every @casa-blanca.com address signs in since the 12-08 beta, recorded 2026-12-15 in the sweep.",
+        "<strong>TD-22 · The Noble sit-down</strong>: overtaken: Noble's 12-04 walk and his 12-09 comp are written up, recorded 2026-12-15 in the sweep.",
+        "<strong>TD-24 · Your dev sign-in</strong>: overtaken: you sign in with Google as creative@casa-blanca.com (#189), recorded 2026-12-15 in the sweep.",
+        "<strong>TD-27 · Onboarding design</strong>: done: starter guide, glossary and presenter mode (#152) and the pointing tour (#159), recorded 2026-12-15 in the sweep.",
+        "<strong>TD-29 · Roster for the training accounts</strong>: overtaken: Noble has sent real reports since (12-04, 12-09) and the beta is open to every agent, recorded 2026-12-15 in the sweep.",
+        "<strong>TD-30 · Merge and release #217</strong>: done: #217 merged and released 12-14 (85f051b), recorded 2026-12-15 in the sweep."
       ]
     },
     {
@@ -1326,38 +901,6 @@
       "linkLabel": "Open the roster",
       "intro": "<p>Parked behind the comp report: the agent sites and CMS (Concierge), the post builders (Publisher), the Stories motion graphics and the QR generator (Painter), and the profile pic re-cut (Painter, waiting on 3–5 hard portraits and the outpaint key).</p>",
       "questions": [
-        {
-          "id": "QW-1",
-          "q": "Which parked track comes back first, alongside the comp report?",
-          "short": "Which parked track first?",
-          "quick": true,
-          "context": "<p><strong>What this is about.</strong> Concierge and Publisher are named and held on the ledger. Publisher has live team feedback waiting (FB-3, FB-4) and the builders are used weekly; the agent sites wait on your Wix capture for Slices 2–3.</p>",
-          "options": [
-            [
-              "A",
-              "Publisher (the post builders)",
-              "",
-              true
-            ],
-            [
-              "B",
-              "Concierge (agent sites and the CMS)"
-            ],
-            [
-              "C",
-              "Painter's Stories motion graphics"
-            ],
-            [
-              "D",
-              "Merge the QR generator"
-            ],
-            [
-              "E",
-              "None until the comp report settles"
-            ]
-          ],
-          "source": "{repo}/docs/dispatch/README.md"
-        },
         {
           "id": "QW-2",
           "q": "Make the sign shop's email address a Studio setting?",
@@ -1381,7 +924,8 @@
         }
       ],
       "settled": [
-        "<strong>QW-3 · First-run pointing tour</strong>: kept. A rough version is being built in \"Finish the comp tool design pass\" for you to design over, 2026-11-10."
+        "<strong>QW-3 · First-run pointing tour</strong>: kept. A rough version is being built in \"Finish the comp tool design pass\" for you to design over, 2026-11-10.",
+        "<strong>QW-1 · Which parked track first?</strong>: overtaken: Painter's profile pics (#208, #214) and Concierge's CMS (#188) came back in December, recorded 2026-12-15 in the sweep."
       ]
     },
     {
@@ -1419,28 +963,6 @@
             ]
           ],
           "source": "The Nov 19 call · Derek's forward of Thida's email"
-        },
-        {
-          "id": "LA-3",
-          "q": "When the push goes on, which leads does FileMaker get?",
-          "short": "Switch-on: which leads",
-          "quick": true,
-          "needsYou": false,
-          "context": "<p>FileMaker stops reading Gmail at the same moment the push goes on. Leads before that moment are already in FileMaker from Gmail. Leads in a gap between the two would be missed, and leads in an overlap would come in twice.</p>",
-          "options": [
-            [
-              "A",
-              "Only leads after the switch; David and I switch together",
-              "The plan from the call.",
-              true
-            ],
-            [
-              "B",
-              "Also re-send leads from a time David names",
-              "Covers a gap if the two switches aren't at the same moment; a few may come in twice."
-            ]
-          ],
-          "source": "The Nov 19 call"
         },
         {
           "id": "LA-4",
@@ -1539,7 +1061,8 @@
         "<strong>AI_ClientID</strong>: one number per person, 8 digits from 10000001, kept for good; the same email or phone always gets the same number (David, Nov 19). Built in se-autoaccept #15.",
         "<strong>AI_FlagToBeStacked</strong>: 1 when the same agent already had the client (another address, or more than six hours earlier) and for every repeat inquiry; otherwise empty (Erez and David, Nov 19).",
         "<strong>Only 1002</strong>: the service reads 1002 only; 1004 retires once Derek moves the active agents' filters (Nov 19).",
-        "<strong>Status updates</strong> from FileMaker to StreetEasy: stage 2, after go-live; StreetEasy referrals only (Nov 19)."
+        "<strong>Status updates</strong> from FileMaker to StreetEasy: stage 2, after go-live; StreetEasy referrals only (Nov 19).",
+        "<strong>LA-3 · Switch-on: which leads</strong>: only leads after the switch (A): you and David switched together, Derek moved the filters (LT-4, LT-5 done 11-25), recorded 2026-12-15 in the sweep."
       ]
     },
     {
@@ -1552,69 +1075,12 @@
       "intro": "<p>Errands for the go-live. Mark one <strong>Done</strong> when it's done; anything left here is still to do.</p>",
       "questions": [
         {
-          "id": "LT-9",
-          "q": "Merge and release casablanca #183 before the call (Send this lead to FileMaker)",
-          "short": "Merge and release #183",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>Each run's detail on the Lead auto-accept page gets a <strong>Send this lead to FileMaker</strong> button, with its Client ID and stack flag, so David can watch a real record fill in. It works with the push on or off. Merging isn't deploying: it needs the release too.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ],
-          "source": "#183"
-        },
-        {
           "id": "LT-3",
           "q": "Ask David whether to put AI_flag_message on the Emails_API layout",
           "short": "Ask David: AI_flag_message",
           "quick": true,
           "needsYou": true,
           "context": "<p>He created the field on the call, but it isn't on the layout in the screenshot. The Data API only fills fields that are on the layout. Needed for DMs (LA-1).</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ]
-        },
-        {
-          "id": "LT-4",
-          "q": "Pick the switch-on time with David",
-          "short": "Switch-on time",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>David's morning, which is lunchtime in New York, so he can watch records come in. At that moment he switches FileMaker off Gmail and I turn the push on. Derek moves the active agents' filters at the same time (LT-5).</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ]
-        },
-        {
-          "id": "LT-5",
-          "q": "Derek moves every active agent's forwarding filter to 1002 and retires 1004",
-          "short": "Derek: filters to 1002",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>About 40 minutes, done together with the switch-on so nothing is dropped or doubled.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ]
-        },
-        {
-          "id": "LT-6",
-          "q": "David deletes the test records once checked (#69849, Brian Tietje's real lead)",
-          "short": "Delete test records",
-          "quick": true,
-          "needsYou": true,
-          "context": "<p>#69849 (Brian Tietje) was sent by hand on Nov 19 and is probably a duplicate of the Gmail-imported copy. Plus the test sent during the go-live call, the first with a Client ID.</p>",
           "options": [
             [
               "A",
@@ -1635,26 +1101,16 @@
               "Done"
             ]
           ]
-        },
-        {
-          "id": "LT-8",
-          "q": "Watch Dean DeSalvo's leads for a week",
-          "short": "Watch Dean's leads",
-          "quick": true,
-          "needsYou": false,
-          "default": "Open until a clean week",
-          "context": "<p>His leads were dropped silently from Nov 18 (a session file corrupted when the disk filled on Nov 11). Fixed in #13: a bad session is set aside, and any lead that fails is reported.</p>",
-          "options": [
-            [
-              "A",
-              "Done"
-            ]
-          ]
         }
       ],
       "settled": [
         "<strong>LT-1 · Merge se-autoaccept #15</strong>: merged and live 2026-11-19; AI_ClientID and AI_FlagToBeStacked are switched on for FileMaker (the push is still off). The test record goes during the next call so David can watch it fill in.",
-        "<strong>LT-2 · DMs and 1002's filter</strong>: nothing to fix now. DMs go straight to Derek, not 1002; if they start going to 1002, the filter gets a rule to forward them to Make then, recorded 2026-11-19 (in chat)."
+        "<strong>LT-2 · DMs and 1002's filter</strong>: nothing to fix now. DMs go straight to Derek, not 1002; if they start going to 1002, the filter gets a rule to forward them to Make then, recorded 2026-11-19 (in chat).",
+        "<strong>LT-9 · Merge and release #183</strong>: done: #183 merged 11-19 and released with #182, recorded 2026-12-15 in the sweep.",
+        "<strong>LT-4 · Switch-on time</strong>: done (you, 11-25), recorded 2026-12-15 in the sweep.",
+        "<strong>LT-5 · Derek: filters to 1002</strong>: done (you, 11-25), recorded 2026-12-15 in the sweep.",
+        "<strong>LT-6 · Delete test records</strong>: done (you, 11-25), recorded 2026-12-15 in the sweep.",
+        "<strong>LT-8 · Watch Dean's leads</strong>: done, a clean week (you, 11-25), recorded 2026-12-15 in the sweep."
       ]
     }
   ],
@@ -1663,8 +1119,6 @@
       "id": "RL-13",
       "date": "2026-11-06",
       "qids": [
-        "DP-17",
-        "DP-18",
         "DP-21"
       ],
       "html": "The overnight build's before and after screenshots, at 1440 and 2400 wide (project files: <code>design-pass-2-before/</code> and <code>design-pass-2-after/</code>), and the <a href=\"https://claude.ai/artifact/XnksprsS99rBRX8AZkgiYa\">morning briefing</a>.",
@@ -1678,9 +1132,7 @@
     {
       "id": "RL-12",
       "date": "2026-10-29",
-      "qids": [
-        "DP-14"
-      ],
+      "qids": [],
       "html": "<a href=\"https://github.com/Casa-Blanca-Real-Estate/casablanca/blob/claude/main/docs/comp-report/design-pass/README.md\" target=\"_blank\" rel=\"noopener\">The design pass brief</a> (#117): every surface and what's still open on it, for your Claude Design pass.",
       "settledIds": [
         "DP-11",
@@ -1692,9 +1144,7 @@
     {
       "id": "RL-11",
       "date": "2026-10-29",
-      "qids": [
-        "CR-3"
-      ],
+      "qids": [],
       "html": "The writer's real eval: 12 drafts with a short read at the top (project files: <code>writer-eval/2026-10-29-eval.md</code>)."
     },
     {
@@ -1728,10 +1178,8 @@
       "date": "2026-10-15",
       "qids": [
         "NB-11",
-        "NB-12",
         "NB-13",
         "NB-16",
-        "NB-17",
         "NB-20",
         "NB-21",
         "NB-24",
@@ -1771,9 +1219,7 @@
       "id": "RL-6",
       "date": "2026-10-14",
       "qids": [
-        "CR-3",
-        "CR-1",
-        "TD-5"
+        "CR-1"
       ],
       "html": "<a href=\"https://github.com/kjcamron/casablanca/pull/76\" target=\"_blank\" rel=\"noopener\">The writer and QA (#76)</a>: Claude drafts the comp email in Casa's voice; the house voice is quoted at the end.",
       "settledIds": [
@@ -1841,6 +1287,15 @@
     }
   ],
   "changes": [
+    {
+      "date": "2026-12-15",
+      "label": "Tue Dec 15",
+      "items": [
+        "The sweep: 29 questions and to-dos settled from what shipped and what you decided (each in its topic's settled list), and 10 To-do items ticked done.",
+        "Settled from your own answers on the sheet: CR-10, CR-15, CR-16, CR-17, LT-4, LT-5, LT-6, LT-8. CR-10 (one automatic retry) isn't built yet.",
+        "Settled by what shipped: CR-3 (#121), DP-9, DP-14, DP-17, DP-18, NB-12, NB-17, TD-27, TD-30, LT-9. By your calls in chat: CR-9, CR-14, LA-3. Overtaken: TD-22, TD-24, TD-29, QW-1. Done: TD-5, TD-13, TD-15, TD-16."
+      ]
+    },
     {
       "date": "2026-12-14",
       "label": "Mon Dec 14",
