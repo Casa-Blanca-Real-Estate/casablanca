@@ -218,6 +218,46 @@ that aren't spam (8,024) and maps sub-neighborhoods to Derek's parents.
   Queens 75% or more.
 - **Unassigned:** 12% overall. Upper East Side 17%, Forest Hills 18%, Bushwick 21%.
 
+## David's second export (2026-12-16): referral leads only, and a year of summaries
+
+Two files, neither committed:
+
+- **"Referral leads list last 12 mts.xlsx":** the same columns as before. It has 7,525 leads, all through the 70
+  accounts InCasa treats as referral accounts. That's the list to use; the 89 "originators" in the first export
+  included agents' own StreetEasy accounts. 7,080 are StreetEasy and not spam.
+- **"Neighborhood Summary last 12mts.xlsx":** 400 summaries, Dec 16 2025 – Dec 16 2026, about 138 neighborhoods each.
+  Per neighborhood: referral agents (count and names), qualified agents (count and names *with category*), and the
+  three new segment counts, which are empty because they only start now.
+  - **The referral-agent lists have no history.** All 17 neighborhoods with referral agents show the same list in
+    every one of the 400 summaries. So it's today's panel stamped onto every row, not a record of what was on. This
+    confirms InCasa never kept it, and the nightly summaries are the only way to build it from here on.
+  - **The qualified-agent lists *are* history,** with names per summary. Their categories are each agent's
+    *current* category, not the category at the time (David).
+
+`data/referral-leads-by-neighborhood.csv` gives, per neighborhood:
+- referral leads a week;
+- average active agents;
+- leads per agent per week;
+- distinct referral accounts producing a lead per week;
+- **leads per producing account per week**, a rough upper bound on yield: it only counts weeks where the account got
+  at least one lead there;
+- the share under $500K, the StreetEasy tier, and Derek's ratio.
+
+Names are resolved with `neighborhoods/normalize.py`.
+
+**What it shows:**
+- **Yield sits in a narrow band, about 1.1–3.2 leads per producing account per week.**
+  - Lowest in full-access Manhattan: Soho 1.2, Flatiron 1.1, Greenwich Village 1.4.
+  - Highest in initial-access Queens: Forest Hills 3.2, Sunnyside 2.4, Woodside 2.3.
+- **Lead flow per agent varies far more:** about 0.2 to 4 a week. That's why Derek turns on many more accounts in
+  Soho and Flatiron.
+- **Upper East Side:** about 22 referral leads a week from about 9 producing accounts. Midtown East: 16 from about 8.
+
+**The ratio, roughly:** accounts to turn on ≈ agents × T ÷ yield. With yield about 1.2 in Soho, giving 4 agents 1 lead
+a week each takes about 3 accounts *producing*. More need to be on, because quiet weeks aren't counted. The real
+yield needs the Launch-only split: join the segment backfill (auto-accept thread) to these leads by originator,
+address and created time.
+
 ## Open questions this adds
 
 - Why did agent slots drop from ~150 to ~90 in October 2026?
