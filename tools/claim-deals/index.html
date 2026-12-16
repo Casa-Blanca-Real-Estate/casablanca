@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- The Studio sign-in (assets/studio-auth.js): first, so the page stays hidden until the server says who this is.
+     Not data-require="team": the VA who claims deals isn't on the team. /api/claim-deals admits the team and the
+     claimers list, and refuses everyone else. -->
+<script src="/assets/studio-auth.js"></script>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Casa Blanca — Claim Deals</title>
+<!-- Claim Deals (docs/claim-deals/README.md): StreetEasy deals waiting to be claimed by hand, and their history.
+     Everything comes through /api/claim-deals. This file is public like every static page, so it names no
+     addresses, keys or webhook URLs. Claiming itself stays a person's click on StreetEasy: nothing here clicks it. -->
+<style>
+  @font-face{font-family:'Object Sans';src:url('../../assets/fonts/ObjectSans-Regular.otf') format('opentype');font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:'Object Sans';src:url('../../assets/fonts/ObjectSans-Heavy.otf') format('opentype');font-weight:800;font-style:normal;font-display:swap}
+  :root{--ink:#0f0f0f;--paper:#f4f3f0;--line:#dddbd5;--muted:#6b6862;--accent:#aaa3cf;--plum:#3c3654;--surface:#fff;
+        --ok:#2f6b45;--ok-bg:#e3efe6;--warn:#7a5a12;--warn-bg:#f5ecd6;--bad:#6b1f1f;--bad-bg:#f3e1e1;--gutter:clamp(16px,4vw,48px)}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font:400 13px/1.5 'Object Sans','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+  header{display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;padding:18px var(--gutter)}
+  header img{height:22px;width:auto;display:block}
+  header .stax{font-size:10px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:var(--accent)}
+  main{max-width:1100px;margin:0 auto;padding:24px var(--gutter) 64px}
+  h1{font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.02em;margin:6px 0 6px}
+  h2{font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:34px 0 10px}
+  p{margin:0 0 10px;max-width:72ch}
+  .muted{color:var(--muted)} .small{font-size:11px}
+  .lede{font-size:15px;max-width:70ch}
+  button{font:inherit;font-size:12px;font-weight:800;letter-spacing:.04em;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:8px 12px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.link{border:none;background:none;padding:0;border-bottom:1px solid var(--accent);border-radius:0;font-weight:400;letter-spacing:0;font-size:12px}
+  button:disabled{opacity:.45;cursor:default}
+  input,textarea{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 9px;min-width:0}
+  input:focus,textarea:focus,button:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(170,163,207,.35)}
+  .notice{background:var(--surface);border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:18px 0 12px}
+  .counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:18px 0 0}
+  .count{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:var(--surface);text-align:left;font-weight:400;letter-spacing:0}
+  .count b{display:block;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .count span{font-size:11px;color:var(--muted)}
+  .count[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  .deals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .deal{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px 16px}
+  .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+  .addr{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+  .meta{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+  .pill{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--muted);background:var(--surface);white-space:nowrap}
+  .pill.ready{background:var(--accent);border-color:var(--accent);color:var(--plum)}
+  .pill.claimed{background:var(--warn-bg);border-color:var(--warn-bg);color:var(--warn)}
+  .pill.verified{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok)}
+  .pill.rejected{background:var(--bad-bg);border-color:var(--bad-bg);color:var(--bad)}
+  .age{font-size:11px;color:var(--muted);margin-top:4px;text-align:right}
+  .facts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;margin:8px 0 0}
+  .facts span b{font-weight:800}
+  .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .acts .grow{flex:1 1 240px;display:flex;gap:6px}
+  .acts .grow input{flex:1 1 auto}
+  a.go{color:var(--plum);font-weight:800;text-decoration:none;border-bottom:1px solid var(--accent)}
+  details.hist{margin-top:10px;font-size:12px}
+  details.hist summary{cursor:pointer;color:var(--plum);font-weight:800}
+  details.hist ol{margin:8px 0 0;padding-left:18px}
+  details.hist li{margin:0 0 3px}
+  .empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:11px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+  .form label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px}
+  .chip button{border:none;background:none;padding:0 6px;font-size:14px;line-height:1;color:var(--muted)}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+  .row input{flex:1 1 220px}
+  .rule{font-size:12px;color:var(--muted);border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:14px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <a href="../../"><img src="../../assets/brand/casa-blanca-wordmark-white.png" alt="Casa Blanca"></a>
+  <span class="stax">Claim Deals</span>
+</header>
+<main>
+  <h1>Deals to claim</h1>
+  <p class="lede">Closed StreetEasy deals waiting to be claimed in the agent’s account. Open the closing page, claim it on StreetEasy, then mark it claimed here. About two days later we check the agent is still on the page.</p>
+  <p id="notice" class="notice" role="alert" hidden></p>
+
+  <div class="counts" id="counts" role="group" aria-label="Show deals by where they stand"></div>
+
+  <div class="bar">
+    <span class="muted small" id="showing"></span>
+    <button type="button" id="refresh">Refresh</button>
+  </div>
+  <ul class="deals" id="deals"><li class="empty">Loading…</li></ul>
+  <p class="rule">Claiming is always done by a person on StreetEasy. StreetEasy asks for a “Press &amp; Hold” check on the last click, and nothing here works around it.</p>
+
+  <section id="teamOnly" hidden>
+    <h2>Add a deal by hand</h2>
+    <form class="card" id="addForm">
+      <div class="form">
+        <label>Address with unit<input name="address" required placeholder="625 New York Ave., #5C"></label>
+        <label>Neighborhood<input name="neighborhood" placeholder="Prospect Lefferts Gardens"></label>
+        <label>Agent on the deal<input name="agent" placeholder="The account it’s claimed in"></label>
+        <label>Deal number<input name="id" inputmode="numeric" placeholder="From the closing email"></label>
+        <label>Purchase price<input name="price" inputmode="numeric" placeholder="$572,760"></label>
+        <label>Completed on<input name="closedOn" type="date"></label>
+        <label>Closing page<input name="closingUrl" type="url" placeholder="https://streeteasy.com/…"></label>
+      </div>
+      <div class="acts"><button type="submit" class="primary">Add deal</button><span class="small muted" id="addMsg"></span></div>
+    </form>
+
+    <h2>Who can claim</h2>
+    <div class="card">
+      <p class="small muted">The Studio team always can. Add the VA or anyone else who claims deals: they see this page and nothing else of the team’s. They also need a Studio sign-in (the Access panel).</p>
+      <div class="chips" id="claimers"></div>
+      <form class="row" id="claimerForm"><input type="email" name="email" placeholder="name@example.com" required><button type="submit">Add</button></form>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var LABEL={waiting:'Not claimable yet',ready:'Ready to claim',claimed:'Claimed, check pending',verified:'Verified',rejected:'Removed by listing agent',dropped:'Dropped'};
+  var GROUPS=[
+    {key:'open',name:'Open',states:['ready','waiting','claimed']},
+    {key:'ready',name:'Ready to claim',states:['ready']},
+    {key:'waiting',name:'Not claimable yet',states:['waiting']},
+    {key:'claimed',name:'Claimed',states:['claimed']},
+    {key:'verified',name:'Verified',states:['verified']},
+    {key:'rejected',name:'Removed',states:['rejected']},
+    {key:'all',name:'All',states:null}];
+  var ORDER={ready:0,claimed:1,waiting:2,rejected:3,verified:4,dropped:5};
+  var state={deals:[],claimers:[],you:null,group:'open',busy:false};
+  try{var g=localStorage.getItem('cb.claimDeals.group');if(g)state.group=g;}catch(e){}
+
+  function api(init,q){
+    return CBStudio.token().then(function(t){
+      init=init||{};
+      init.headers=Object.assign({Authorization:'Bearer '+t,'Content-Type':'application/json'},init.headers||{});
+      init.cache='no-store';
+      return fetch('/api/claim-deals'+(q||''),init);
+    }).then(function(r){
+      return r.json().catch(function(){return {};}).then(function(b){
+        if(!r.ok){var e=new Error(b.message||('The page’s server answered '+r.status+'.'));e.status=r.status;throw e;}
+        return b;
+      });
+    });
+  }
+  function act(body){
+    notice('');
+    return api({method:'POST',body:JSON.stringify(body)}).then(function(b){
+      if(b.deal){state.deals=state.deals.filter(function(d){return d.id!==b.deal.id;});state.deals.unshift(b.deal);}
+      if(b.claimers) state.claimers=b.claimers;
+      render();
+      return b;
+    }).catch(function(e){notice(e.message);throw e;});
+  }
+  function notice(m){$('notice').textContent=m;$('notice').hidden=!m;}
+
+  function ago(iso){
+    var ms=Date.now()-Date.parse(iso); if(!(ms>=0)) return '';
+    var h=ms/3600000;
+    if(h<1) return Math.max(1,Math.round(ms/60000))+' min';
+    if(h<48) return Math.round(h)+' h';
+    return Math.round(h/24)+' days';
+  }
+  function when(iso){try{return new Date(iso).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){return iso;}}
+  function money(n){return n?'$'+Number(n).toLocaleString('en-US'):'';}
+  function who(e){return e==='closing email'?'closing email':String(e).split('@')[0];}
+
+  function renderCounts(){
+    var html=GROUPS.map(function(g){
+      var n=state.deals.filter(function(d){return !g.states||g.states.indexOf(d.state)!==-1;}).length;
+      return '<button type="button" class="count" data-g="'+g.key+'" aria-pressed="'+(state.group===g.key)+'"><b>'+n+'</b><span>'+esc(g.name)+'</span></button>';
+    }).join('');
+    $('counts').innerHTML=html;
+  }
+  function dealHtml(d){
+    var team=state.you&&state.you.team;
+    var place=[d.neighborhood,d.borough].filter(Boolean).join(', ');
+    var facts=[
+      d.agent?'<span>Claim for <b>'+esc(d.agent)+'</b></span>':'<span class="muted">Agent not given</span>',
+      d.price?'<span>'+esc(money(d.price))+'</span>':'',
+      d.closedOn?'<span>Completed '+esc(d.closedOn)+'</span>':'',
+      /^\d/.test(d.id)?'<span class="muted">Deal '+esc(d.id)+'</span>':''].join('');
+    var open=d.state==='waiting'||d.state==='ready';
+    var acts=[];
+    if(d.closingUrl) acts.push('<a class="go" href="'+esc(d.closingUrl)+'" target="_blank" rel="noopener noreferrer">Open the closing page ↗</a>');
+    if(open){
+      acts.push('<form class="grow" data-a="link"><input type="url" name="url" placeholder="'+(d.closingUrl?'Replace the closing page link':'Paste the StreetEasy closing page')+'" aria-label="Closing page link"><button type="submit">Save link</button></form>');
+      acts.push('<button type="button" class="primary" data-a="claimed">Mark claimed</button>');
+      if(d.state==='ready') acts.push('<button type="button" data-a="waiting">Not claimable yet</button>');
+    }
+    if(d.state==='claimed'&&team){
+      acts.push('<button type="button" data-a="verified">Agent still there</button>');
+      acts.push('<button type="button" data-a="rejected">Agent removed</button>');
+    }
+    acts.push('<button type="button" class="link" data-a="note">Add a note</button>');
+    if(team&&d.state!=='dropped'&&d.state!=='verified') acts.push('<button type="button" class="link" data-a="dropped">Drop</button>');
+    if(team&&(d.state==='dropped'||d.state==='verified'||d.state==='rejected'||d.state==='claimed')) acts.push('<button type="button" class="link" data-a="reopen">Reopen</button>');
+    var hist=(d.history||[]).slice().reverse().map(function(h){
+      return '<li><span class="muted">'+esc(when(h.at))+' · '+esc(who(h.by))+'</span> — '+(h.state?'<b>'+esc(LABEL[h.state]||h.state)+'.</b> ':'')+esc(h.note)+'</li>';
+    }).join('');
+    var claimed=d.claimedAt?' · claimed by '+esc(who(d.claimedBy))+' '+esc(ago(d.claimedAt))+' ago':'';
+    return '<li class="deal" data-id="'+esc(d.id)+'">'+
+      '<div class="top"><div><div class="addr">'+esc(d.address)+'</div><div class="meta">'+esc(place)+'</div></div>'+
+      '<div><span class="pill '+esc(d.state)+'">'+esc(LABEL[d.state]||d.state)+'</span><div class="age">for '+esc(ago(d.since))+claimed+'</div></div></div>'+
+      '<div class="facts">'+facts+'</div>'+
+      '<div class="acts">'+acts.join('')+'</div>'+
+      '<details class="hist"><summary>History ('+(d.history||[]).length+')</summary><ol>'+hist+'</ol><p class="small muted">On the list '+esc(ago(d.createdAt))+'.</p></details>'+
+      '</li>';
+  }
+  function renderDeals(){
+    var g=GROUPS.filter(function(x){return x.key===state.group;})[0]||GROUPS[0];
+    var list=state.deals.filter(function(d){return !g.states||g.states.indexOf(d.state)!==-1;})
+      .sort(function(a,b){return (ORDER[a.state]-ORDER[b.state])||(Date.parse(a.since)-Date.parse(b.since));});
+    $('showing').textContent=g.name+': '+list.length+(list.length===1?' deal':' deals')+', longest waiting first';
+    $('deals').innerHTML=list.length?list.map(dealHtml).join(''):'<li class="empty">Nothing here.</li>';
+  }
+  function renderTeam(){
+    var team=Boolean(state.you&&state.you.team);
+    $('teamOnly').hidden=!team;
+    if(!team) return;
+    $('claimers').innerHTML=state.claimers.length?state.claimers.map(function(e){
+      return '<span class="chip">'+esc(e)+'<button type="button" data-rm="'+esc(e)+'" aria-label="Remove '+esc(e)+'">×</button></span>';
+    }).join(''):'<span class="small muted">Nobody yet.</span>';
+  }
+  function render(){renderCounts();renderDeals();renderTeam();}
+
+  function load(){
+    $('refresh').disabled=true;
+    return api().then(function(b){
+      state.deals=b.deals||[];state.you=b.you;state.claimers=b.claimers||[];notice('');render();
+    }).catch(function(e){
+      if(e.status===403){$('deals').innerHTML='<li class="empty">This page is for the Studio team and the people who claim deals. Ask Kimani to add you.</li>';$('counts').innerHTML='';}
+      notice(e.message);
+    }).then(function(){$('refresh').disabled=false;});
+  }
+
+  $('counts').addEventListener('click',function(e){
+    var b=e.target.closest('[data-g]'); if(!b) return;
+    state.group=b.getAttribute('data-g');
+    try{localStorage.setItem('cb.claimDeals.group',state.group);}catch(x){}
+    render();
+  });
+  $('deals').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-a]'); if(!b) return;
+    var li=b.closest('[data-id]'), id=li.getAttribute('data-id'), a=b.getAttribute('data-a');
+    var d=state.deals.filter(function(x){return x.id===id;})[0]; if(!d) return;
+    var note='';
+    if(a==='note'){note=prompt('A note on '+d.address+':');if(!note)return;}
+    else if(a==='claimed'){if(!confirm('Mark '+d.address+' claimed'+(d.agent?' for '+d.agent:'')+'? Only once it’s claimed on StreetEasy.'))return;}
+    else if(a==='rejected'||a==='dropped'||a==='waiting'){note=prompt((a==='rejected'?'The agent is gone from the closing page. ':a==='dropped'?'Drop this deal. ':'Not claimable on StreetEasy yet. ')+'Anything to add? (optional)','');if(note===null)return;}
+    b.disabled=true;
+    act({action:a,id:id,note:note}).catch(function(){b.disabled=false;});
+  });
+  $('deals').addEventListener('submit',function(e){
+    var f=e.target.closest('form[data-a="link"]'); if(!f) return;
+    e.preventDefault();
+    var id=f.closest('[data-id]').getAttribute('data-id');
+    act({action:'link',id:id,closingUrl:f.url.value.trim()});
+  });
+  $('addForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var f=e.target, body={action:'add'};
+    ['address','neighborhood','agent','id','price','closedOn','closingUrl'].forEach(function(k){body[k]=f[k].value.trim();});
+    act(body).then(function(){f.reset();$('addMsg').textContent='Added.';}).catch(function(){});
+  });
+  $('claimerForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var v=e.target.email.value.trim().toLowerCase(); if(!v) return;
+    act({action:'claimers',emails:state.claimers.concat([v])}).then(function(){e.target.reset();}).catch(function(){});
+  });
+  $('claimers').addEventListener('click',function(e){
+    var b=e.target.closest('[data-rm]'); if(!b) return;
+    var v=b.getAttribute('data-rm');
+    if(!confirm('Remove '+v+' from the people who can claim?')) return;
+    act({action:'claimers',emails:state.claimers.filter(function(x){return x!==v;})}).catch(function(){});
+  });
+  $('refresh').addEventListener('click',load);
+
+  window.CBStudio.ready.then(function(user){
+    if(!user){
+      $('counts').innerHTML='';
+      $('deals').innerHTML='<li class="empty">Sign in to see the deals to claim. <a class="go" href="/sign-in/?next='+encodeURIComponent(location.pathname)+'">Sign in</a></li>';
+      return;
+    }
+    load();
+    setInterval(function(){if(!document.hidden&&!document.activeElement.matches('input,textarea'))load();},120000);
+  });
+})();
+</script>
+<script src="../../assets/studio-header.js" defer></script>
+</body>
+</html>
