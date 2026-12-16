@@ -40,7 +40,7 @@ async function serviceAgents(): Promise<{ agents: ServiceAgent[] | null; error: 
     if (!r.ok) return { agents: null, error: `The lead service answered ${r.status}.` };
     const list = await r.json() as ServiceAgent[];
     // Keep only what the join reads: no field the service might add later rides along by accident.
-    return { agents: list.map((a) => ({ id: a.id, name: a.name, email: a.email, hasOwnPassword: !!a.hasOwnPassword,
+    return { agents: list.map((a) => ({ id: a.id, name: a.name, email: a.email, seName: a.seName || null, nameFrom: a.nameFrom || null, hasOwnPassword: !!a.hasOwnPassword,
       passwordRejected: !!a.passwordRejected, passwordSetAt: a.passwordSetAt, autoAdded: a.autoAdded, addedByHand: a.addedByHand })), error: null };
   } catch {
     return { agents: null, error: 'The lead service didn’t answer.' };

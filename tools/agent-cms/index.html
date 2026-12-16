@@ -1991,6 +1991,7 @@ function renderInfo(){
     var tr=el('tr');
     var td1=el('td'); if(a.slug){ var l=el('a',null,a.name); l.href='#/agent/'+a.slug; td1.appendChild(l);} else td1.appendChild(el('b',null,a.name));
     td1.appendChild(el('span','info-sub',[a.identity.title,a.identity.phone].filter(Boolean).join(' · ')));
+    if(a.aliases&&a.aliases.length>1)td1.appendChild(el('span','info-sub','Also: '+a.aliases.slice(1).join(', ')));
     tr.appendChild(td1);
     var td2=el('td'); td2.appendChild(el('span',null,a.emails.casa||'—'));
     if(a.emails.streeteasy)td2.appendChild(el('span','info-sub','SE alias: '+a.emails.streeteasy));
@@ -1998,7 +1999,7 @@ function renderInfo(){
     tr.appendChild(td2);
     tr.appendChild(el('td',null,a.site?(a.site.status||'draft')+(a.site.photos?' · '+a.site.photos+' photos':''):'—'));
     var td4=el('td'); td4.appendChild(el('span',null,loginText(a.leadService)));
-    if(a.leadService)td4.appendChild(el('span','info-sub','Signs in as '+a.leadService.email+' · added '+a.leadService.addedHow+(a.leadService.added?' '+fmtDay(a.leadService.added):'')));
+    if(a.leadService)td4.appendChild(el('span','info-sub','Signs in as '+a.leadService.email+' · added '+a.leadService.addedHow+(a.leadService.added?' '+fmtDay(a.leadService.added):'')+(a.matchedBy&&a.matchedBy!=='email'?' · matched by '+a.matchedBy:'')));
     tr.appendChild(td4);
     tr.appendChild(el('td',null,a.studio.compReport));
     var td6=el('td'); td6.appendChild(gapsEl(a)); tr.appendChild(td6);
@@ -2023,6 +2024,7 @@ function agentInfoEl(slug){
     var kv=el('dl','info-kv');
     function row(k,v){ kv.appendChild(el('dt',null,k)); kv.appendChild(el('dd',null,v||'—')); }
     row('Casa email',a.emails.casa); row('StreetEasy alias',a.emails.streeteasy);
+    row('Names',(a.aliases||[a.name]).join(', ')+(a.matchedBy&&a.matchedBy!=='email'?' (lead account matched by '+a.matchedBy+')':''));
     row('StreetEasy login',a.leadService?loginText(a.leadService)+' · signs in as '+a.leadService.email:'Not in the lead service');
     row('Google login','In FileMaker; fetched when a tool needs it, never stored here');
     row('Studio access',a.studio.compReport);
