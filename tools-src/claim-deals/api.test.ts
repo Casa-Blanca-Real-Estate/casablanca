@@ -150,3 +150,119 @@ test('adding by hand: a deal number or none, no duplicates, the address required
   assert.equal((await post(me, { action: 'add', id: '../x', address: 'x' })).status, 400);
   assert.equal((await post(me, { action: 'claimed', id: 'nope' })).status, 404);
 });
+
+/* ───────────── slice 2: the sweep, its reports, the switches, the digest ───────────── */
+
+const CASA = 'casa-key';
+const mdeps = (store = memStore()) => ({ ...deps(null, store), serviceSecret: CASA, siteUrl: 'https://studio.test' });
+const machine = (d: ClaimDeps, qs: string, body?: unknown, key = CASA) => handleClaims(new Request(`${URL_}?${qs}`, {
+  method: body === undefined ? 'GET' : 'POST', headers: { 'x-casa-secret': key }, body: body === undefined ? undefined : JSON.stringify(body),
+}), d);
+
+test('ingest takes the lead service key, and a form body (Make’s HTTP module)', async () => {
+  const d = mdeps();
+  const form = new URLSearchParams({ subject: SUBJECT, text: FWD }).toString();
+  const r = await handleClaims(new Request(`${URL_}?ingest=1`, { method: 'POST', headers: { 'x-casa-secret': CASA, 'content-type': 'application/x-www-form-urlencoded' }, body: form }), d);
+  assert.equal((await r.json()).deal, '109529');
+  assert.equal((await machine(d, 'ingest=1', { subject: SUBJECT, text: FWD }, 'nope')).status, 401);
+});
+
+test('due: nothing while the switch is off; finds daily, then every third day, then stop; the 48-hour check', async () => {
+  const store = memStore();
+  const d = mdeps(store), me = deps(KIMANI, store);
+  clock = Date.parse('2026-12-16T12:00:00Z');
+  await machine(d, 'ingest=1', { subject: SUBJECT, text: FWD });
+  assert.deepEqual(await (await machine(d, 'due=1')).json(), { on: false, deals: [] });
+  assert.equal((await machine(d, 'due=1', undefined, 'wrong')).status, 401);
+  await post(me, { action: 'settings', sweepOn: true });
+  let due = await (await machine(d, 'due=1')).json();
+  assert.deepEqual(due.deals.map((x: { kind: string; id: string; agent: string }) => [x.kind, x.id, x.agent]), [['find', '109529', 'Arianna Fotinos']]);
+  // Not yet: reported, and not due again for 20 hours.
+  await machine(d, 'report=1', { id: '109529', kind: 'find', state: 'not-yet', url: 'https://streeteasy.com/sale/1', reason: 'No Claim deal button' });
+  assert.equal((await (await machine(d, 'due=1')).json()).deals.length, 0);
+  let deal = JSON.parse(store.m.get('d/109529')!);
+  assert.equal(deal.state, 'waiting');
+  assert.equal(deal.closingUrl, 'https://streeteasy.com/sale/1');
+  assert.equal(deal.history.at(-1).note, 'Closing page found; no Claim deal button yet.');
+  clock += 21 * 3600_000;
+  assert.equal((await (await machine(d, 'due=1')).json()).deals.length, 1);
+  // A repeat not-yet adds no history.
+  await machine(d, 'report=1', { id: '109529', kind: 'find', state: 'not-yet', url: 'https://streeteasy.com/sale/1' });
+  assert.equal(JSON.parse(store.m.get('d/109529')!).history.length, deal.history.length);
+  // Day 20: every third day. Day 31: never.
+  clock = Date.parse('2026-12-16T12:00:00Z') + 20 * 24 * 3600_000;
+  assert.equal((await (await machine(d, 'due=1')).json()).deals.length, 1);
+  await machine(d, 'report=1', { id: '109529', kind: 'find', state: 'not-yet' });
+  clock += 2 * 24 * 3600_000;
+  assert.equal((await (await machine(d, 'due=1')).json()).deals.length, 0);
+  clock += 1 * 24 * 3600_000;
+  assert.equal((await (await machine(d, 'due=1')).json()).deals.length, 1);
+  clock = Date.parse('2026-12-16T12:00:00Z') + 31 * 24 * 3600_000;
+  assert.equal((await (await machine(d, 'due=1')).json()).deals.length, 0);
+  // Claimable: ready. Claimed by hand; checked 48 hours on.
+  await machine(d, 'report=1', { id: '109529', kind: 'find', state: 'would-claim', url: 'https://streeteasy.com/sale/1' });
+  assert.equal(JSON.parse(store.m.get('d/109529')!).state, 'ready');
+  await post(me, { action: 'claimed', id: '109529' });
+  clock += 47 * 3600_000;
+  assert.equal((await (await machine(d, 'due=1')).json()).deals.length, 0);
+  clock += 2 * 3600_000;
+  due = await (await machine(d, 'due=1')).json();
+  assert.deepEqual(due.deals.map((x: { kind: string }) => x.kind), ['verify']);
+  await machine(d, 'report=1', { id: '109529', kind: 'verify', state: 'failed', reason: 'error page' });
+  deal = JSON.parse(store.m.get('d/109529')!);
+  assert.equal(deal.state, 'claimed');
+  assert.match(deal.history.at(-1).note, /Trying again tomorrow/);
+  clock += 21 * 3600_000;
+  await machine(d, 'report=1', { id: '109529', kind: 'verify', state: 'would-claim' });
+  assert.equal(JSON.parse(store.m.get('d/109529')!).state, 'rejected');
+});
+
+test('a find that sees the deal already claimed marks it claimed, for the 48-hour check', async () => {
+  const store = memStore(), d = mdeps(store);
+  await machine(d, 'ingest=1', { subject: SUBJECT, text: FWD });
+  await machine(d, 'report=1', { id: '109529', kind: 'find', state: 'already', url: 'https://streeteasy.com/sale/1' });
+  const deal = JSON.parse(store.m.get('d/109529')!);
+  assert.equal(deal.state, 'claimed');
+  assert.equal(deal.claimedBy, 'lead service');
+});
+
+test('the digest: off by default, sent only with news, to the claimers with Derek and Kimani on cc; fetching marks it', async () => {
+  const store = memStore(), d = mdeps(store), me = { ...deps(KIMANI, store), siteUrl: 'https://studio.test' };
+  clock = Date.parse('2026-12-17T13:00:00Z');
+  await post(me, { action: 'claimers', emails: ['va@example.com'] });
+  let g = await (await machine(d, 'digest=1')).json();
+  assert.equal(g.send, false);
+  await machine(d, 'ingest=1', { subject: SUBJECT, text: FWD });
+  await machine(d, 'report=1', { id: '109529', kind: 'find', state: 'would-claim', url: 'https://streeteasy.com/sale/1' });
+  // The team's preview, off or on.
+  const pre = await (await get(me)).json();
+  assert.equal(pre.settings.digestOn, false);
+  const preview = await (await handleClaims(new Request(`${URL_}?digest=1`, { headers: { authorization: 'Bearer x' } }), me)).json();
+  assert.equal(preview.counts.ready, 1);
+  assert.match(preview.html, /625 New York Ave\., #5C/);
+  assert.match(preview.html, /Claim for <b[^>]*>Arianna Fotinos/);
+  assert.match(preview.html, /https:\/\/streeteasy\.com\/sale\/1/);
+  assert.equal((await handleClaims(new Request(`${URL_}?digest=1`, { headers: { authorization: 'Bearer x' } }), deps(VA, store))).status, 403);
+  // Still off: not sent.
+  assert.equal((await (await machine(d, 'digest=1')).json()).send, false);
+  await post(me, { action: 'settings', digestOn: true });
+  g = await (await machine(d, 'digest=1')).json();
+  assert.equal(g.send, true);
+  assert.equal(g.to, 'va@example.com');
+  assert.equal(g.cc, 'd.prestly@casa-blanca.com,casacalliste@gmail.com');
+  assert.equal(g.subject, 'Deals to claim: 1 ready');
+  // Marked: the next morning it still lists what's ready, and sends because something is ready.
+  clock += 24 * 3600_000;
+  g = await (await machine(d, 'digest=1')).json();
+  assert.equal(g.send, true);
+  // Once claimed and checked, then quiet: nothing ready, nothing new since the last one.
+  clock += 3600_000;
+  await post(me, { action: 'claimed', id: '109529' });
+  clock += 3600_000;
+  g = await (await machine(d, 'digest=1')).json();
+  assert.equal(g.counts.claimed, 1);
+  clock += 24 * 3600_000;
+  assert.equal((await (await machine(d, 'digest=1')).json()).send, false);
+  // Only the team changes the switches.
+  assert.equal((await post(deps(VA, store), { action: 'settings', digestOn: false })).status, 403);
+});

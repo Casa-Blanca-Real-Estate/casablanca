@@ -40,15 +40,30 @@ Like Listings neighborhood (a past deal's neighborhood) or a Vertical Living bui
 |---|---|
 | The page | `tools/claim-deals/index.html` (single file). Dashboard: Automations tab |
 | The API | `netlify/functions/claim-deals.mts` → `tools-src/claim-deals/api.ts` (tests: `npm run test:claim-deals`) |
-| The records | Netlify Blobs store `cb-claim-deals`: `d/<deal number>` each, `index` (the list the page reads), `claimers` |
-| The secret | Netlify env `CLAIM_DEALS_SECRET`: Make sends it as `x-claim-secret`. Unset, ingest refuses everything |
+| The records | Netlify Blobs store `cb-claim-deals`: `d/<deal number>` each, `index` (the list the page reads), `claimers`, `settings` |
+| Closing emails in | Make **"Casa closing emails → Claim Deals"** (7478713): a mailhook, then `POST /api/claim-deals?ingest=1` (subject, text) for subjects with "is complete" |
+| The daily look | The lead service (`se-autoaccept`): `GET /api/claim-deals?due=1`, a read-only look at each closing page, `POST ?report=1` per deal. 6:30–9 AM New York |
+| The morning digest | Make **"Claim Deals → morning digest email"** (7478727): daily 8:00, `GET /api/claim-deals?digest=1`, sends from creative@ when the answer says `send` |
+| The machines' key | The lead service's key: `SE_AUTOMATION_SECRET` here, `CASA_SECRET` on Railway, Make's "Casa lead service (x-casa-secret)". Nothing new to set. `CLAIM_DEALS_SECRET` (`x-claim-secret`) also works for ingest, optional |
 
 **Who gets in:** the Studio team, and the emails on the page's "Who can claim" list (the VA). A claimer can add
-the closing page link, mark a deal claimed, say it isn't claimable yet and add notes. Verify, reject, drop, reopen
-and the list itself are the team's. A claimer also needs a Studio sign-in (the comp report's Access panel).
+the closing page link, mark a deal claimed, say it isn't claimable yet and add notes. Verify, reject, drop, reopen,
+the list itself and the two switches are the team's. A claimer also needs a Studio sign-in (the comp report's
+Access panel).
 
 **States:** waiting → ready → claimed → verified or rejected; dropped for one that isn't ours. Every change keeps
 who and when, so the page shows how long each deal has waited.
+
+**The switches (page, Automations; both off until the team turns them on):**
+- *Daily look at closing pages.* Off, `?due` answers nothing and the lead service does nothing. Its own kill switch
+  stops a run in hand: `POST /admin/jobs/stop {"kind": "claim-sweep"}` on the service.
+  - A waiting deal is looked at daily for 14 days after it comes in, then every third day to 30 days, then not again
+    (it stays on the page). Claimable → **ready**. "Deal claimed" already showing → **claimed** (by "lead service").
+  - A claimed deal is looked at once 48 hours after the claim: still "Deal claimed" → **verified**; the Claim deal
+    button back → **rejected**. A look that doesn't settle it is tried the next day, three times at most.
+- *Morning digest.* To the "To" list (blank: everyone under "Who can claim"), cc Derek and Kimani. Sent only when
+  something is ready, was claimed, was checked or came in since the last one. "Preview this morning's email" shows
+  it without sending or marking anything.
 
 ## Rules
 
@@ -60,12 +75,23 @@ who and when, so the page shows how long each deal has waited.
 
 ## Slices
 
-1. **The page and its records** (this PR): the list, the states and their history, adding by hand, the claimers
-   list, and the ingest door for closing emails.
-2. **Getting deals in, finding the closing page, the morning digest.** The Gmail filter and Make scenario; a
-   read-only "find the closing page" in the lead service (`se-autoaccept`, its own PR there); the daily digest.
-3. **The check 48 hours after a claim**, with an off switch.
+1. **The page and its records**: the list, the states and their history, adding by hand, the claimers list, and the
+   ingest door for closing emails.
+2. **Getting deals in, finding the closing page, the morning digest, and the 48-hour check** (the check came with
+   the sweep, since it's the same look): the Make scenarios, the lead service's sweep (`se-autoaccept`, its own PR),
+   the switches and the digest preview.
 4. **Later:** Like Listings / Vertical Living, and FileMaker.
+
+## Setup still to do (Kimani)
+
+1. Merge both PRs and release; the lead service deploys on merge.
+2. In Make, open "Casa closing emails → Claim Deals", click the mail trigger, **Add** a mailhook, and copy its
+   address. Turn the scenario on.
+3. In the inbox the closing emails reach, add a Gmail filter: `subject:("is complete") from:(noreply@email.casa-blanca.com OR d.prestly@casa-blanca.com)`
+   → forward to that address. Gmail first sends a confirmation code there: it shows in the scenario's run history
+   (or ask a Claude session to read it).
+4. Turn on "Claim Deals → morning digest email" in Make.
+5. On the page: add Mary Lou under "Who can claim", preview the digest, then turn on the daily look and the digest.
 
 ## Open
 

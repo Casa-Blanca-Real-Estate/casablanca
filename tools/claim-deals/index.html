@@ -75,6 +75,12 @@
   .chip button{border:none;background:none;padding:0 6px;font-size:14px;line-height:1;color:var(--muted)}
   .row{display:flex;gap:6px;flex-wrap:wrap}
   .row input{flex:1 1 220px}
+  .switches{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+  .switch{display:flex;flex-direction:column;gap:6px}
+  .switch b{font-size:14px}
+  .on{color:var(--ok);font-weight:800} .off{color:var(--muted);font-weight:800}
+  iframe.preview{width:100%;height:520px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:10px}
+  .look{font-size:11px;color:var(--muted);margin-top:6px}
   .rule{font-size:12px;color:var(--muted);border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:14px 0 0}
 </style>
 </head>
@@ -98,6 +104,28 @@
   <p class="rule">Claiming is always done by a person on StreetEasy. StreetEasy asks for a “Press &amp; Hold” check on the last click, and nothing here works around it.</p>
 
   <section id="teamOnly" hidden>
+    <h2>Automations</h2>
+    <div class="switches">
+      <div class="card switch">
+        <b>Daily look at closing pages</b>
+        <span>Now: <span id="sweepState"></span></span>
+        <p class="small muted">Each morning the lead service looks for the closing page of every deal that isn’t claimable yet (daily for two weeks, then every third day to a month), and checks each claim once, 48 hours after it. It only reads pages. It never clicks Claim.</p>
+        <div><button type="button" id="sweepBtn"></button></div>
+      </div>
+      <div class="card switch">
+        <b>Morning digest email</b>
+        <span>Now: <span id="digestState"></span></span>
+        <p class="small muted">About 8 AM New York, from creative@: what’s ready to claim, what was claimed and what the 48-hour check found. Sent only when there’s news.</p>
+        <form class="row" id="digestForm">
+          <label class="small muted" style="flex:1 1 100%">To (blank: everyone under “Who can claim”)<input name="to" placeholder="name@example.com, …" style="width:100%"></label>
+          <label class="small muted" style="flex:1 1 100%">Cc<input name="cc" style="width:100%"></label>
+          <button type="submit">Save recipients</button>
+        </form>
+        <div class="row"><button type="button" id="digestBtn"></button><button type="button" id="previewBtn">Preview this morning’s email</button></div>
+      </div>
+    </div>
+    <div id="previewWrap" hidden><p class="small muted" id="previewMeta"></p><iframe class="preview" id="preview" sandbox title="Digest preview"></iframe></div>
+
     <h2>Add a deal by hand</h2>
     <form class="card" id="addForm">
       <div class="form">
@@ -133,8 +161,9 @@
     {key:'verified',name:'Verified',states:['verified']},
     {key:'rejected',name:'Removed',states:['rejected']},
     {key:'all',name:'All',states:null}];
+  var LOOK={'not-yet':'no Claim deal button yet','would-claim':'claimable','already':'claimed for this account','failed':'couldn’t check','no-agent':'no account matches the agent'};
   var ORDER={ready:0,claimed:1,waiting:2,rejected:3,verified:4,dropped:5};
-  var state={deals:[],claimers:[],you:null,group:'open',busy:false};
+  var state={deals:[],claimers:[],settings:null,you:null,group:'open',busy:false};
   try{var g=localStorage.getItem('cb.claimDeals.group');if(g)state.group=g;}catch(e){}
 
   function api(init,q){
@@ -155,6 +184,7 @@
     return api({method:'POST',body:JSON.stringify(body)}).then(function(b){
       if(b.deal){state.deals=state.deals.filter(function(d){return d.id!==b.deal.id;});state.deals.unshift(b.deal);}
       if(b.claimers) state.claimers=b.claimers;
+      if(b.settings) state.settings=b.settings;
       render();
       return b;
     }).catch(function(e){notice(e.message);throw e;});
@@ -205,11 +235,13 @@
     var hist=(d.history||[]).slice().reverse().map(function(h){
       return '<li><span class="muted">'+esc(when(h.at))+' · '+esc(who(h.by))+'</span> — '+(h.state?'<b>'+esc(LABEL[h.state]||h.state)+'.</b> ':'')+esc(h.note)+'</li>';
     }).join('');
+    var look=d.state==='claimed'?d.lastVerify:d.state==='waiting'?d.lastFind:null;
+    var lookHtml=look?'<div class="look">Last looked at '+esc(when(look.at))+': '+esc(LOOK[look.state]||look.state)+(look.reason&&look.state!=='not-yet'?' ('+esc(look.reason)+')':'')+'</div>':'';
     var claimed=d.claimedAt?' · claimed by '+esc(who(d.claimedBy))+' '+esc(ago(d.claimedAt))+' ago':'';
     return '<li class="deal" data-id="'+esc(d.id)+'">'+
       '<div class="top"><div><div class="addr">'+esc(d.address)+'</div><div class="meta">'+esc(place)+'</div></div>'+
       '<div><span class="pill '+esc(d.state)+'">'+esc(LABEL[d.state]||d.state)+'</span><div class="age">for '+esc(ago(d.since))+claimed+'</div></div></div>'+
-      '<div class="facts">'+facts+'</div>'+
+      '<div class="facts">'+facts+'</div>'+lookHtml+
       '<div class="acts">'+acts.join('')+'</div>'+
       '<details class="hist"><summary>History ('+(d.history||[]).length+')</summary><ol>'+hist+'</ol><p class="small muted">On the list '+esc(ago(d.createdAt))+'.</p></details>'+
       '</li>';
@@ -229,12 +261,21 @@
       return '<span class="chip">'+esc(e)+'<button type="button" data-rm="'+esc(e)+'" aria-label="Remove '+esc(e)+'">×</button></span>';
     }).join(''):'<span class="small muted">Nobody yet.</span>';
   }
-  function render(){renderCounts();renderDeals();renderTeam();}
+  function renderSwitches(){
+    var st=state.settings; if(!st) return;
+    $('sweepState').innerHTML=st.sweepOn?'<span class="on">On</span>':'<span class="off">Off</span>';
+    $('sweepBtn').textContent=st.sweepOn?'Turn off':'Turn on';
+    $('digestState').innerHTML=st.digestOn?'<span class="on">On</span>':'<span class="off">Off</span>'+(st.lastDigestAt?'':' · never sent');
+    if(st.lastDigestAt) $('digestState').innerHTML+=' · last sent '+esc(when(st.lastDigestAt));
+    $('digestBtn').textContent=st.digestOn?'Turn the digest off':'Turn the digest on';
+    var f=$('digestForm'); if(document.activeElement!==f.to&&document.activeElement!==f.cc){f.to.value=st.digestTo.join(', ');f.cc.value=st.digestCc.join(', ');}
+  }
+  function render(){renderCounts();renderDeals();renderTeam();renderSwitches();}
 
   function load(){
     $('refresh').disabled=true;
     return api().then(function(b){
-      state.deals=b.deals||[];state.you=b.you;state.claimers=b.claimers||[];notice('');render();
+      state.deals=b.deals||[];state.you=b.you;state.claimers=b.claimers||[];state.settings=b.settings||null;notice('');render();
     }).catch(function(e){
       if(e.status===403){$('deals').innerHTML='<li class="empty">This page is for the Studio team and the people who claim deals. Ask Kimani to add you.</li>';$('counts').innerHTML='';}
       notice(e.message);
@@ -282,6 +323,28 @@
     act({action:'claimers',emails:state.claimers.filter(function(x){return x!==v;})}).catch(function(){});
   });
   $('refresh').addEventListener('click',load);
+  $('sweepBtn').addEventListener('click',function(){
+    var on=!state.settings.sweepOn;
+    if(on&&!confirm('Turn on the daily look? From tomorrow morning the lead service reads closing pages as each deal’s agent. It never clicks Claim.'))return;
+    act({action:'settings',sweepOn:on}).catch(function(){});
+  });
+  $('digestBtn').addEventListener('click',function(){
+    var on=!state.settings.digestOn;
+    if(on&&!confirm('Turn on the morning digest? It goes out about 8 AM New York when there’s news. Preview it first if you haven’t.'))return;
+    act({action:'settings',digestOn:on}).catch(function(){});
+  });
+  var split=function(v){return v.split(/[\s,;]+/).map(function(x){return x.trim().toLowerCase();}).filter(Boolean);};
+  $('digestForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    act({action:'settings',digestTo:split(e.target.to.value),digestCc:split(e.target.cc.value)}).catch(function(){});
+  });
+  $('previewBtn').addEventListener('click',function(){
+    api(null,'?digest=1').then(function(d){
+      $('previewWrap').hidden=false;
+      $('previewMeta').textContent=(d.send?'Would send':'Would not send (nothing new)')+' · To: '+(d.to.join(', ')||'nobody yet')+' · Cc: '+d.cc.join(', ')+' · Subject: '+d.subject;
+      $('preview').srcdoc=d.html;
+    }).catch(function(e){notice(e.message);});
+  });
 
   window.CBStudio.ready.then(function(user){
     if(!user){

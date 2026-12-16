@@ -15,9 +15,11 @@
 //   The page and the reads need the Studio sign-in and either the Studio team or an email on the
 //   claimers list (the VA: she gets this page and nothing else of the team's). Claimers can mark a deal
 //   claimed, add the link, add a note or say it isn't claimable yet; the rest (verify, reject, drop,
-//   reopen, the claimers list) is the team's. Closing emails come in from Make with a shared secret
-//   (CLAIM_DEALS_SECRET, the x-claim-secret header), never from the page. Nothing here holds or shows
-//   an agent's password.
+//   reopen, the claimers list, the switches) is the team's. The machines use the lead service's key
+//   (SE_AUTOMATION_SECRET here, CASA_SECRET on Railway, Make's "Casa lead service (x-casa-secret)" key) as the
+//   x-casa-secret header: Make posting a closing email (?ingest), the lead service's daily sweep asking what's
+//   due and reporting what it saw (?due, ?report), and Make fetching the morning digest (?digest).
+//   CLAIM_DEALS_SECRET (x-claim-secret) is also taken for ingest. Nothing here holds or shows an agent's password.
 
 export const CLAIMS_STORE = 'cb-claim-deals';
 
@@ -38,8 +40,12 @@ export interface ClaimDeps {
   user(req: Request): Promise<ClaimUser>;
   store: ClaimBlobs;
   now: () => number;
-  /** CLAIM_DEALS_SECRET: what Make sends with a closing email. Unset, the ingest door is shut. */
+  /** CLAIM_DEALS_SECRET, sent as x-claim-secret: taken for ingest only. */
   secret: string | undefined;
+  /** SE_AUTOMATION_SECRET (the lead service's CASA_SECRET), sent as x-casa-secret: ingest, due, report, digest. */
+  serviceSecret?: string | undefined;
+  /** The page's address, for the digest's links. */
+  siteUrl?: string;
 }
 
 export class ClaimError extends Error {
@@ -93,12 +99,32 @@ export interface Deal {
   updatedAt: string;
   claimedAt: string | null;
   claimedBy: string | null;
+  /** The lead service's last look at the closing page (the daily sweep). */
+  lastFind?: Look | null;
+  lastVerify?: Look | null;
+  verifyTries?: number;
   history: ClaimEvent[];
 }
+export interface Look { at: string; state: string; reason: string | null }
+
+/** The switches on the page: the sweep (the lead service's daily look) and the morning digest. Off until the team turns them on. */
+export interface Settings {
+  sweepOn: boolean;
+  digestOn: boolean;
+  /** Blank: the claimers list. */
+  digestTo: string[];
+  digestCc: string[];
+  lastDigestAt: string | null;
+}
+export const DEFAULT_SETTINGS: Settings = {
+  sweepOn: false, digestOn: false, digestTo: [], digestCc: ['d.prestly@casa-blanca.com', 'casacalliste@gmail.com'], lastDigestAt: null,
+};
 
 const ID_RE = /^(?:\d{3,9}|m[a-f0-9]{12})$/;
 const INDEX = 'index';
 const CLAIMERS = 'claimers';
+const SETTINGS = 'settings';
+const H = 3600_000;
 const MAX_DEALS = 2000;
 const MAX_HISTORY = 100;
 const MAX_BODY = 200_000;
@@ -176,6 +202,107 @@ export async function writeDeal(store: ClaimBlobs, deal: Deal): Promise<void> {
 }
 export const readClaimers = async (store: ClaimBlobs) =>
   (await readJson<unknown>(store, CLAIMERS, [])) as string[];
+export const readSettings = async (store: ClaimBlobs): Promise<Settings> =>
+  ({ ...DEFAULT_SETTINGS, ...(await readJson<Partial<Settings>>(store, SETTINGS, {})) });
+const cleanEmails = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map((e) => text(e, 120).toLowerCase()).filter((e) => EMAIL_RE.test(e)))].slice(0, 20);
+
+/* ─────────────────────────── the daily sweep ─────────────────────────── */
+
+export interface DueDeal { id: string; kind: 'find' | 'verify'; agent: string; address: string; unit: string; neighborhood: string; closingUrl: string | null }
+
+/**
+ * What the lead service should look at today (Kimani, 12-16): a deal not claimable yet, daily for two weeks after it
+ * comes in, then every third day to a month, then not at all (it stays on the page); a claimed deal once 48 hours
+ * after the claim, again the next day if the look didn't settle it, three tries at most.
+ */
+export function dueDeals(deals: Deal[], now: number): DueDeal[] {
+  const out: DueDeal[] = [];
+  const since = (l: Look | null | undefined) => (l ? now - Date.parse(l.at) : Infinity);
+  for (const d of deals) {
+    const pick = (kind: DueDeal['kind']) => out.push({ id: d.id, kind, agent: d.agent, address: d.address, unit: d.unit, neighborhood: d.neighborhood, closingUrl: d.closingUrl });
+    if (d.state === 'waiting') {
+      const age = now - Date.parse(d.createdAt);
+      if (age <= 14 * 24 * H ? since(d.lastFind) >= 20 * H : age <= 30 * 24 * H && since(d.lastFind) >= 68 * H) pick('find');
+    } else if (d.state === 'claimed' && d.claimedAt && now - Date.parse(d.claimedAt) >= 48 * H && (d.verifyTries ?? 0) < 3 && since(d.lastVerify) >= 20 * H) {
+      pick('verify');
+    }
+  }
+  return out;
+}
+
+/** One look reported by the sweep, applied to the deal. Only a clear answer changes the state. */
+export function applyReport(deal: Deal, r: { kind: string; state: string; url: string | null; reason: string | null }, at: string): Deal {
+  const by = 'lead service';
+  const look: Look = { at, state: text(r.state, 30), reason: r.reason ? text(r.reason, 300) : null };
+  let url: string | null = null;
+  try { url = closingUrl(r.url); } catch { url = null; }
+  if (r.kind === 'find') {
+    let next: Deal = { ...deal, lastFind: look, updatedAt: at };
+    if (deal.state !== 'waiting') return next;
+    const newUrl = url && url !== deal.closingUrl;
+    if (newUrl) next = { ...next, closingUrl: url };
+    if (look.state === 'would-claim') return event(next, at, by, 'ready', 'The Claim deal button is on the closing page.');
+    if (look.state === 'already') return { ...event(next, at, by, 'claimed', 'The closing page already shows the deal claimed for this account.'), claimedAt: at, claimedBy: by };
+    if (newUrl) return event(next, at, by, null, look.state === 'not-yet' ? 'Closing page found; no Claim deal button yet.' : 'Closing page found.');
+    // A failure is noted once, not every day.
+    if (look.state !== 'not-yet' && deal.lastFind?.state !== look.state) return event(next, at, by, null, `Couldn’t check the closing page: ${look.reason || look.state}.`);
+    return next;
+  }
+  if (r.kind === 'verify') {
+    let next: Deal = { ...deal, lastVerify: look, verifyTries: (deal.verifyTries ?? 0) + 1, updatedAt: at };
+    if (deal.state !== 'claimed') return next;
+    if (url && !deal.closingUrl) next = { ...next, closingUrl: url };
+    if (look.state === 'already') return event(next, at, by, 'verified', 'The agent is still on the closing page (48-hour check).');
+    if (look.state === 'would-claim') return event(next, at, by, 'rejected', 'The Claim deal button is back: the listing agent removed the agent.');
+    return event(next, at, by, null, `The 48-hour check didn’t settle it: ${look.reason || look.state}.${next.verifyTries! >= 3 ? ' No more tries; check it by hand.' : ' Trying again tomorrow.'}`);
+  }
+  return deal;
+}
+
+/* ─────────────────────────── the morning digest ─────────────────────────── */
+
+export interface Digest { send: boolean; to: string[]; cc: string[]; subject: string; html: string; counts: Record<string, number> }
+
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const days = (ms: number) => { const d = Math.floor(ms / (24 * H)); return d < 1 ? 'today' : d === 1 ? '1 day' : `${d} days`; };
+const who = (e: string | null) => (!e ? '' : e === 'lead service' ? 'already on StreetEasy' : e.split('@')[0]!);
+
+/**
+ * The morning email (Kimani, 12-16): what's ready to claim, what was claimed since the last one, what the 48-hour
+ * check found, and what StreetEasy hasn't opened yet. Sent only when something is ready or something changed.
+ */
+export function buildDigest(deals: Deal[], settings: Settings, claimers: string[], now: number, siteUrl: string): Digest {
+  const last = settings.lastDigestAt ? Date.parse(settings.lastDigestAt) : now - 24 * H;
+  const page = `${siteUrl.replace(/\/$/, '')}/tools/claim-deals/`;
+  const ready = deals.filter((d) => d.state === 'ready').sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
+  const claimed = deals.filter((d) => d.claimedAt && Date.parse(d.claimedAt) > last);
+  const checked = deals.filter((d) => (d.state === 'verified' || d.state === 'rejected') && Date.parse(d.since) > last);
+  const waiting = deals.filter((d) => d.state === 'waiting').sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const pending = deals.filter((d) => d.state === 'claimed' && !(d.claimedAt && Date.parse(d.claimedAt) > last));
+  const newIn = waiting.filter((d) => Date.parse(d.createdAt) > last);
+  const line = (d: Deal, extra: string) =>
+    `<li style="margin:0 0 10px"><b>${esc(d.address)}</b>${d.neighborhood ? `, ${esc(d.neighborhood)}` : ''}<br>` +
+    `<span style="color:#6b6862">${d.agent ? `Claim for <b style="color:#0f0f0f">${esc(d.agent)}</b> · ` : ''}${extra}</span>` +
+    (d.closingUrl && d.state === 'ready' ? `<br><a href="${esc(d.closingUrl)}" style="color:#3c3654;font-weight:bold">Open the closing page</a>` : '') + '</li>';
+  const section = (title: string, items: string[]) => items.length ? `<h3 style="font-size:14px;margin:22px 0 8px">${esc(title)} (${items.length})</h3><ul style="padding-left:18px;margin:0">${items.join('')}</ul>` : '';
+  const body = [
+    section('Ready to claim', ready.map((d) => line(d, `ready ${days(now - Date.parse(d.since))}`))),
+    section('Claimed since the last email', claimed.map((d) => line(d, `claimed by ${esc(who(d.claimedBy))}; checked 48 hours after`))),
+    section('Checked 48 hours after the claim', checked.map((d) => line(d, d.state === 'verified' ? 'still on the closing page ✓' : 'removed by the listing agent (not pursued)'))),
+    section('Claimed, waiting for the 48-hour check', pending.map((d) => line(d, `claimed ${days(now - Date.parse(d.claimedAt ?? d.since))} ago`))),
+    section('Not claimable on StreetEasy yet', waiting.map((d) => line(d, `on the list ${days(now - Date.parse(d.createdAt))}${d.closingUrl ? ' · closing page found' : ''}`))),
+  ].join('');
+  const send = ready.length > 0 || claimed.length > 0 || checked.length > 0 || newIn.length > 0;
+  const subject = ready.length ? `Deals to claim: ${ready.length} ready` + (claimed.length ? `, ${claimed.length} claimed` : '') : `Claim Deals: ${claimed.length + checked.length + newIn.length} updates`;
+  const html = `<div style="font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#0f0f0f;max-width:620px">` +
+    `<p>Good morning. ${ready.length ? `${ready.length === 1 ? 'One deal is' : `${ready.length} deals are`} ready to claim on StreetEasy. Open the closing page, sign in as the agent, claim it, then mark it claimed on the Claim Deals page.` : 'Nothing is ready to claim this morning.'}</p>` +
+    body +
+    `<p style="margin-top:24px"><a href="${esc(page)}" style="color:#3c3654;font-weight:bold">Open Claim Deals</a></p>` +
+    `<p style="color:#6b6862;font-size:12px">From the Casa Blanca Studio. Claiming is always done by a person on StreetEasy.</p></div>`;
+  const to = settings.digestTo.length ? settings.digestTo : claimers;
+  return { send: send && to.length > 0, to, cc: settings.digestCc.filter((e) => !to.includes(e)), subject, html,
+    counts: { ready: ready.length, claimed: claimed.length, checked: checked.length, waiting: waiting.length, pending: pending.length, newIn: newIn.length } };
+}
 
 function event(deal: Deal, at: string, by: string, state: ClaimState | null, note: string): Deal {
   const changed = state !== null && state !== deal.state;
@@ -206,10 +333,15 @@ export async function handleClaims(req: Request, deps: ClaimDeps): Promise<Respo
     const url = new URL(req.url);
     const at = new Date(deps.now()).toISOString();
 
-    // Make posts each closing email here: { subject, text }, with the shared secret. Idempotent by deal number.
+    const machine = () => {
+      const casa = req.headers.get('x-casa-secret') ?? '';
+      return Boolean(deps.serviceSecret && safeEqual(casa, deps.serviceSecret));
+    };
+
+    // Make posts each closing email here: { subject, text }, JSON or a form. Idempotent by deal number.
     if (req.method === 'POST' && url.searchParams.has('ingest')) {
       const given = req.headers.get('x-claim-secret') ?? '';
-      if (!deps.secret || !safeEqual(given, deps.secret)) throw new ClaimError(401, 'bad_secret');
+      if (!machine() && !(deps.secret && safeEqual(given, deps.secret))) throw new ClaimError(401, 'bad_secret');
       const b = await body(req);
       const facts = readClosingEmail(typeof b.subject === 'string' ? b.subject : '', typeof b.text === 'string' ? b.text : '');
       if (!facts) return json({ ok: true, skipped: 'not a closing email' });
@@ -220,6 +352,33 @@ export async function handleClaims(req: Request, deps: ClaimDeps): Promise<Respo
       return json({ ok: true, deal: deal.id, created: true });
     }
 
+    // The lead service's daily sweep: what's due, and what it saw.
+    if (url.searchParams.has('due') || url.searchParams.has('report') || (url.searchParams.has('digest') && !req.headers.get('authorization'))) {
+      if (!machine()) throw new ClaimError(401, 'bad_secret');
+      const settings = await readSettings(deps.store);
+      if (req.method === 'GET' && url.searchParams.has('due')) {
+        if (!settings.sweepOn) return json({ on: false, deals: [] });
+        return json({ on: true, deals: dueDeals(await readJson<Deal[]>(deps.store, INDEX, []), deps.now()) });
+      }
+      if (req.method === 'POST' && url.searchParams.has('report')) {
+        const b = await body(req);
+        const deal = await readDeal(deps.store, text(b.id, 20));
+        if (!deal) throw new ClaimError(404, 'no_deal');
+        const next = applyReport(deal, { kind: text(b.kind, 10), state: text(b.state, 30), url: typeof b.url === 'string' ? b.url : null, reason: typeof b.reason === 'string' ? b.reason : null }, at);
+        await writeDeal(deps.store, next);
+        return json({ ok: true, state: next.state });
+      }
+      // Make's morning run fetches the digest and sends it when `send` is true; fetching it marks it sent.
+      if (req.method === 'GET' && url.searchParams.has('digest')) {
+        const deals = await readJson<Deal[]>(deps.store, INDEX, []);
+        const d = buildDigest(deals, settings, await readClaimers(deps.store), deps.now(), deps.siteUrl ?? url.origin);
+        const send = settings.digestOn && d.send;
+        if (send) await deps.store.set(SETTINGS, JSON.stringify({ ...settings, lastDigestAt: at }));
+        return json({ ...d, send, to: d.to.join(','), cc: d.cc.join(',') });
+      }
+      throw new ClaimError(405, 'method_not_allowed');
+    }
+
     const user = await deps.user(req);
     const email = user.email.trim().toLowerCase();
     const team = isTeam(user);
@@ -228,7 +387,12 @@ export async function handleClaims(req: Request, deps: ClaimDeps): Promise<Respo
 
     if (req.method === 'GET') {
       const deals = await readJson<Deal[]>(deps.store, INDEX, []);
-      return json({ deals, claimers: team ? claimers : undefined, you: { email, team } });
+      if (url.searchParams.has('digest')) {
+        if (!team) throw new ClaimError(403, 'team_only', 'Only the Studio team can do that.');
+        // The team's preview: exactly what the morning email would say now, without marking anything sent.
+        return json(buildDigest(deals, await readSettings(deps.store), claimers, deps.now(), deps.siteUrl ?? url.origin));
+      }
+      return json({ deals, claimers: team ? claimers : undefined, settings: team ? await readSettings(deps.store) : undefined, you: { email, team } });
     }
     if (req.method !== 'POST') throw new ClaimError(405, 'method_not_allowed');
 
@@ -237,10 +401,22 @@ export async function handleClaims(req: Request, deps: ClaimDeps): Promise<Respo
     if (!team && !CLAIMER_ACTIONS.has(action)) throw new ClaimError(403, 'team_only', 'Only the Studio team can do that.');
 
     if (action === 'claimers') {
-      const list = Array.isArray(b.emails) ? b.emails : [];
-      const clean = [...new Set(list.map((e) => text(e, 120).toLowerCase()).filter((e) => EMAIL_RE.test(e)))].slice(0, 20);
+      const clean = cleanEmails(b.emails);
       await deps.store.set(CLAIMERS, JSON.stringify(clean));
       return json({ claimers: clean });
+    }
+
+    if (action === 'settings') {
+      const cur = await readSettings(deps.store);
+      const next: Settings = {
+        ...cur,
+        ...(typeof b.sweepOn === 'boolean' ? { sweepOn: b.sweepOn } : {}),
+        ...(typeof b.digestOn === 'boolean' ? { digestOn: b.digestOn } : {}),
+        ...(Array.isArray(b.digestTo) ? { digestTo: cleanEmails(b.digestTo) } : {}),
+        ...(Array.isArray(b.digestCc) ? { digestCc: cleanEmails(b.digestCc) } : {}),
+      };
+      await deps.store.set(SETTINGS, JSON.stringify(next));
+      return json({ settings: next });
     }
 
     if (action === 'add') {
@@ -274,7 +450,7 @@ export async function handleClaims(req: Request, deps: ClaimDeps): Promise<Respo
       }
       case 'claimed':
         if (!['waiting', 'ready'].includes(deal.state)) throw new ClaimError(409, 'wrong_state', `This deal is already ${deal.state}.`);
-        next = { ...event(deal, at, email, 'claimed', note || 'Claimed on StreetEasy.'), claimedAt: at, claimedBy: email };
+        next = { ...event(deal, at, email, 'claimed', note || 'Claimed on StreetEasy.'), claimedAt: at, claimedBy: email, verifyTries: 0, lastVerify: null };
         break;
       case 'waiting':
         if (!['waiting', 'ready'].includes(deal.state)) throw new ClaimError(409, 'wrong_state', `This deal is already ${deal.state}.`);
@@ -295,7 +471,7 @@ export async function handleClaims(req: Request, deps: ClaimDeps): Promise<Respo
         next = event(deal, at, email, 'dropped', note || 'Dropped.');
         break;
       case 'reopen':
-        next = { ...event(deal, at, email, deal.closingUrl ? 'ready' : 'waiting', note || 'Reopened.'), claimedAt: null, claimedBy: null };
+        next = { ...event(deal, at, email, deal.closingUrl ? 'ready' : 'waiting', note || 'Reopened.'), claimedAt: null, claimedBy: null, verifyTries: 0, lastVerify: null };
         break;
       default:
         throw new ClaimError(400, 'unknown_action');
@@ -318,6 +494,7 @@ async function body(req: Request): Promise<Record<string, unknown>> {
   if (Number.isFinite(declared) && declared > MAX_BODY) throw new ClaimError(413, 'too_large');
   const raw = await req.text();
   if (raw.length > MAX_BODY) throw new ClaimError(413, 'too_large');
+  if (/application\/x-www-form-urlencoded/i.test(req.headers.get('content-type') ?? '')) return Object.fromEntries(new URLSearchParams(raw));
   let v: unknown;
   try { v = JSON.parse(raw || '{}'); } catch { throw new ClaimError(400, 'invalid_json'); }
   if (!isObject(v)) throw new ClaimError(400, 'invalid_body');

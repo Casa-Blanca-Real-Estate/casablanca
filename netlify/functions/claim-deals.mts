@@ -12,6 +12,8 @@ export default (req: Request) =>
     store: getStore({ name: CLAIMS_STORE, consistency: 'strong' }) as unknown as ClaimBlobs,
     now: () => Date.now(),
     secret: process.env.CLAIM_DEALS_SECRET,
+    serviceSecret: process.env.SE_AUTOMATION_SECRET,
+    siteUrl: process.env.URL,
   });
 
 export const config = { path: '/api/claim-deals' };
