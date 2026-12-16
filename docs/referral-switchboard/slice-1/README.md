@@ -258,6 +258,61 @@ a week each takes about 3 accounts *producing*. More need to be on, because quie
 yield needs the Launch-only split: join the segment backfill (auto-accept thread) to these leads by originator,
 address and created time.
 
+## Ready for the backfill, and the price squeeze (2026-12-16)
+
+### `match.py`: backfill → Launch yield → draft ratio (ready, waiting on the run)
+
+```
+python3 -I match.py SEGMENTS.csv "Referral leads list last 12 mts.xlsx" "Neighborhood Summary last 12mts.xlsx" OUT_DIR [--target-full=1 --target-other=2]
+```
+
+`SEGMENTS.csv` is the lead service's `GET /admin/segment-history/all.csv?since=2025-12-16`.
+
+- **Matching leads to inquiries.** A lead matches an inquiry on the same account, at the same address (street and
+  unit, normalised), within 2 days. Ties go to the nearest date.
+- **Matching account names.** StreetEasy spells account names its own way, so each InCasa originator is matched to
+  the account email its leads match most often. It needs at least 5 matches covering a fifth of its leads, and each
+  email takes only one originator. This rule matters: the same listing gets inquiries through several accounts, so
+  without it one account "owned" 11 originators.
+- **What it writes:**
+  - `launch-by-neighborhood.csv`, with, per neighborhood:
+    - Launch leads, and the Launch share of matched leads;
+    - producing accounts a week;
+    - Launch yield per producing account-week;
+    - agents on;
+    - tier and Derek's ratio;
+    - a draft ratio: target ÷ yield;
+    - accounts to turn on: agents × ratio.
+  - `match-report.txt`, for coverage.
+- **Targets are placeholders:** 1 lead per agent per week in full-access neighborhoods, 2 elsewhere, until Erez and
+  Derek set them.
+- **Tested on the only account read so far** (Giambastiani, read before the service's fix for multi-inquiry
+  connections): 87 of his 246 leads matched, split 63% Launch, 29% Like Listings, 8% Vertical Living. The rest should
+  match after the re-run, which reads every inquiry per connection.
+
+### `price_squeeze.py`: under-$500K leads against the agents who can take them (done)
+
+Output: `data/price-squeeze-by-neighborhood.csv`, over the year of summaries and referral leads. A01–A03 take under
+$500K; A04 doesn't. **Caveat:** categories are each agent's *current* one (David), so this is approximate.
+
+- **The squeeze is real in Upper Manhattan, not just Upper East Side.** The share of summaries where agents were on
+  but none could take an under-$500K lead:
+  - Inwood: 77% of the time (89% of its leads are under $500K);
+  - Washington Heights: 45%;
+  - Hamilton Heights: 31%;
+  - East Village: 26%; Soho: 23%; Clinton Hill and Bed-Stuy: about 21%.
+- **Load on whoever can take them, per agent per week:**
+  - Inwood: 4.5;
+  - Upper East Side: 2.6 (12.8 under-$500K leads a week, about 4.9 A01–A03 agents on);
+  - Washington Heights: 2.5; Midtown East: 2.1; Forest Hills: 2.0.
+
+  Compare about 1.3 over-$500K leads per agent in Upper East Side.
+- Upper East Side shows more capable agents than Derek's Dec 9 example (one A02). That's probably because of the
+  current-category caveat, or A03s he wasn't counting. Worth checking with him before the cap is set.
+
+How it feeds the ratio: cap the accounts in a neighborhood so that
+(under-$500K share × accounts × yield) ÷ capable agents stays under their target.
+
 ## Open questions this adds
 
 - Why did agent slots drop from ~150 to ~90 in October 2026?
