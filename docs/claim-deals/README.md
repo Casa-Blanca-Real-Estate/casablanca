@@ -93,7 +93,10 @@ who and when, so the page shows how long each deal has waited.
 4. Turn on "Claim Deals → morning digest email" in Make.
 5. On the page: add Mary Lou under "Who can claim", preview the digest, then turn on the daily look and the digest.
 
-## Open
+## Answered
 
-- Mary Lou's email: asked Derek 2026-12-16. Once it's in, add it under "Who can claim" and in the Access panel.
-- Whether "Agent on the deal" is always the account to claim for: asked Derek the same day.
+- **The account to claim for** (Derek, 12-16): "Agent on the deal" is the account the lead came from. On a personal
+  (non-StreetEasy) lead it's the agent who worked the deal; the sweep reports "no account matches" for an agent the
+  lead service doesn't have, and the deal stays for a person to look at.
+- **The digest goes to `emma.brooks@email.casa-blanca.com`** (Derek, 12-16): put it in the digest's To on the page,
+  and under "Who can claim" if the VA signs in with it.
