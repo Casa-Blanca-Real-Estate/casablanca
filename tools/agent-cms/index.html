@@ -221,6 +221,12 @@
   .gap--bad{border-color:var(--danger);color:var(--danger)}
   .info-kv{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 18px;font-size:13px}
   .info-kv dt{color:var(--muted)} .info-kv dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+  .alias-list{display:flex;flex-wrap:wrap;gap:4px 6px;margin-bottom:6px}
+  .alias{display:inline-flex;align-items:baseline;gap:2px;padding:2px 4px 2px 7px;border:1px solid var(--wireline);font-size:12px}
+  .alias--new{border-style:dashed}
+  .alias-src{color:var(--muted);font-size:10.5px}
+  .alias-x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 3px}
+  .alias-add{display:flex;gap:6px;margin-top:6px} .alias-add input{flex:1;min-width:0;font:inherit;font-size:12px;padding:4px 6px}
   .info-wrap{overflow-x:auto}
 
   /* The hero band: a live read of what the top of the page will say, at the
@@ -2006,7 +2012,34 @@ function renderInfo(){
     tb.appendChild(tr);
   });
   t.appendChild(tb); wrap.appendChild(t); c.appendChild(wrap);
-  c.appendChild(el('div','footline','Joined by Casa email, then by name when there’s exactly one match. Nothing here is written anywhere.'));
+  c.appendChild(el('div','footline','Joined by Casa email, then by name when there’s exactly one match. Names found are saved on the agent’s record as aliases; nothing else is written.'));
+}
+/* Saved aliases (Dec 16): every name the agent goes by, with where it came from, kept on the record. */
+function namesEl(a){
+  var dd=el('dd'), list=el('div','alias-list');
+  (a.aliasList||[]).forEach(function(x){
+    var c=el('span','alias'+(x.saved?'':' alias--new'));
+    c.appendChild(el('b',null,x.name));
+    c.appendChild(el('span','alias-src',' '+x.source+(x.from?' of '+x.from:'')+(x.saved?'':' · not saved')));
+    if(x.saved&&a.slug){ var rm=el('button','alias-x','×'); rm.type='button'; rm.title='Remove this name';
+      rm.onclick=function(){ aliasCall(a.slug,'alias-remove',x.name); }; c.appendChild(rm); }
+    list.appendChild(c);
+  });
+  dd.appendChild(list);
+  if(a.matchedBy&&a.matchedBy!=='email')dd.appendChild(el('span','info-sub','Lead account matched by '+a.matchedBy+(a.matchedBy==='last name'?': its names aren’t saved until a person checks it':'')));
+  if(a.slug){
+    var f=el('form','alias-add'), inp=el('input'); inp.placeholder='Add a name, e.g. Qun (Annika) Yan'; inp.maxLength=80;
+    var b=el('button','btn','Add'); b.type='submit';
+    f.onsubmit=function(e){ e.preventDefault(); if(inp.value.trim())aliasCall(a.slug,'alias-add',inp.value.trim()); };
+    f.appendChild(inp); f.appendChild(b); dd.appendChild(f);
+  }
+  return dd;
+}
+function aliasCall(slug,action,name){
+  api(INFO,{method:'POST',body:{action:action,slug:slug,name:name}}).then(function(){
+    return loadInfo(true);
+  }).then(function(){ var s=$('sect-info'); if(s)s.replaceWith(agentInfoEl(slug)); })
+  .catch(function(e){ if(e.message!=='unauthorized')toast(e.message,true); });
 }
 function agentInfoEl(slug){
   var sec=el('section','sect'); sec.id='sect-info';
@@ -2014,7 +2047,7 @@ function agentInfoEl(slug){
   hl.appendChild(el('div','eyebrow','Not on the site'));
   hl.appendChild(el('h3',null,'Agent info'));
   hd.appendChild(hl);
-  hd.appendChild(el('div','sect-note','Everything else we hold on this agent, read-only. Profile and routing come from FileMaker once it syncs; passwords are never shown.'));
+  hd.appendChild(el('div','sect-note','Everything else we hold on this agent. Names can be added here; the rest is read-only. Profile and routing come from FileMaker once it syncs; passwords are never shown.'));
   sec.appendChild(hd);
   var bd=el('div','sect-bd'); bd.appendChild(el('div','sect-note','Loading…')); sec.appendChild(bd);
   loadInfo().then(function(d){
@@ -2024,7 +2057,7 @@ function agentInfoEl(slug){
     var kv=el('dl','info-kv');
     function row(k,v){ kv.appendChild(el('dt',null,k)); kv.appendChild(el('dd',null,v||'—')); }
     row('Casa email',a.emails.casa); row('StreetEasy alias',a.emails.streeteasy);
-    row('Names',(a.aliases||[a.name]).join(', ')+(a.matchedBy&&a.matchedBy!=='email'?' (lead account matched by '+a.matchedBy+')':''));
+    kv.appendChild(el('dt',null,'Names')); kv.appendChild(namesEl(a));
     row('StreetEasy login',a.leadService?loginText(a.leadService)+' · signs in as '+a.leadService.email:'Not in the lead service');
     row('Google login','In FileMaker; fetched when a tool needs it, never stored here');
     row('Studio access',a.studio.compReport);

@@ -64,6 +64,15 @@ The roster shows the round clean photo where there's no hero photo URL. The byte
 site by themselves: the page still shows the hero photo URL. And the generator's **Save to the
 roster** can add a new agent (a draft, name and title only) when the person isn't in the store
 yet; the CMS fills in the rest when it opens them.
+**Saved aliases (Dec 16).** Every name an agent goes by is kept on their record as `aliases`, each with its source
+(`CMS`, `former name`, `StreetEasy`, `lead service`, `FileMaker`, `nickname`, `by hand`) and when it was saved. Like the
+photo side, it sits beside `draft` and `live`, so Publish and the preview link never carry it, and `agents/build.js`
+refuses it in site data. `agent-info` saves whatever names its join finds that the record doesn't have yet, so each name
+is saved once instead of being worked out on every load; names from a last-name-only match wait for a person. A name with
+a nickname in brackets ("Qun (Annika) Yan", FileMaker's style) is also saved as "Qun Yan" and "Annika Yan". The agent's
+Agent info section lists every name with its source and takes names by hand. Code: `tools-src/agent-info/aliases.ts`.
+FileMaker names come in when its sync exists (step 3).
+
 **Empty stays empty.** A blank stat is `null`, never `0` — "0 years in NYC" is a false claim about
 a real person, and both the store and the form are written to make it impossible.
 
