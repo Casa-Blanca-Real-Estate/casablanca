@@ -91,7 +91,7 @@ who and when, so the page shows how long each deal has waited.
    → forward to that address. Gmail first sends a confirmation code there: it shows in the scenario's run history
    (or ask a Claude session to read it).
 4. Turn on "Claim Deals → morning digest email" in Make.
-5. On the page: add Mary Lou under "Who can claim", preview the digest, then turn on the daily look and the digest.
+5. On the page: put `emma.brooks@email.casa-blanca.com` in the digest's To (and under "Who can claim"), preview the digest, then turn on the daily look and the digest.
 
 ## Answered
 
