@@ -40,6 +40,18 @@ followed, the plan changed: the past can't separate Launch from other leads. So 
 - **The neighborhood list** with aliases (`neighborhoods/`).
 - **Built and waiting on data:** `slice-1/match.py` (backfill → Launch yield → draft ratio table) and
   `slice-1/price_squeeze.py`, whose results are already in `slice-1/data/`.
+- **The neighborhood read** (se-autoaccept `b8b42c1`, Dec 17). It's read-only and never toggles anything:
+  - `POST /admin/neighborhoods {"agent": email}` reads one account: its Launch neighborhoods across every borough
+    tab, its Like Listings neighborhoods, its Vertical Living buildings on, whether it's paused, and its tier.
+  - `GET /admin/neighborhoods[?agent=]` returns the latest saved reads.
+  - `GET /admin/neighborhoods/changes?since=` returns what changed between reads. Ignore anything before
+    2026-12-17T16:45Z.
+  - `POST /admin/neighborhoods/all {"dryRun": true}` reads all 60 readable accounts, about 90 minutes, as job
+    "neighborhoods-all", with the kill switch.
+
+  It was checked on one account (Julie Hill: 7 Launch neighborhoods, 2 Like Listings, 2 buildings, matching her
+  page). **Run on a schedule, its change log is the referral-account history InCasa never kept,** with or without
+  David's summaries. Not run across all accounts yet: it waits on Kimani's go.
 - **Seen but not touched:** the Launch neighborhood switch. Campaigns › Experts launch › "Manage neighborhoods" opens
   "Manage your Launch neighborhoods": tabs by borough (Manhattan 27 available, Brooklyn 46, Queens 54…), an "All …"
   checkbox per area, a checkbox per neighborhood, and **Done** to save. It was looked at read-only on one account;
