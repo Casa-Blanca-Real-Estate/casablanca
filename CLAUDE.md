@@ -97,6 +97,7 @@ file points you there by section when you need it.
 | `tools-src/agent-pics/drive-import/` | The Drive photo import, and how a session adds, edits or archives agents in the CMS from the cloud env's tokens (`README.md`) |
 | `docs/referral-switchboard/` | The referral switchboard (from Dec 9): which StreetEasy referral accounts cover which neighborhoods, from agents pausing leads. Derek's process, the ratio, the plan. Start at its `README.md` |
 | `tools/claim-deals/`, `docs/claim-deals/` | Claim Deals (from Dec 16): closed StreetEasy deals waiting to be claimed by hand, who claimed them and whether the claim stuck. API `/api/claim-deals` (`tools-src/claim-deals/`). Start at its `README.md` |
+| `tools/party-photos/`, `docs/party-photos/` | Party photos (from Dec 17): an event's photos, faces matched to the roster's headshots in the team's browser, unsure ones reviewed by Kimani, agents find theirs by name and download full size. API `/api/party-photos` (`tools-src/party-photos/`). Start at its `README.md` |
 | `tools/dev-notebook/`, `assets/dev-notebook.js` | The notebook page (sign-in, notes, keys, the only delete) and the capture box it turns on across the studio; the API and CLI are in `tools-src/dev-notebook/` |
 
 ## Session roles
