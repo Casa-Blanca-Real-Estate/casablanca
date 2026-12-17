@@ -82,6 +82,22 @@ who and when, so the page shows how long each deal has waited.
    the switches and the digest preview.
 4. **Later:** Like Listings / Vertical Living, and FileMaker.
 
+## Slice 4 notes: adding the account to FileMaker's Like Listings (from Leader, 12-17)
+
+David set it up on Dec 17 ("Re: Referral switchboard: enquiry log export"). Leader checked it read-only through the lead
+service; nothing has been written.
+- File **InCasaData**, the same "Claude" FileMaker account the lead service already holds. Nothing new to set.
+- Write layout **NEIGHBORHOODREFERRALAGENTS_API**. A new row: `a_NeighborhoodSummaryID|BuyerMatchLikeListings` (the
+  `a__Serial` of the neighborhood's newest NEIGHBORHOODSUMMARY, the highest serial), `Neighborhood|BuyerMatchLikeListings`
+  (the name), `a_ContactID_Agent|BuyerMatchLikeListings` (the agent's `a__Serial` in CONTACTS), `Flag_On` (1 or empty;
+  what it means is open, Kimani is asking Derek). The Data API's create commits it, as David asks.
+- Lookups: NEIGHBORHOODSUMMARY_API (`a__Serial`, `Neighborhood`) and CONTACTS_API (`a__Serial`, `Email`, `Name_Full`).
+  Find the contact by the lead service account's email first, then by `Name_Full`.
+- The portal seems to relate by neighborhood name, not summary ID, but set the newest ID anyway. Check for an existing
+  row with the same neighborhood and contact first, so it's never added twice.
+- Reading: `GET /admin/filemaker/incasadata?layout=…` on the lead service (se-autoaccept #88, read-only). Writing needs a
+  new lead-service endpoint, or Leader.
+
 ## Setup still to do (Kimani)
 
 1. Merge both PRs and release; the lead service deploys on merge.
