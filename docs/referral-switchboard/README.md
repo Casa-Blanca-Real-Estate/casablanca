@@ -51,7 +51,13 @@ followed, the plan changed: the past can't separate Launch from other leads. So 
 
   It was checked on one account (Julie Hill: 7 Launch neighborhoods, 2 Like Listings, 2 buildings, matching her
   page). **Run on a schedule, its change log is the referral-account history InCasa never kept,** with or without
-  David's summaries. Not run across all accounts yet: it waits on Kimani's go.
+  David's summaries.
+  - **First all-accounts capture: started Dec 17 (job f98f1035, version 8c4459b).**
+  - Each read also records Townhouse coverage (a third program), each program's opt-in switch (separate from the
+    ticked neighborhoods), and the buildings list.
+  - **`complete`:** true only when every dialog, borough tab and count checked out.
+  - **`GET /admin/neighborhoods/history?agent=&since=&until=`:** places any account's settings at a point in time,
+    from Dec 17 on.
 - **Seen but not touched:** the Launch neighborhood switch. Campaigns › Experts launch › "Manage neighborhoods" opens
   "Manage your Launch neighborhoods": tabs by borough (Manhattan 27 available, Brooklyn 46, Queens 54…), an "All …"
   checkbox per area, a checkbox per neighborhood, and **Done** to save. It was looked at read-only on one account;
