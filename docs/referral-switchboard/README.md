@@ -27,6 +27,47 @@ followed, the plan changed: the past can't separate Launch from other leads. So 
 (`AI_segment`, `AI_access_tier`), FileMaker sends Claude a nightly neighborhood summary, and Claude shadows Derek for
 4–6 weeks before acting. Mirror accounts get their own pause/unpause signal. See `2026-12-15-call.md`.
 
+## Where it stands for the break (2026-12-17, Kimani's last Casa day of the year)
+
+**Done and live**
+- **Every lead is tagged** with `AI_Segment` and `AI_AccessTier`, through the lead service's FileMaker push.
+  - About 6 leads from Dec 15–17 reached FileMaker without a segment. Some Launch leads also had no tier, because the
+    page was read too early. Both were fixed Dec 17 (se-autoaccept #89).
+  - So **a blank tier isn't proof an account isn't in Launch** for leads before the fix.
+- **The two FileMaker addresses are live** (`/filemaker/nbhd-summary`, `/filemaker/mirror-signal`).
+  - Summaries are only stored.
+  - The mirror pause is read-only (`settings.mirrorLive` off).
+- **The neighborhood list** with aliases (`neighborhoods/`).
+- **Built and waiting on data:** `slice-1/match.py` (backfill → Launch yield → draft ratio table) and
+  `slice-1/price_squeeze.py`, whose results are already in `slice-1/data/`.
+- **Seen but not touched:** the Launch neighborhood switch. Campaigns › Experts launch › "Manage neighborhoods" opens
+  "Manage your Launch neighborhoods": tabs by borough (Manhattan 27 available, Brooklyn 46, Queens 54…), an "All …"
+  checkbox per area, a checkbox per neighborhood, and **Done** to save. It was looked at read-only on one account;
+  nothing was clicked. Like Listings has its own "Manage neighborhoods".
+
+**Waiting**
+- **David** (off from Dec 17 for the holidays):
+  - the nightly summary to `/filemaker/nbhd-summary`;
+  - the mirror-only switch and its signal.
+
+  Kimani asked on Dec 17 whether both are still on his list. He did set up InCasaData access and the Like Listings
+  write layouts, which is for claiming: `NEIGHBORHOODREFERRALAGENTS_API`, `NEIGHBORHOODSUMMARY_API`, `CONTACTS_API`.
+  Turning Launch referral accounts on and off in InCasa later would need the same kind of layout for the *Referral
+  agents* portal.
+- **The segment backfill** over the break, on Kimani's go. It reads every inquiry per connection, saves after each
+  account, has the kill switch, and is read-only.
+- **The Launch break:** Derek turns Launch off for the holidays, so the 4–6 weeks of shadowing really start in
+  January.
+
+**In January, in order**
+1. Run `slice-1/match.py` on the backfill. This gives Launch yield per neighborhood and a first draft ratio table.
+2. **Erez and Derek set the target leads per agent per week** (placeholders: 1 in full-access neighborhoods, 2
+   elsewhere). **Check the price squeeze with Derek:** the summaries carry *current* categories.
+3. Once David's nightly summaries flow, the referral-account history builds up, and the shadowing starts.
+4. **The lead service builds the switch:** first a read of each account's checked Launch neighborhoods, then tick,
+   untick and Done. Behind a dry run and the kill switch, and acting only when the shadowing says so.
+5. **Switch on mirror pauses** after David's first signals are checked.
+
 ## What Derek does by hand today
 
 - **Two sets of accounts:**
