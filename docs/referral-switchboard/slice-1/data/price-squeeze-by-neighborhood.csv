@@ -1,0 +1,144 @@
+nb,avg_agents_on,avg_under500_capable_on,pct_summaries_no_capable,under500_leads_wk,over500_leads_wk,under500_share,under500_per_capable_agent_wk,over500_per_agent_wk,tier,ratio_derek
+Upper East Side,7.2,4.85,2.01,12.81,9.38,0.58,2.64,1.3,full,1.0
+Midtown East,7.44,4.63,3.01,9.49,6.92,0.58,2.05,0.93,expanded,1.0
+Upper West Side,5.5,3.89,4.52,4.92,8.08,0.38,1.27,1.47,full,2.0
+West Village,4.71,2.68,3.5,2.51,3.08,0.45,0.94,0.65,full,3.0
+Astoria,1.52,1.2,6.74,2.3,3.7,0.38,1.92,2.44,initial,2.0
+Sunnyside,1.44,1.12,8.6,2.08,0.51,0.8,1.85,0.35,initial,1.0
+Midtown West,4.46,2.76,9.85,1.79,1.23,0.59,0.65,0.27,expanded,2.0
+Forest Hills,0.81,0.81,0.0,1.62,0.3,0.84,2.0,0.37,initial,1.0
+Crown Heights,1.23,1.16,5.13,1.55,1.0,0.61,1.33,0.81,initial,2.0
+Washington Heights,1.52,0.61,45.07,1.55,0.81,0.66,2.54,0.53,initial,2.0
+Woodside,0.89,0.89,0.0,1.49,0.32,0.82,1.67,0.36,initial,1.0
+Greenwich Village,5.38,2.32,9.75,1.47,3.06,0.32,0.63,0.57,full,2.0
+Gramercy Park,5.12,2.63,5.01,1.38,2.7,0.34,0.52,0.53,full,3.0
+Central Harlem,1.78,1.34,9.15,1.26,0.74,0.63,0.95,0.41,expanded,2.0
+East Harlem,2.59,1.68,14.29,1.15,2.4,0.32,0.69,0.93,initial,3.0
+Chelsea,3.9,1.67,11.81,1.09,1.66,0.4,0.66,0.43,full,2.0
+Hamilton Heights,1.08,0.64,30.74,1.08,0.17,0.86,1.68,0.16,expanded,2.0
+Brooklyn Heights,2.01,1.46,9.97,0.89,1.72,0.34,0.61,0.85,expanded,2.0
+Inwood,1.09,0.18,76.97,0.79,0.09,0.89,4.46,0.09,initial,2.0
+Midtown,3.94,3.16,2.82,0.79,1.11,0.42,0.25,0.28,expanded,3.0
+Bedford-Stuyvesant,1.82,1.26,21.47,0.75,2.45,0.24,0.6,1.35,expanded,2.0
+Morningside Heights,1.25,0.88,20.81,0.66,0.51,0.56,0.75,0.41,expanded,2.0
+Flatbush,0.38,0.38,0.0,0.64,0.38,0.63,1.68,0.99,initial,1.0
+East Village,3.16,1.6,25.94,0.6,1.42,0.3,0.38,0.45,expanded,2.0
+Prospect Lefferts Gardens,0.93,0.89,1.83,0.47,0.36,0.57,0.53,0.38,initial,2.0
+Flatiron,5.87,3.36,4.04,0.45,0.98,0.32,0.13,0.17,full,4.0
+Downtown Brooklyn,1.96,1.39,6.69,0.34,0.49,0.41,0.24,0.25,expanded,2.0
+Elmhurst,0.32,0.32,0.0,0.3,0.09,0.76,0.93,0.29,initial,1.0
+Clinton Hill,2.0,1.0,21.68,0.3,1.0,0.23,0.3,0.5,expanded,2.0
+Soho,4.33,1.68,22.81,0.28,0.62,0.31,0.17,0.14,full,7.0
+Lower East Side,2.72,1.78,7.81,0.26,0.91,0.23,0.15,0.33,expanded,2.0
+Park Slope,1.62,1.2,10.54,0.26,1.17,0.18,0.22,0.72,expanded,3.0
+East Elmhurst,0.21,0.21,0.0,0.25,0.09,0.72,1.17,0.45,initial,1.0
+Prospect Heights,1.73,1.13,17.08,0.25,1.92,0.11,0.22,1.11,expanded,3.0
+Riverdale,0.14,0.14,0.0,0.23,0.04,0.86,1.56,0.26,initial,1.0
+Williamsburg,2.64,1.95,9.35,0.23,1.7,0.12,0.12,0.64,expanded,4.0
+Jackson Heights,0.4,0.4,0.0,0.23,0.02,0.92,0.57,0.05,initial,1.0
+Financial District,3.7,2.32,6.53,0.21,2.58,0.07,0.09,0.7,full,3.0
+Rego Park,0.11,0.11,0.0,0.19,0.06,0.77,1.76,0.53,initial,1.0
+Battery Park City,1.4,1.01,12.38,0.19,0.4,0.32,0.19,0.28,expanded,3.0
+Fort Greene,1.69,0.85,27.09,0.19,0.7,0.21,0.22,0.41,expanded,2.0
+Bushwick,0.92,0.69,16.4,0.17,0.83,0.17,0.25,0.9,expanded,2.0
+Bay Ridge,0.24,0.23,7.14,0.17,0.04,0.82,0.75,0.15,initial,1.0
+Long Island City,1.4,1.12,5.5,0.15,0.32,0.32,0.14,0.23,expanded,3.0
+Kew Gardens,0.1,0.1,0.0,0.13,0.0,,1.31,,initial,1.0
+Ditmas Park,0.65,0.65,0.0,0.11,0.23,0.33,0.17,0.35,initial,1.0
+Sheepshead Bay,0.1,0.1,0.0,0.11,0.0,,1.19,,initial,1.0
+Flushing,0.14,0.14,0.0,0.09,0.04,0.71,0.66,0.26,initial,1.0
+East New York,0.24,0.24,0.0,0.08,0.17,0.31,0.31,0.7,initial,1.0
+Prospect Park South,0.7,0.7,0.0,0.08,0.09,0.44,0.11,0.14,initial,3.0
+Dumbo,1.74,1.11,11.82,0.08,0.06,0.57,0.07,0.03,expanded,5.0
+Cobble Hill,0.84,0.41,39.11,0.08,0.91,0.08,0.19,1.07,expanded,5.0
+Sunset Park,0.23,0.18,19.57,0.08,0.02,0.8,0.41,0.08,initial,1.0
+West Harlem,1.68,1.32,11.68,0.06,0.02,0.75,0.04,0.01,expanded,2.0
+North Shore,0.08,0.08,0.0,0.06,0.04,0.6,0.72,0.48,initial,1.0
+Kingsbridge,0.11,0.11,0.0,0.06,0.0,,0.53,,initial,1.0
+Pelham Parkway,0.08,0.08,0.0,0.06,0.0,,0.7,,initial,1.0
+Fordham,0.02,0.02,0.0,0.06,0.02,0.75,3.23,1.08,initial,1.0
+Boerum Hill,1.64,1.18,8.54,0.04,0.26,0.12,0.03,0.16,expanded,3.0
+Parkchester,0.01,0.01,0.0,0.04,0.0,,4.21,,initial,1.0
+Borough Park,0.09,0.09,0.0,0.04,0.02,0.67,0.43,0.22,initial,1.0
+Midtown South,3.33,1.87,22.17,0.04,0.06,0.4,0.02,0.02,expanded,5.0
+Tremont,0.05,0.05,0.0,0.04,0.0,,0.72,,initial,1.0
+Howard Beach,0.06,0.06,0.0,0.04,0.0,,0.69,,initial,1.0
+East Flatbush,0.01,0.01,0.0,0.04,0.0,,5.03,,initial,1.0
+Kew Gardens Hills,0.13,0.13,0.0,0.04,0.02,0.67,0.3,0.15,initial,1.0
+Bedford Park,0.0,0.0,0.0,0.02,0.0,,7.55,,initial,1.0
+Central Park South,2.38,1.73,9.16,0.02,0.04,0.33,0.01,0.02,expanded,5.0
+Maspeth,0.47,0.47,0.0,0.02,0.02,0.5,0.04,0.04,initial,1.0
+Westchester Village,0.05,0.05,0.0,0.02,0.0,,0.36,,initial,1.0
+Brighton Beach,0.05,0.05,0.0,0.02,0.0,,0.36,,initial,1.0
+Middle Village,0.14,0.14,0.0,0.02,0.0,,0.14,,initial,1.0
+Bronxville,0.04,0.04,0.0,0.0,0.0,,,,,
+Bellerose,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Briarwood,0.06,0.06,0.0,0.0,0.0,,,,initial,1.0
+Baychester,0.22,0.22,0.0,0.0,0.0,,,,initial,1.0
+Armonk,0.01,0.01,0.0,0.0,0.0,,,,,
+Bayside,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Bensonhurst,0.01,0.01,0.0,0.0,0.0,,,,initial,1.0
+Little Italy,0.87,0.57,20.55,0.0,0.0,,,,expanded,4.0
+Laurelton,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Jamaica,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Kensington,0.11,0.06,40.48,0.0,0.0,,,,initial,3.0
+Greenwood,0.14,0.14,0.0,0.0,0.0,,,,expanded,2.0
+Greenpoint,1.53,1.29,4.84,0.0,0.28,,,0.19,expanded,5.0
+Highbridge,0.06,0.06,0.0,0.0,0.0,,,,initial,1.0
+Gowanus,0.93,0.64,14.02,0.0,0.0,,,,expanded,3.0
+Fresh Meadows,0.04,0.04,0.0,0.0,0.0,,,,initial,1.0
+Eastchester,0.08,0.08,0.0,0.0,0.02,,,0.23,initial,1.0
+Edenwald,0.0,0.0,0.0,0.0,0.0,,,,initial,1.0
+East Tremont,0.11,0.11,0.0,0.0,0.0,,,,initial,1.0
+Glendale,0.26,0.26,0.0,0.0,0.0,,,,initial,1.0
+Glen Oaks,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+College Point,0.22,0.22,0.0,0.0,0.0,,,,initial,1.0
+Bronxwood,0.04,0.04,0.0,0.0,0.0,,,,initial,1.0
+Co-Op City,0.13,0.11,14.58,0.0,0.0,,,,initial,1.0
+Civic Center,0.6,0.44,28.37,0.0,0.04,,,0.06,expanded,3.0
+Chinatown,1.17,1.17,0.0,0.0,0.02,,,0.02,expanded,4.0
+City Island,0.04,0.04,0.0,0.0,0.0,,,,initial,1.0
+Brownsville,0.22,0.22,0.0,0.0,0.0,,,,initial,1.0
+Canarsie,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Carroll Gardens,1.44,1.16,4.7,0.0,0.28,,,0.2,expanded,4.0
+Castle Hill,0.07,0.07,0.0,0.0,0.02,,,0.27,initial,1.0
+Crotona Park East,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Country Club,0.06,0.06,0.0,0.0,0.0,,,,initial,1.0
+Corona,0.07,0.07,0.0,0.0,0.0,,,,initial,1.0
+Coney Island,0.0,0.0,0.0,0.0,0.0,,,,initial,1.0
+Columbia St Waterfront District,0.59,0.59,0.0,0.0,0.0,,,,expanded,4.0
+Concourse,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Dyker Heights,0.01,0.01,0.0,0.0,0.0,,,,initial,1.0
+Mott Haven,0.4,0.4,0.0,0.0,0.04,,,0.09,initial,1.0
+Red Hook,0.08,0.08,0.0,0.0,0.0,,,,expanded,3.0
+Queens Village,0.06,0.06,0.0,0.0,0.0,,,,initial,1.0
+Pelham Bay,0.15,0.15,0.0,0.0,0.0,,,,initial,1.0
+Pelham,0.01,0.01,0.0,0.0,0.0,,,,,
+Oakland Gardens,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Norwood,0.05,0.05,0.0,0.0,0.0,,,,initial,1.0
+Ozone Park,0.25,0.25,0.0,0.0,0.0,,,,initial,1.0
+Ocean Parkway,0.06,0.06,0.0,0.0,0.0,,,,initial,1.0
+Nolita,1.54,1.35,7.69,0.0,0.04,,,0.02,full,4.0
+Melrose,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Little Neck,0.03,0.03,0.0,0.0,0.0,,,,initial,1.0
+Marble Hill,0.67,0.12,79.34,0.0,0.0,,,,initial,2.0
+Midwood,0.06,0.06,0.0,0.0,0.02,,,0.3,initial,1.0
+Morris Park,0.04,0.04,0.0,0.0,0.0,,,,initial,1.0
+Morrisania,0.11,0.11,0.0,0.0,0.0,,,,initial,1.0
+Richmond Hill,0.08,0.08,0.0,0.0,0.0,,,,initial,1.0
+Throgs Neck,0.05,0.05,0.0,0.0,0.0,,,,initial,1.0
+Stuyvesant Town/Pcv,0.58,0.58,0.0,0.0,0.0,,,,expanded,3.0
+Scarsdale,0.02,0.02,0.0,0.0,0.0,,,,,
+Springfield Gardens,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Rockaway All,0.21,0.21,0.0,0.0,0.0,,,,initial,1.0
+Roosevelt Island,0.19,0.19,0.0,0.0,0.0,,,,expanded,4.0
+Rosedale,0.02,0.02,0.0,0.0,0.0,,,,initial,1.0
+Rye,0.01,0.01,0.0,0.0,0.0,,,,,
+Ridgewood,0.17,0.12,21.88,0.0,0.0,,,,initial,1.0
+West Shore,0.08,0.08,0.0,0.0,0.0,,,,initial,1.0
+Tribeca,4.78,2.58,1.5,0.0,0.19,,,0.04,full,7.0
+Van Nest,0.05,0.05,0.0,0.0,0.0,,,,initial,1.0
+Williamsbridge,0.09,0.09,0.0,0.0,0.0,,,,initial,1.0
+Whitestone,0.19,0.19,0.0,0.0,0.0,,,,initial,1.0
+Windsor Terrace,0.4,0.4,0.0,0.0,0.0,,,,expanded,3.0
+Woodhaven,0.06,0.06,0.0,0.0,0.0,,,,initial,1.0

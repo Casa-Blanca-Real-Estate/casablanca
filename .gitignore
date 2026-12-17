@@ -8,3 +8,4 @@ tools/comp-report/
 
 # Dev walks and local screenshots.
 tools-src/comp-report/dev/out/
+__pycache__/

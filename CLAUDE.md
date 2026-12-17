@@ -157,5 +157,9 @@ Google reviews) is unblocked but not dispatched. All parked — see `docs/parked
 - Social/IG copy uses normal capitalization and punctuation — **not** casual lowercase. This is a
   CB-specific house-style override. See `docs/context/casa-blanca.md` §7 and the `cb-copy` skill.
 - Kimani prefers direct execution over walkthroughs, and "mostly steak, not sizzle" in writeups.
+- **Every long run has a kill switch** (Kimani, 2026-12-15). Any background run over many items (a backfill, a batch
+  import, a sweep over accounts or listings) must be stoppable on request, save after each item, and resume where it
+  left off. A run that can only be stopped by a deploy isn't done. The lead service's version is "Long runs" in
+  se-autoaccept's README (`/admin/jobs`, `/admin/jobs/stop`).
 - Agents are very hard to get assets or responses from — **don't design workflows that depend on
   agent responsiveness.**

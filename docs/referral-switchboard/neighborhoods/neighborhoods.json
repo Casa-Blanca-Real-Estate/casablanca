@@ -1,0 +1,1581 @@
+{
+ "_about": "Canonical neighborhoods (InCasa's names) with every known spelling as an alias. Built 2026-12-15 from InCasa's NBHD Summary history, Derek's NBHD ratios.xlsx and StreetEasy's Launch access-tier lists. streeteasy_tier: the lowest Launch tier that opens it (null outside StreetEasy's NYC lists). ratio_derek: Derek's ratio (referral accounts per active agent), Dec 14. Resolve names with normalize.py.",
+ "neighborhoods": [
+  {
+   "name": "Ardsley",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Armonk",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Astoria",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 2,
+   "aliases": [
+    "Ditmars-Steinway"
+   ]
+  },
+  {
+   "name": "Auburndale",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Bath Beach",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Battery Park City",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Bay Ridge",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Fort Hamilton"
+   ]
+  },
+  {
+   "name": "Baychester",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Bayside",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Bay Terrace (Queens)"
+   ]
+  },
+  {
+   "name": "Bedford",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Bedford Park",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Bedford-Stuyvesant",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": [
+    "Bed Stuy",
+    "Bed-Stuy",
+    "BedStuy",
+    "Ocean Hill",
+    "Stuyvesant Heights"
+   ]
+  },
+  {
+   "name": "Bellerose",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Belmont",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Bensonhurst",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Bergen Beach",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Boerum Hill",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Borough Park",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Mapleton"
+   ]
+  },
+  {
+   "name": "Briarwood",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Brighton Beach",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Bronxville",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Bronxwood",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Brooklyn Heights",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Brookville",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Brownsville",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Bushwick",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Cambria Heights",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Canarsie",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Carroll Gardens",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 4,
+   "aliases": []
+  },
+  {
+   "name": "Castle Hill",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Central Harlem",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": [
+    "South Harlem"
+   ]
+  },
+  {
+   "name": "Central Park South",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 5,
+   "aliases": []
+  },
+  {
+   "name": "Chelsea",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 2,
+   "aliases": [
+    "West Chelsea"
+   ]
+  },
+  {
+   "name": "Chinatown",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 4,
+   "aliases": []
+  },
+  {
+   "name": "City Island",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Civic Center",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Clearview",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Clinton Hill",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Co-Op City",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Cobble Hill",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 5,
+   "aliases": []
+  },
+  {
+   "name": "College Point",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Columbia St Waterfront District",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 4,
+   "aliases": []
+  },
+  {
+   "name": "Concourse",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Coney Island",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Corona",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Country Club",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Croton On Hudson",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Crotona Park East",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Crown Heights",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 2,
+   "aliases": [
+    "Weeksville"
+   ]
+  },
+  {
+   "name": "Ditmas Park",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Fiske Terrace"
+   ]
+  },
+  {
+   "name": "Dobbs Ferry",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Douglaston",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Downtown Brooklyn",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Dumbo",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 5,
+   "aliases": [
+    "Vinegar Hill"
+   ]
+  },
+  {
+   "name": "Dyker Heights",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "East Elmhurst",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "East Flatbush",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Farragut",
+    "Wingate"
+   ]
+  },
+  {
+   "name": "East Harlem",
+   "borough": "Manhattan",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "East New York",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "City Line",
+    "Cypress Hills",
+    "New Lots",
+    "Starrett City"
+   ]
+  },
+  {
+   "name": "East Shore",
+   "borough": "Staten Island",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Arrochar",
+    "Bay Terrace",
+    "Dongan Hills",
+    "Egbertville",
+    "Emerson Hill",
+    "Fort Wadsworth",
+    "Grant City",
+    "Grasmere",
+    "Lighthouse Hill",
+    "Midland Beach",
+    "New Dorp",
+    "New Dorp Beach",
+    "Oakwood",
+    "Oakwood Beach",
+    "Ocean Breeze",
+    "Richmondtown",
+    "South Beach",
+    "Todt Hill"
+   ]
+  },
+  {
+   "name": "East Tremont",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "West Farms"
+   ]
+  },
+  {
+   "name": "East Village",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Eastchester",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Edenwald",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Elmhurst",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Financial District",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 3,
+   "aliases": [
+    "FiDi",
+    "Fulton/Seaport"
+   ]
+  },
+  {
+   "name": "Flatbush",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Flatiron",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 4,
+   "aliases": [
+    "NoMad"
+   ]
+  },
+  {
+   "name": "Flatlands",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Floral Park",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Flushing",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "East Flushing",
+    "Murray Hill (Queens)"
+   ]
+  },
+  {
+   "name": "Fordham",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Forest Hills",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Fort Greene",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Fresh Meadows",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Gerritsen Beach",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Glen Oaks",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Glendale",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Gowanus",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Gramercy Park",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Gravesend",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Greenpoint",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 5,
+   "aliases": []
+  },
+  {
+   "name": "Greenwich Village",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 2,
+   "aliases": [
+    "Noho"
+   ]
+  },
+  {
+   "name": "Greenwood",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Hamilton Heights",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Hastings On Hudson",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Highbridge",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Hillcrest",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Hollis",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Howard Beach",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Hamilton Beach",
+    "Lindenwood",
+    "Old Howard Beach",
+    "Ramblersville",
+    "Rockwood Park"
+   ]
+  },
+  {
+   "name": "Hunts Point",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Inwood",
+   "borough": "Manhattan",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Irvington",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Jackson Heights",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Jamaica",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Jamaica Estates",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Jamaica Hills",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Kensington",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Kew Gardens",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Kew Gardens Hills",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Kingsbridge",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Kingsbridge Heights"
+   ]
+  },
+  {
+   "name": "Laconia",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Laurelton",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Little Italy",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 4,
+   "aliases": []
+  },
+  {
+   "name": "Little Neck",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Long Island City",
+   "borough": "Queens",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": [
+    "Hunters Point",
+    "LIC"
+   ]
+  },
+  {
+   "name": "Longwood",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Lower East Side",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": [
+    "LES",
+    "Two Bridges"
+   ]
+  },
+  {
+   "name": "Mamaroneck",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Manhattan Beach",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Marble Hill",
+   "borough": "Manhattan",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Marine Park",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Maspeth",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Melrose",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Mid-Island",
+   "borough": "Staten Island",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Bulls Head",
+    "Castleton Corners",
+    "Graniteville",
+    "Manor Heights",
+    "Meiers Corners",
+    "New Springville",
+    "Sunnyside (Staten Island)",
+    "Westerleigh",
+    "Willowbrook"
+   ]
+  },
+  {
+   "name": "Middle Village",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Midtown",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Midtown East",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 1,
+   "aliases": [
+    "Beekman",
+    "Kips Bay",
+    "Murray Hill",
+    "Sutton Place",
+    "Turtle Bay"
+   ]
+  },
+  {
+   "name": "Midtown South",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 5,
+   "aliases": []
+  },
+  {
+   "name": "Midtown West",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": [
+    "Hell's Kitchen",
+    "Hudson Yards"
+   ]
+  },
+  {
+   "name": "Midwood",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Mill Basin",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Morningside Heights",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Morris Heights",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Morris Park",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Morrisania",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Claremont"
+   ]
+  },
+  {
+   "name": "Mott Haven",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "North New York"
+   ]
+  },
+  {
+   "name": "Mount Vernon",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "New Hyde Park",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "New Rochelle",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Nolita",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 4,
+   "aliases": []
+  },
+  {
+   "name": "North Corona",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "North Shore",
+   "borough": "Staten Island",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Arlington",
+    "Clifton",
+    "Elm Park",
+    "Grymes Hill",
+    "Howland Hook",
+    "Mariners Harbor",
+    "New Brighton",
+    "Park Hill",
+    "Port Richmond",
+    "Rosebank",
+    "Saint George",
+    "Shore Acres",
+    "Silverlake",
+    "Stapleton",
+    "Tompkinsville",
+    "West Brighton"
+   ]
+  },
+  {
+   "name": "Norwood",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Oakland Gardens",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Ocean Parkway",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Old Mill Basin",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Ozone Park",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Park Slope",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Parkchester",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Pelham",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Pelham Bay",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Pelham Gardens",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Pelham Parkway",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Pomonok",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Port Morris",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Prospect Heights",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Prospect Lefferts Gardens",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 2,
+   "aliases": []
+  },
+  {
+   "name": "Prospect Park South",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Purchase",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Queens Village",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Red Hook",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Rego Park",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Richmond Hill",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Ridgewood",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Riverdale",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Fieldston",
+    "Spuyten Duyvil"
+   ]
+  },
+  {
+   "name": "Rockaway All",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Arverne",
+    "Bayswater",
+    "Belle Harbor",
+    "Breezy Point",
+    "Broad Channel",
+    "Edgemere",
+    "Far Rockaway",
+    "Hammels",
+    "Neponsit",
+    "Rockaway Park"
+   ]
+  },
+  {
+   "name": "Roosevelt Island",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 4,
+   "aliases": []
+  },
+  {
+   "name": "Rosedale",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Rye",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Scarsdale",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Schuylerville",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Seagate",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Sheepshead Bay",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Homecrest",
+    "Madison"
+   ]
+  },
+  {
+   "name": "Soho",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 7,
+   "aliases": [
+    "Hudson Square"
+   ]
+  },
+  {
+   "name": "Soundview",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "South Jamaica",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "South Ozone Park",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "South Richmond Hill",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "South Shore",
+   "borough": "Staten Island",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Annadale",
+    "Arden Heights",
+    "Charleston",
+    "Eltingville",
+    "Great Kills",
+    "Greenridge",
+    "Huguenot",
+    "Pleasant Plains",
+    "Princes Bay",
+    "Richmond Valley",
+    "Rossville",
+    "Tottenville",
+    "Woodrow"
+   ]
+  },
+  {
+   "name": "Springfield Gardens",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "St. Albans",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Stuyvesant Town/Pcv",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": [
+    "Peter Cooper Village",
+    "Stuy Town"
+   ]
+  },
+  {
+   "name": "Sunnyside",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Sunset Park",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Tarrytown",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  },
+  {
+   "name": "Throgs Neck",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Locust Point"
+   ]
+  },
+  {
+   "name": "Tremont",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Mt. Hope"
+   ]
+  },
+  {
+   "name": "Tribeca",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 7,
+   "aliases": []
+  },
+  {
+   "name": "University Heights",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Upper East Side",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 1,
+   "aliases": [
+    "Carnegie Hill",
+    "Lenox Hill",
+    "UES",
+    "Upper Carnegie Hill",
+    "Yorkville"
+   ]
+  },
+  {
+   "name": "Upper West Side",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 2,
+   "aliases": [
+    "Lincoln Square",
+    "Manhattan Valley",
+    "UWS"
+   ]
+  },
+  {
+   "name": "Utopia",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Van Nest",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Wakefield",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Washington Heights",
+   "borough": "Manhattan",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 2,
+   "aliases": [
+    "Fort George",
+    "Hudson Heights"
+   ]
+  },
+  {
+   "name": "West Harlem",
+   "borough": "Manhattan",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 2,
+   "aliases": [
+    "Manhattanville"
+   ]
+  },
+  {
+   "name": "West Shore",
+   "borough": "Staten Island",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Bloomfield",
+    "Chelsea (Staten Island)",
+    "Travis"
+   ]
+  },
+  {
+   "name": "West Village",
+   "borough": "Manhattan",
+   "streeteasy_tier": "full",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Westchester Village",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Westchester Square"
+   ]
+  },
+  {
+   "name": "Whitestone",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": [
+    "Beechhurst",
+    "Malba"
+   ]
+  },
+  {
+   "name": "Williamsbridge",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Williamsburg",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 4,
+   "aliases": [
+    "East Williamsburg"
+   ]
+  },
+  {
+   "name": "Windsor Terrace",
+   "borough": "Brooklyn",
+   "streeteasy_tier": "expanded",
+   "ratio_derek": 3,
+   "aliases": []
+  },
+  {
+   "name": "Woodhaven",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Woodlawn",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Woodside",
+   "borough": "Queens",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Woodstock",
+   "borough": "Bronx",
+   "streeteasy_tier": "initial",
+   "ratio_derek": 1,
+   "aliases": []
+  },
+  {
+   "name": "Yonkers",
+   "borough": "Westchester",
+   "streeteasy_tier": null,
+   "ratio_derek": null,
+   "aliases": []
+  }
+ ]
+}

@@ -477,6 +477,10 @@ function validateAgent(agent, file, seenSlugs) {
       v.err(key, 'belongs to the profile-pic roster in the agent store, never to agent site data — export `live` only');
     }
   }
+  // Saved aliases (Dec 16) are internal matching data on the store record, beside draft and live: same rule.
+  if (agent.aliases !== undefined) {
+    v.err('aliases', 'belongs to the agent store record, never to agent site data — export `live` only');
+  }
 
   // Completeness nags — live sites only, and never fatal.
   if (delivery && delivery.status === 'live') {

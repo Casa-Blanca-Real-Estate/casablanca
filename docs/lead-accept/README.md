@@ -216,3 +216,71 @@ Emails_API layout (the 20 AI_ fields), through the FileMaker Data API as the acc
 switch (*Add each lead to FileMaker*, off until turned on), when the last lead went in, any failures with the
 reason, and *Send a test record* (one invented record marked "TEST … Safe to delete."). The pull (FILEMAKER_KEY)
 keeps working alongside it. Details: the service's README, "FileMaker".
+
+## From the Dec 9 call with Erez and Derek (written up 2026-12-14)
+
+Source: the Meet transcript and Gemini notes ("Conference Room 1 - 2026/12/09 12:54 EST"; Kimani has the Google
+Doc). Kimani joined about an hour in. The referral switchboard track (`docs/referral-switchboard/`) owns the
+neighborhood side of the same call; this section has the parts for the auto-accept tool.
+
+- **Rent-stabilized listings: from flag to pass.**
+  - **The problem.** Listings with a rent-stabilized tenant in place draw floods of unrealistic buyers. One $199K
+    West Village unit drew about 50 enquiries in 3 months. Derek reports 3–4 such listings a week (Upper East Side,
+    Midtown); StreetEasy won't remove one until the listing agent confirms, and they rarely do. The junk hurts
+    agents' conversion, and Derek has had Launch off in West Village for about a month because of it.
+  - **The rule.** Agreed by Erez, Derek and Kimani; Kimani owns it. Before accepting a lead, the bot reads the
+    listing's description. If the listing is rent-stabilized, it passes on the lead. Erez's rule is to match any
+    form of "stabiliz", not only the exact phrase "rent stabilized tenant", and to use judgment rather than an exact
+    match.
+  - **When a lead has to be accepted anyway:** accept it, mark it spam at once, and leave it unassigned.
+  - **Every lead is checked.** Derek floated checking only after about 5 enquiries on one unit; Erez said every
+    lead.
+  - **State.** `2d771c7` (Dec 9) only flags these ("Rent stabilized?", detect only). Passing, marking spam and
+    leaving unassigned are still to build.
+  - **Erez's line for agents:** mark junk leads as spam themselves. If one agent gets a lot from a single listing,
+    report it to StreetEasy (Cara McMahon). Don't switch a neighborhood off because of one junk listing.
+- **Contract workflow.** When a deal goes into contract on StreetEasy, a series of popups needs filling in. One of
+  them is where an account's tier change shows ("you're now in expanded coverage"). Derek will screen-record the next
+  one and leave it on the shared drive for Kimani. It's a candidate for the bot later.
+- **Logins move into FileMaker.** Erez wants portal credentials in FileMaker, not only 1Password, so the bot can read
+  them. Derek is listing the fields: the email password and StreetEasy password exist already, and a HomeStory one
+  would be added. HomeStory portal passwords should match the referral accounts' StreetEasy passwords. 1Password stays
+  for Derek's browser autofill. The service's credential source may change when this lands.
+- **The bot reads two more things from each referral account:**
+  - **Tier**, shown next to *Experts* on the campaigns page ("initial access", expanded, full). It goes into a new
+    FileMaker field, *StreetEasy NBHD access*, shown as 1–3 stars.
+  - **Performance decile.** Erez is having David strip the CRM's own calculation and leave the fields empty, so the
+    bot fills them from StreetEasy. Referral accounts all show a red dot today, because the CRM can't track them.
+
+  How often to read these wasn't settled. The switchboard needs the tier too.
+- **HomeStory leads don't go through this tool.** They switch back to direct-to-agent routing by each agent's real
+  neighborhoods, with the InCasa pause button synced to HomeStory. Derek is emailing Carrie at HomeStory, and
+  confirming with David that the pause sync was tested. Leads with no neighborhood: Erez's position is to push
+  HomeStory to always send one.
+- **Agent categories:** A2, A3 and A4 are in use. A2 takes leads under $500K; A4 doesn't. Julius moves from A3 to A2,
+  on admin pause. This matters for *Derek's lead rules* above if they turn on price.
+
+## From the Dec 15 call (segments, tiers, claiming)
+
+Full notes: `docs/referral-switchboard/2026-12-15-call.md`. The parts for this tool:
+
+- **Tag every lead.** David added `AI_segment` (Experts Launch, Like Listings or Vertical Living) and `AI_access_tier`
+  (Initial, Expanded or Full) to the Inquiries AI layout, and brought them into InCasa's script. The service fills
+  them on each run:
+  - **Segment:** from the lead's connection, Experts → Connections → View Insights → Inquiries → "SEGMENT: …".
+  - **Access tier:** from the account's campaigns page ("Experts launch | full access").
+
+  Test it on the next lead (Dec 15), and give David an example to check.
+- **Mirror accounts.** FileMaker will signal the service to **pause** or **unpause** a referral account's StreetEasy
+  leads ("Pause all leads" on its campaigns page). It fires when the last mirrored agent pauses and when the first
+  unpauses. The service needs an endpoint for that signal and the action behind it.
+- **The nightly neighborhood summary** comes from FileMaker to Claude to study, for the switchboard. How it's sent
+  (an endpoint on this service, an email, or a file) is ours to tell David.
+- **Claiming deals.** Claude's dry run on Hannah's account (Dec 14) found about 7 claimable deals.
+  - **The path that works:** navigating inside the agent's account. The public listing and building pages hit bot
+    checks.
+  - **Recorded closings:** sometimes the claim is on a "recorded closing" page, not the original listing page.
+  - **Agents without access:** some active agents have no StreetEasy account, or we don't have their password, so
+    those can't be claimed yet.
+  - **Timing (Erez):** when a deal closes in InCasa, start a 60-day countdown, then retry in 30-day steps (maybe 15).
+  - **Next:** Derek forwarded 3 deals to Kimani for a live test, and Erez will go through the flow with Kimani.
