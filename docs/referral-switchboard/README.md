@@ -50,7 +50,8 @@ followed, the plan changed: the past can't separate Launch from other leads. So 
   - the nightly summary to `/filemaker/nbhd-summary`;
   - the mirror-only switch and its signal.
 
-  Kimani asked on Dec 17 whether both are still on his list. He did set up InCasaData access and the Like Listings
+  On Dec 17 David confirmed the nightly summary is on his list, **after the holidays**. He didn't mention the
+  mirror-only switch, so treat it as not started. He did set up InCasaData access and the Like Listings
   write layouts, which is for claiming: `NEIGHBORHOODREFERRALAGENTS_API`, `NEIGHBORHOODSUMMARY_API`, `CONTACTS_API`.
   Turning Launch referral accounts on and off in InCasa later would need the same kind of layout for the *Referral
   agents* portal.
