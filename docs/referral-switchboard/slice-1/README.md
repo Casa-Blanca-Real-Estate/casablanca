@@ -320,8 +320,10 @@ How it feeds the ratio: cap the accounts in a neighborhood so that
   all-accounts read.
 - **Agents on:** from the latest summary in David's export, Dec 16 at 9:26.
 
-**Partial:** the read was stopped at 44 of 60 accounts, so 40 accounts are saved. Read the zeros as "none seen
-yet".
+**The read finished at 20:23 UTC: 58 of 60 accounts.** Two had sign-in problems (y.domeneck, a.mora).
+- 8 accounts had leads paused, so StreetEasy won't open their neighborhood dialogs. They count as not live here.
+- Totals: 34 accounts live with Launch ticked somewhere. The numbers below are from the full read, and the picture
+  didn't change from the partial one.
 
 - **Where Derek turns on more, his sheet is about right, or he turns on even more:**
 
@@ -339,7 +341,7 @@ yet".
   Derek holds them low, as he described. Both have the most Like Listings accounts (22 and 18), so cheap and dear
   leads still arrive there that way.
 - **Far below his sheet:** Soho has 1 for 3 (sheet 7), and Tribeca 1 for 2 (sheet 7). Both are full-access only.
-  Either few full-tier accounts are free, or they're in the unread 20. Recheck when the read is complete.
+  Still true after the full read, so it's Derek's choice, or few full-tier accounts are free. Ask him.
 - **Accounts on, no agents on (Dec 16):**
   - Boerum Hill: 8 Launch accounts;
   - Bed-Stuy, Brooklyn Heights, Clinton Hill: 2 each;
