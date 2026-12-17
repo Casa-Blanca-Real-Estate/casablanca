@@ -23,7 +23,7 @@
 import type { ComparisonOut, EngineOutput, HeadlineFact, ResultKind } from '../engine/index.ts';
 import { canonicalJson } from '../engine/util/canonical-json.ts';
 import { sha256Tag } from '../engine/util/sha256.ts';
-import { addressOf, countedComps, hasHomeSize, urlOf, type EmailLength } from './email.ts';
+import { addressOf, countedComps, hasHomeSize, hasPick, urlOf, type EmailLength, type EmailPick } from './email.ts';
 import type { WorkspaceComp } from './engine-input.ts';
 import { againstAsk, clientPrice, estimateWords, psf, sqft, usd } from './format.ts';
 import { homeName } from './reading.ts';
@@ -136,12 +136,14 @@ export function writerInput(args: {
   clientName: string | null;
   length: EmailLength;
   agentLines: { chosen?: string | undefined; consider?: string | undefined; nextStep?: string | undefined };
+  /** The agent's picks for the email's comps (CR-19): the writer writes about the comps the email shows. */
+  pick?: EmailPick | null | undefined;
 }): WriterInput {
   const { output, result, length } = args;
   const h = output.headline_facts[result];
   const r = output.results[result];
   const outById = new Map(output.comps.map((c) => [c.id, c]));
-  const listed = length === 'text' ? [] : countedComps(output, result, args.comps).filter((x) => length === 'full' || x.status === 'sold');
+  const listed = length === 'text' ? [] : countedComps(output, result, args.comps, args.pick).filter((x) => length === 'full' || x.status === 'sold');
   // No size for the home (or a co-op): no sizes and no per-SF figures for the writer to quote (Dispatch 14).
   const sized = hasHomeSize(output);
 
@@ -220,6 +222,8 @@ export function writerInputFrom(args: {
     audience: brief.audience?.value ?? null,
     clientName: brief.clientName?.value ?? send.clientName?.value ?? null,
     agentLines: { chosen: send.chosen?.value, consider: send.consider?.value, nextStep: send.nextStep?.value },
+    // Only when the agent picked: an untouched report's input (and its key) stays as it was.
+    ...(hasPick(send.emailComps) ? { pick: send.emailComps } : {}),
   });
 }
 

@@ -26,7 +26,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ResultKind } from '../../../engine/index.ts';
 import { clientProgress, clientSteps, lineBy } from '../../../workspace/client-words.ts';
-import { countedComps } from '../../../workspace/email.ts';
+import { addressOf, countedComps, emailChoices, hasPick, togglePick } from '../../../workspace/email.ts';
 import '../../styles/compform.css';
 import { ClientFlow } from '../send/ClientFlow.tsx';
 import { HeadlineDrafts } from '../send/ClientOverview.tsx';
@@ -161,6 +161,7 @@ export function SendStep({ ws }: StepProps) {
         <aside className="se2-rail" aria-label="Sending the email">
           <BeforeYouSend ws={ws} m={m} hot={nudged > 0 && read && !m.copyable} onWrite={(at) => setWriting({ at })} />
           <EmailCard ws={ws} m={m} flow={flow} onWrite={() => setWriting({ at: null })} />
+          <EmailComps ws={ws} m={m} />
           <TextCard m={m} out={out} />
           {m.both && <WhichResult m={m} />}
         </aside>
@@ -240,7 +241,7 @@ function StepButton({ m, ws, flow }: { m: SendModel; ws: Workspace; flow: Flow }
  * client's words still to write, then Ask Hubert to review. Empty: all good.
  */
 function BeforeYouSend({ ws, m, hot, onWrite }: { ws: Workspace; m: SendModel; hot: boolean; onWrite: (at: string | null) => void }) {
-  const steps = clientSteps(m.o, m.result, ws.comps);
+  const steps = clientSteps(m.o, m.result, ws.comps, m.send.emailComps);
   const p = clientProgress(m.send, steps);
   const wordsLeft = !p.overview || p.written < p.total;
   const [asked, setAsked] = useState(false);
@@ -570,6 +571,59 @@ function WhichResult({ m }: { m: SendModel }) {
         ))}
       </div>
       <p className="se2-note">{m.result === 'with_estimates' ? 'Uses your estimates: the email says so.' : 'On the facts: no estimate of yours in it.'}</p>
+    </section>
+  );
+}
+
+// ─── Comps in the email (CR-19) ─────────────────────────────────────────────
+
+/**
+ * Which comps the email shows (Zach's walk, 2026-12-14; D-33): every comp tiered 1st or 2nd, ticked as the
+ * email has it. The tiers are the default and keep setting the range; a tick puts a 2nd-tier comp in the email
+ * beside the 1st, an untick takes one out. A paragraph already written stays, and comes back with the tick.
+ */
+function EmailComps({ ws, m }: { ws: Workspace; m: SendModel }) {
+  const rows = emailChoices(m.o, m.result, ws.comps, m.send.emailComps);
+  if (rows.length < 2 && !hasPick(m.send.emailComps)) return null;
+  const picked = rows.filter((r) => r.inEmail).length;
+  const changed = hasPick(m.send.emailComps);
+  // Folded by default, to keep the rail short: open while the agent has picked, or wants to.
+  const [open, setOpen] = useState(changed);
+  const set = (id: string, inRange: boolean, on: boolean) => m.setSend({ emailComps: togglePick(m.send.emailComps, id, inRange, on) });
+  const left = rows.length - picked;
+  return (
+    <section className="se2-card" aria-label="Comps in the email">
+      <span className="se2-head">Comps in the email · {picked} of {rows.length}</span>
+      {!open && (
+        <p className="se2-pick-sum">
+          {changed ? 'Your picks.' : 'The comps your tiers put in the range.'}
+          {left > 0 ? ` ${left} more tiered comp${left === 1 ? '' : 's'} can go in.` : ''}
+          <button type="button" className="btn secondary" onClick={() => setOpen(true)}>Choose</button>
+        </p>
+      )}
+      {open && <ul className="se2-picks">
+        {rows.map((r) => (
+          <li key={r.comp.id}>
+            <label className={r.inEmail ? 'on' : ''}>
+              <input type="checkbox" checked={r.inEmail} disabled={m.off} onChange={(e) => set(r.comp.id, r.inRange, e.target.checked)} />
+              <span className="se2-pick-body">
+                <span className="se2-pick-name">
+                  {r.comp.judgment?.anchor ? '★ ' : ''}{addressOf(r.comp)}
+                  {r.tier === 'secondary' && <span className="se2-pick-tag">2nd tier</span>}
+                </span>
+                <span className="se2-pick-line">{r.line}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>}
+      {open && <p className="se2-note">
+        Your tiers set the range; this only picks which comps get a box in the email.
+        {picked > 6 ? ' That’s a long email: the client may skim past the last few.' : ''}
+      </p>}
+      {open && changed && !m.off && (
+        <button type="button" className="btn secondary se2-pick-reset" onClick={() => m.setSend({ emailComps: { add: [], drop: [] } })}>Back to your tiers</button>
+      )}
     </section>
   );
 }

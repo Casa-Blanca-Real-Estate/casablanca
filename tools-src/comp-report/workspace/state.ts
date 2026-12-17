@@ -315,6 +315,11 @@ export interface SendState {
   seen?: SeenEmail;
   /** The client step opened on its own once (Dispatch 26): after that, the agent opens it. */
   clientFlowSeen?: boolean;
+  /**
+   * Which comps the email shows, when the agent changed it (CR-19): engine comp ids added (a tiered comp the range
+   * didn't count) or dropped (one it did). Unset or empty, the tiers decide. See workspace/email.ts EmailPick.
+   */
+  emailComps?: { add?: string[]; drop?: string[] };
 }
 
 /** What Send showed: written by the browser as the email changes, read by Hubert's get_email. */

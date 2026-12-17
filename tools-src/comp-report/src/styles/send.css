@@ -287,6 +287,19 @@ label.se-field { display: flex; flex-direction: column; gap: 6px; font-size: 13p
 .se2-hubert, .se2-fixall, .se2-plain-link { align-self: flex-start; }
 .se2-note { margin: 0; font-size: 12px; line-height: 1.5; color: #6f6d68; }
 .se2-note.error { color: var(--cb-red); }
+/* Comps in the email (CR-19) */
+.se2-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.se2-picks li + li { border-top: 1px solid var(--cb-border); }
+.se2-picks label { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; color: var(--cb-mid); text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
+.se2-picks label.on { color: var(--cb-black); }
+.se2-picks input { display: inline-block; margin: 2px 0 0; padding: 0; width: 15px; height: 15px; accent-color: var(--cb-black); flex: none; }
+.se2-pick-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.se2-pick-name { font-size: 13px; font-weight: 800; letter-spacing: 0; }
+.se2-pick-line { font-size: 12px; line-height: 1.4; font-weight: 400; }
+.se2-pick-sum { margin: 0; font-size: 13px; line-height: 1.45; }
+.se2-pick-sum button { margin-left: 6px; }
+.se2-pick-tag { margin-left: 8px; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; padding: 2px 5px; border: 1px solid var(--cb-border); color: #6f6d68; vertical-align: 1px; }
+.se2-pick-reset { align-self: flex-start; }
 
 .se2-subject-row { display: flex; gap: 10px; align-items: flex-end; }
 .se2-subject {

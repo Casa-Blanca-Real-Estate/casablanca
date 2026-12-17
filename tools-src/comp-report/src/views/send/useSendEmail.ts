@@ -155,6 +155,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
     length: len,
     sample: ws.report.sampleData,
     written: writtenFor(len)?.sections ?? null,
+    emailPick: send.emailComps,
   });
   const email = emailFor(length);
   const basedOn = bodyPrint(email.text);
@@ -181,6 +182,13 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   // The signature card's name: the roster's, else the sign-in's, else what the agent signed with.
   const signatureName = ws.agentCard?.name || ws.agentName || signedAs || '';
   const issues = sendIssues({ checks, body: shown.text, headline, ledger, output: o, result, acks, signer: signatureName });
+  // Every comp unticked in "Comps in the email" (CR-19): the email would have no comp boxes, so Copy holds.
+  if (countedComps(o, result, ws.comps).length && !countedComps(o, result, ws.comps, send.emailComps).length) {
+    issues.push({
+      key: 'email-comps', n: issues.length + 1, text: 'Pick at least one comp for the email, under “Comps in the email”.',
+      blocking: true, hard: false, body: [], headline: [], target: null, fix: null, answers: [],
+    });
+  }
   const status = qaStatus(checks);
   // Only what can't go to a client holds Copy (Zach's walk, 2026-12-14); the rest is listed to check (send/issues.ts).
   const copyable = issues.every((i) => !i.blocking);
@@ -197,7 +205,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   const shownRows = () => {
     const full = drafts.full ? drafts.full.body : emailFor('full').text;
     const parsed = parseEmailText(full, send.headline?.value, signedAs);
-    return { parsed, ...designedComps(countedComps(o, result, ws.comps), { parsed, homeStreet: ws.intake.address?.value ?? null, sf: ws.sf }) };
+    return { parsed, ...designedComps(countedComps(o, result, ws.comps, send.emailComps), { parsed, homeStreet: ws.intake.address?.value ?? null, sf: ws.sf }) };
   };
 
   /**
@@ -207,7 +215,7 @@ export function useSendEmail(ws: Workspace, opts: { format?: Format } = {}) {
   const designed = (copies?: EmailPhotos, opts: { editable?: boolean } = {}): string => {
     const full = { subject, text: drafts.full ? drafts.full.body : emailFor('full').text };
     const parsed = parseEmailText(full.text, send.headline?.value, signedAs);
-    const { anchor, others } = designedComps(countedComps(o, result, ws.comps), {
+    const { anchor, others } = designedComps(countedComps(o, result, ws.comps, send.emailComps), {
       parsed,
       homeStreet: ws.intake.address?.value ?? null,
       sf: ws.sf,
