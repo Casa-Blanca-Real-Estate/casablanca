@@ -58,6 +58,14 @@ followed, the plan changed: the past can't separate Launch from other leads. So 
   - **`complete`:** true only when every dialog, borough tab and count checked out.
   - **`GET /admin/neighborhoods/history?agent=&since=&until=`:** places any account's settings at a point in time,
     from Dec 17 on.
+  - **No daily sweep** (Kimani, Dec 17: too much activity). Read an account only when there's a reason:
+    - **a signal:** David's nightly summary shows a referral account added to or removed from a neighborhood;
+    - **piggyback:** the service is already signed in for a lead and the last read is older than about 7 days;
+    - **after its own switch:** read the account back to confirm;
+    - **one full sweep the day Launch comes back on after the break.**
+
+    After that, a periodic full sweep only as a safety net, and only if Kimani agrees. The learning comes from the
+    summaries; the reads confirm them.
 - **Seen but not touched:** the Launch neighborhood switch. Campaigns › Experts launch › "Manage neighborhoods" opens
   "Manage your Launch neighborhoods": tabs by borough (Manhattan 27 available, Brooklyn 46, Queens 54…), an "All …"
   checkbox per area, a checkbox per neighborhood, and **Done** to save. It was looked at read-only on one account;
