@@ -33,6 +33,8 @@ jobs:
         run: npm run test:email-signatures
       - name: the lead auto-accept page's tests (team only, the service's key never reaching the browser)
         run: npm run test:lead-accept
+      - name: Party photos tests
+        run: npm run test:party-photos
       - name: the Netlify build
         run: npm run build
       - name: the build wrote nothing outside its gitignored output
