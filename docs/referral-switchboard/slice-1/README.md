@@ -313,6 +313,43 @@ $500K; A04 doesn't. **Caveat:** categories are each agent's *current* one (David
 How it feeds the ratio: cap the accounts in a neighborhood so that
 (under-$500K share × accounts × yield) ÷ capable agents stays under their target.
 
+## Derek's actual ratio, Dec 17 (`compare_now.py`)
+
+`data/ratio-now-by-neighborhood.csv` compares two things per neighborhood:
+- **Launch accounts live:** the account is opted in, not paused, and has the neighborhood ticked. From the Dec 17
+  all-accounts read.
+- **Agents on:** from the latest summary in David's export, Dec 16 at 9:26.
+
+**Partial:** the read was stopped at 44 of 60 accounts, so 40 accounts are saved. Read the zeros as "none seen
+yet".
+
+- **Where Derek turns on more, his sheet is about right, or he turns on even more:**
+
+  | Neighborhood | Actual (accounts per agent) | Sheet |
+  |---|---|---|
+  | Flatiron | 7.5 (15 for 2) | 4 |
+  | Central Park South | 6 (12 for 2) | 5 |
+  | Midtown South | 5.5 (11 for 2) | 5 |
+  | Midtown | 4 | 3 |
+  | Financial District | 3.5 | 3 |
+  | Williamsburg | 5 | 4 |
+  | Battery Park City | 10 (for 1 agent) | 3 |
+
+- **The price squeeze, live.** Upper East Side has 2 accounts for 4 agents (sheet 1); Midtown East has 1 for 4.
+  Derek holds them low, as he described. Both have the most Like Listings accounts (22 and 18), so cheap and dear
+  leads still arrive there that way.
+- **Far below his sheet:** Soho has 1 for 3 (sheet 7), and Tribeca 1 for 2 (sheet 7). Both are full-access only.
+  Either few full-tier accounts are free, or they're in the unread 20. Recheck when the read is complete.
+- **Accounts on, no agents on (Dec 16):**
+  - Boerum Hill: 8 Launch accounts;
+  - Bed-Stuy, Brooklyn Heights, Clinton Hill: 2 each;
+  - Dumbo, Greenpoint, Fort Greene, Nolita: 1 each.
+
+  Either agents paused between the two dates (the holidays), or these are leftovers sending leads to nobody.
+- **Agents on, no Launch accounts seen:** Sunnyside, West Village, Forest Hills, Inwood, Washington Heights,
+  Hamilton Heights, Lower East Side and others. West Village matches Derek switching it off over the
+  rent-stabilized listing.
+
 ## Open questions this adds
 
 - Why did agent slots drop from ~150 to ~90 in October 2026?
