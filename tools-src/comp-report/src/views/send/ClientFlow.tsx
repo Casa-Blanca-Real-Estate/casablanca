@@ -38,7 +38,7 @@ interface Draft {
 }
 
 export function ClientFlow({ ws, m, startAt, onClose }: { ws: Workspace; m: SendModel; startAt: string | null; onClose: () => void }) {
-  const comps = useMemo(() => clientSteps(m.o, m.result, ws.comps), [m.o, m.result, ws.comps]);
+  const comps = useMemo(() => clientSteps(m.o, m.result, ws.comps, m.send.emailComps), [m.o, m.result, ws.comps, m.send.emailComps]);
   // The order is set when the flow opens: the comps, then the overview (NS-21).
   const [order] = useState<string[]>(() => [...comps.map((c) => c.judgment!.reportCompId), OVERVIEW]);
   const byId = useMemo(() => new Map(comps.map((c) => [c.judgment!.reportCompId, c])), [comps]);
@@ -57,7 +57,7 @@ export function ClientFlow({ ws, m, startAt, onClose }: { ws: Workspace; m: Send
   // Every comp's box, as the Designed email lays it out: by report comp id.
   const boxes = useMemo(() => {
     const outById = new Map(m.o.comps.map((c) => [c.id, c]));
-    const { anchor, others } = designedComps(countedComps(m.o, m.result, ws.comps), {
+    const { anchor, others } = designedComps(countedComps(m.o, m.result, ws.comps, m.send.emailComps), {
       parsed: NO_PARSED,
       homeStreet: ws.intake.address?.value ?? null,
       sf: ws.sf,

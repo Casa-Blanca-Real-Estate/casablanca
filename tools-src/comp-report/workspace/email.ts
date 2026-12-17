@@ -57,6 +57,8 @@ export interface EmailInput {
   closing?: string | undefined;
   length: EmailLength;
   sample: boolean;
+  /** The agent's picks for the email's comps (CR-19, send.emailComps): none, the tiers decide. */
+  emailPick?: EmailPick | undefined;
   /** The writer's sections (CR-5). Without them, the agent's own lines and notes fill the email. */
   written?: WrittenSections | null | undefined;
 }
@@ -104,11 +106,37 @@ export function urlOf(c: WorkspaceComp): string | null {
 export type EmailStatus = (typeof ORDER)[number];
 
 /**
+ * The agent's picks for the email's comps (CR-19, Zach's walk 2026-12-14; plan in
+ * docs/comp-report/feedback/2026-12-14-zach/email-comps-plan.md): which comps the email shows, apart from which
+ * ones set the range. An override of the tiers' default, by the engine's comp id: `add` puts in a tiered comp the
+ * range didn't count (a 2nd-tier one beside a 1st tier), `drop` takes out one it did. A re-tier on Sort still flows
+ * through for every comp the agent didn't touch. The range and the headline never move with it.
+ */
+export interface EmailPick { add?: string[]; drop?: string[] }
+
+/** Whether the agent changed the email's comps at all. */
+export function hasPick(pick: EmailPick | null | undefined): pick is EmailPick {
+  return Boolean(pick && ((pick.add?.length ?? 0) + (pick.drop?.length ?? 0)));
+}
+
+/** A comp the agent may put in the email: tiered 1st or 2nd, sortable, confirmed. */
+export function pickable(c: WorkspaceComp): boolean {
+  const tier = c.judgment?.tier;
+  return (tier === 'primary' || tier === 'secondary') && !c.unsortable && !c.unconfirmed;
+}
+
+/** Whether a comp is in the email: the pick, else whether the range counted it. */
+export function inEmail(id: string, countedInRange: boolean, pick: EmailPick | null | undefined): boolean {
+  if (pick?.drop?.includes(id)) return false;
+  return countedInRange || Boolean(pick?.add?.includes(id));
+}
+
+/**
  * The comps the email lists — those counted in the chosen result, "didn't
- * sell" included (§6.3) — each with the frame's line: its price, $/sq ft, sale
+ * sell" included (§6.3), as the agent's picks change them — each with the frame's line: its price, $/sq ft, sale
  * against ask and days on the market. The writer is given the same list.
  */
-export function countedComps(output: EngineOutput, result: ResultKind, comps: WorkspaceComp[]): { status: EmailStatus; comp: WorkspaceComp; line: string }[] {
+export function countedComps(output: EngineOutput, result: ResultKind, comps: WorkspaceComp[], pick?: EmailPick | null): { status: EmailStatus; comp: WorkspaceComp; line: string }[] {
   const outById = new Map(output.comps.map((c) => [c.id, c]));
   // The home has no size (none given, not even an estimate) or is a co-op: no per-SF figure (the handoff).
   const homeHasSize = hasHomeSize(output);
@@ -118,7 +146,8 @@ export function countedComps(output: EngineOutput, result: ResultKind, comps: Wo
     if (!status) continue;
     const out = outById.get(c.id);
     const pr = out?.per_result[result];
-    if (!pr?.included) continue;
+    // An added comp is shown like the rest (D-33: same box, no label): the agent's paragraph says why it's there.
+    if (!inEmail(c.id, Boolean(pr?.included), pick) || (!pr?.included && !pickable(c))) continue;
     const f = c.record.facts;
     const rate = pr?.price_per_sqft?.value ?? null;
     const perFoot = rate !== null && homeHasSize ? ` (${psf(rate)} a sq ft)` : '';
@@ -165,7 +194,7 @@ function blocks(input: EmailInput): Block[] {
   if (input.length === 'full') p(chosen);
 
   const writtenLines = new Map((w?.comps ?? []).map((c) => [c.id, c.lines.map((l) => l.trim()).filter(Boolean)]));
-  const rows = countedComps(input.output, input.result, input.comps);
+  const rows = countedComps(input.output, input.result, input.comps, input.emailPick);
   for (const status of ORDER) {
     if (input.length === 'short' && status !== 'sold') continue;
     const list = rows.filter((x) => x.status === status);
@@ -321,4 +350,33 @@ export function headlineDrafts(h: HeadlineFacts, sized = true): string[] {
   // No range yet: what the sales say per foot.
   if (median && sold && sized) drafts.push(`The ${sold.value === 1 ? 'closest sale came in at' : `${countWord(sold.value)} closest sales have a median of`} ${psf(median.value)} a sq ft.`);
   return drafts;
+}
+
+/** One row of Send's "Comps in the email" card: every comp the agent may show, ticked as the email has it. */
+export interface EmailChoice { comp: WorkspaceComp; status: EmailStatus; line: string; tier: 'primary' | 'secondary'; inRange: boolean; inEmail: boolean }
+
+/** The picker's rows (CR-19): each tiered comp, in the email's order (the star, then by status), ticked or not. */
+export function emailChoices(output: EngineOutput, result: ResultKind, comps: WorkspaceComp[], pick: EmailPick | null | undefined): EmailChoice[] {
+  const candidates = comps.filter(pickable);
+  // Everything as if ticked, for the line; then each comp's own state.
+  const all = countedComps(output, result, candidates, { add: candidates.map((c) => c.id) });
+  const outById = new Map(output.comps.map((c) => [c.id, c]));
+  const rows = all.map((r) => {
+    const inRange = Boolean(outById.get(r.comp.id)?.per_result[result]?.included);
+    return { ...r, tier: r.comp.judgment!.tier as 'primary' | 'secondary', inRange, inEmail: inEmail(r.comp.id, inRange, pick) };
+  });
+  return rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => Number(Boolean(b.r.comp.judgment?.anchor)) - Number(Boolean(a.r.comp.judgment?.anchor)) || ORDER.indexOf(a.r.status) - ORDER.indexOf(b.r.status) || a.i - b.i)
+    .map(({ r }) => r);
+}
+
+/** The pick after ticking or unticking one comp: an override only where it differs from the tiers. */
+export function togglePick(pick: EmailPick | null | undefined, id: string, inRange: boolean, on: boolean): EmailPick {
+  const add = new Set(pick?.add ?? []);
+  const drop = new Set(pick?.drop ?? []);
+  add.delete(id); drop.delete(id);
+  if (on && !inRange) add.add(id);
+  if (!on && inRange) drop.add(id);
+  return { add: [...add], drop: [...drop] };
 }

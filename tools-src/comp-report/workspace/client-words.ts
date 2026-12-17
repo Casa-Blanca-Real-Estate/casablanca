@@ -20,7 +20,7 @@
 //     agent's number, the target or the deal terms (writer-input.ts builds it)
 import type { EngineOutput, ResultKind } from '../engine/index.ts';
 import type { WorkspaceComp } from './engine-input.ts';
-import { countedComps } from './email.ts';
+import { countedComps, type EmailPick } from './email.ts';
 import { latest } from './review.ts';
 import type { SendState } from './state.ts';
 import type { WriterComp, WriterInput } from './writer-input.ts';
@@ -131,8 +131,9 @@ export function versionUnlocked(rounds: readonly ClientRound[] | undefined, leve
 // ─── The flow's steps ────────────────────────────────────────────────────────
 
 /** The comps the email shows (countedComps), the anchor first, then by status as the email groups them. */
-export function clientSteps(output: EngineOutput, result: ResultKind, comps: WorkspaceComp[]): WorkspaceComp[] {
-  const rows = countedComps(output, result, comps);
+export function clientSteps(output: EngineOutput, result: ResultKind, comps: WorkspaceComp[], pick?: EmailPick | null): WorkspaceComp[] {
+  // The agent's picks (CR-19): a comp ticked into the email gets a step; one unticked keeps its paragraph, unasked.
+  const rows = countedComps(output, result, comps, pick);
   const rank = (s: string) => ['sold', 'in_contract', 'active', 'off_market'].indexOf(s);
   return rows
     .map((r, i) => ({ r, i }))
