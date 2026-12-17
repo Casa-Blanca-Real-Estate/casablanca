@@ -762,13 +762,18 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     leadaccept:{name:'Lead auto-accept',icon:'auto',href:'tools/lead-accept/',badge:'Team',team:true,
       blurb:'StreetEasy referral leads accepted on their own: status, the run log, observe mode.',
       caption:'Live or observe · every run with screenshots',sample:null,phLabel:'Opens with your Studio sign-in'},
+    /* Team on the dashboard; the page also admits the claimers list (the VA), who reach it by its link.
+       StreetEasy deals waiting to be claimed by hand, through /api/claim-deals. See docs/claim-deals/README.md. */
+    claimdeals:{name:'Claim Deals',icon:'auto',href:'tools/claim-deals/',badge:'Team',team:true,
+      blurb:'Closed StreetEasy deals waiting to be claimed, who claimed them, and whether the claim stuck.',
+      caption:'Ready · claimed · verified · with history',sample:null,phLabel:'Opens with your Studio sign-in'},
     /* Admins only, always (not a level the Access panel sets): who can use the Studio, who's on the team,
        who's an admin, and who sees each tool. It's the comp report's Access panel, opened by ?access=1. */
     access:{name:'Access & permissions',icon:'web',href:'tools/comp-report/?access=1',badge:'Admin only',admin:true,
       blurb:'Who can sign in, who’s on the Studio team or an admin, and who sees each tool.',
       caption:'People · team · admins · tool levels',sample:null,phLabel:'Opens the Access panel'}
   };
-  var ALL_KEYS=['editorial','closed','forsale','incontract','watermarker','bizcard','showsheet','propertysign','emailsig','guide','profilepic','agentcms','agentsites','leadaccept','access'];
+  var ALL_KEYS=['editorial','closed','forsale','incontract','watermarker','bizcard','showsheet','propertysign','emailsig','guide','profilepic','agentcms','agentsites','leadaccept','claimdeals','access'];
 
   /* Abstract slide sketches. Drawn at full size, then scaled by half — see buildMotif. */
   var MOTIF={
@@ -806,6 +811,8 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       {w:68,h:86,rows:[{h:5,c:'bar'},{h:26,hatch:1},{h:4,w:'72%',c:'soft'},{h:3,w:'40%',c:'accent'}]}]},
     leadaccept:{frames:[
       {w:68,h:86,rows:[{h:5,w:'50%',c:'bar'},{h:6,c:'wl'},{h:6,c:'wl'},{h:6,w:'80%',c:'wl'},{h:6,c:'wl'},{h:4,w:'40%',c:'accent',push:1}]}]},
+    claimdeals:{frames:[
+      {w:68,h:86,rows:[{h:5,w:'50%',c:'bar'},{h:9,c:'wl'},{h:9,c:'wl'},{h:9,w:'80%',c:'wl'},{h:4,w:'44%',c:'accent',push:1}]}]},
     access:{frames:[
       {w:68,h:86,rows:[{h:5,w:'50%',c:'bar'},{h:7,c:'wl'},{h:7,c:'wl'},{h:7,w:'86%',c:'wl'},{h:7,c:'wl'},{h:4,w:'34%',c:'accent',push:1}]}]},
     watermarker:{wmk:1}
@@ -825,7 +832,7 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       keys:['agentcms','agentsites'],
       note:'The CMS is where every agent’s record lives, and where their site is written and published. Signed in as the team, it opens straight away. The prototype below is an old test build on a generic design, kept visible while the visual port is scoped.'},
     {id:'automation',heading:'Automations',sub:'Jobs that run on their own, and the switches and logs behind them.',
-      keys:['leadaccept']},
+      keys:['leadaccept','claimdeals']},
     {id:'admin',heading:'Admin',sub:'Who can use the Studio, and who sees what.',
       keys:['access'],
       note:'Only admins see this tab. The same panel sits at the foot of the comp report’s Reports page.'}
