@@ -1,0 +1,5 @@
+{
+  // The Blast Builder's backend: its functions' code and the tests. Type-checking only.
+  "extends": "../agent-pics/tsconfig.json",
+  "include": [".", "../../netlify/functions/blasts.mts", "../../netlify/functions/blasts-read-background.mts"]
+}

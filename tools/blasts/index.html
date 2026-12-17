@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- The Studio sign-in first: the page stays hidden until the server says who this is. Every agent may use it;
+     /api/blasts checks the token on every call, shows each agent only their own blasts, and keeps the audience,
+     the settings and the admin overrides to admins. -->
+<script src="/assets/studio-auth.js" data-tool="blasts"></script>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Casa Blanca — Blast Builder</title>
+<!-- The Blast Builder (docs/blasts/README.md): Mailchimp blasts for listings and ISO requests. The blast is data;
+     the email is rendered from it by /assets/blast-render.mjs, the same file the server renders the campaign with,
+     so the preview is what Mailchimp gets. This file is public like every static page: it holds no keys or ids. -->
+<style>
+  @font-face{font-family:'Object Sans';src:url('../../assets/fonts/ObjectSans-Regular.otf') format('opentype');font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:'Object Sans';src:url('../../assets/fonts/ObjectSans-Heavy.otf') format('opentype');font-weight:800;font-style:normal;font-display:swap}
+  :root{--ink:#0f0f0f;--paper:#f4f3f0;--line:#dddbd5;--muted:#6b6862;--accent:#aaa3cf;--plum:#3c3654;--surface:#fff;
+        --ok:#2f6b45;--ok-bg:#e3efe6;--warn:#7a5a12;--warn-bg:#f5ecd6;--bad:#6b1f1f;--bad-bg:#f3e1e1;--gutter:clamp(16px,3vw,40px)}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font:400 13px/1.5 'Object Sans','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+  header{display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;padding:16px var(--gutter)}
+  header img{height:22px;width:auto;display:block}
+  header .stax{font-size:10px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:var(--accent)}
+  header .sp{flex:1}
+  header button{background:transparent;color:#fff;border-color:#444}
+  main{max-width:1500px;margin:0 auto;padding:20px var(--gutter) 120px}
+  h1{font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.02em;margin:4px 0 4px}
+  h2{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  p{margin:0 0 8px}
+  .muted{color:var(--muted)} .small{font-size:11px}
+  button{font:inherit;font-size:12px;font-weight:800;letter-spacing:.03em;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:8px 12px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.danger{color:var(--bad)}
+  button.link{border:none;background:none;padding:0;border-bottom:1px solid var(--accent);border-radius:0;font-weight:400;letter-spacing:0}
+  button:disabled{opacity:.45;cursor:default}
+  input,textarea,select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 9px;min-width:0;width:100%}
+  textarea{resize:vertical;min-height:70px}
+  input:focus,textarea:focus,select:focus,button:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(170,163,207,.35)}
+  .notice{background:var(--surface);border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0}
+  .ok{background:var(--ok-bg);border:1px solid var(--ok-bg);color:var(--ok);border-radius:10px;padding:10px 12px;margin:10px 0}
+  .layout{display:grid;grid-template-columns:minmax(420px,1fr) minmax(420px,640px);gap:24px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+  label.wide{grid-column:1/-1}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row > input{flex:1 1 220px;width:auto}
+  .kinds{display:flex;flex-wrap:wrap;gap:6px}
+  .kinds button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .agent{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+  .agent:first-of-type{border-top:none}
+  .agent img{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--paper)}
+  .agent .noimg{width:52px;height:52px;border-radius:8px;background:var(--bad-bg);color:var(--bad);font-size:10px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px}
+  .agent .who{flex:1;min-width:0}
+  .agent .who b{display:block}
+  .hits{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:9px;max-height:200px;overflow:auto}
+  .hits li button{display:block;width:100%;text-align:left;border:none;border-radius:0;font-weight:400;letter-spacing:0}
+  .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:8px}
+  .ph{position:relative;border:2px solid transparent;border-radius:10px;overflow:hidden;background:var(--paper);cursor:pointer}
+  .ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+  .ph[data-role="hero"]{border-color:var(--ink)}
+  .ph[data-role="extra"]{border-color:var(--accent)}
+  .ph .tag{position:absolute;left:6px;top:6px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:2px 8px}
+  .ph[data-role="extra"] .tag{background:var(--accent);color:var(--plum)}
+  .ph .staged{position:absolute;right:6px;bottom:6px;font-size:10px;background:rgba(255,255,255,.92);border-radius:6px;padding:1px 6px;display:flex;gap:4px;align-items:center;color:var(--ink)}
+  .ph .staged input{width:auto;margin:0}
+  .oh{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.4fr auto;gap:6px;margin-bottom:6px;align-items:end}
+  .crit{display:grid;grid-template-columns:150px 1fr auto;gap:6px;margin-bottom:6px}
+  .count{font-size:11px;color:var(--muted);text-align:right}
+  .count.over{color:var(--bad);font-weight:800}
+  .preview{position:sticky;top:14px}
+  .preview iframe{width:100%;height:calc(100vh - 160px);min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .blocks{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+  .blocks span{font-size:10px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted)}
+  .blocks span.on{border-color:var(--accent);background:#efedf8;color:var(--plum)}
+  .problems{list-style:none;margin:0 0 8px;padding:10px 12px;background:var(--warn-bg);color:var(--warn);border-radius:10px}
+  .problems li{margin:2px 0}
+  .actions{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px var(--gutter);display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:5}
+  .actions .status{flex:1;min-width:200px;font-size:12px}
+  .pill{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--muted);background:var(--surface);white-space:nowrap}
+  .pill.tested{background:var(--accent);border-color:var(--accent);color:var(--plum)}
+  .pill.scheduled{background:var(--warn-bg);border-color:var(--warn-bg);color:var(--warn)}
+  .pill.sent{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok)}
+  .pill.cancelled{background:var(--bad-bg);border-color:var(--bad-bg);color:var(--bad)}
+  .list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+  .list li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font-weight:400;letter-spacing:0;padding:8px}
+  .list img,.list .noph{width:64px;height:44px;object-fit:cover;border-radius:6px;background:var(--paper);flex:none}
+  .list b{display:block;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .modal{position:fixed;inset:0;background:rgba(15,15,15,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+  .modal .box{background:var(--surface);border-radius:16px;max-width:980px;width:100%;max-height:92vh;overflow:auto;padding:20px;display:grid;grid-template-columns:1fr 340px;gap:20px}
+  .modal iframe{width:100%;height:70vh;border:1px solid var(--line);border-radius:10px}
+  .facts{font-size:14px;line-height:1.7}
+  .facts b{font-weight:800}
+  details summary{cursor:pointer;font-weight:800;color:var(--plum)}
+  .hist{font-size:12px;color:var(--muted);margin:6px 0 0;padding-left:18px}
+  .admin{border-color:var(--accent)}
+  .admin h2{color:var(--plum)}
+  @media (max-width:1100px){.layout{grid-template-columns:1fr}.preview{position:static}.modal .box{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../../"><img src="../../assets/brand/casa-blanca-wordmark-white.png" alt="Casa Blanca"></a>
+  <span class="stax">Blast Builder</span>
+  <span class="sp"></span>
+  <button type="button" id="newBtn">New blast</button>
+</header>
+<main>
+  <p id="notice" class="notice" role="alert" hidden></p>
+  <p id="okMsg" class="ok" role="status" hidden></p>
+  <p id="notConfigured" class="notice" hidden>Mailchimp isn’t connected on this site yet, so you can build and preview a blast but not send it.</p>
+
+  <!-- The list: this agent's blasts (an admin can show everyone's). -->
+  <section id="home">
+    <h1>Email blasts</h1>
+    <p class="muted" style="max-width:70ch">Announce a listing or an ISO request to Casa’s agents through Mailchimp. Fill in the form, check the preview, send yourself a test, and schedule it. You can edit or cancel it until it goes out.</p>
+    <div class="row" style="margin:14px 0"><button type="button" class="primary" id="startBtn">Start a blast</button><label class="row small" id="allWrap" hidden style="flex-direction:row"><input type="checkbox" id="showAll" style="width:auto"> Everyone’s blasts</label></div>
+    <ul class="list" id="list"><li class="muted">Loading…</li></ul>
+  </section>
+
+  <section id="editor" hidden>
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h2>Type</h2>
+          <div class="kinds" id="kinds"></div>
+        </div>
+
+        <div class="card" id="agentsCard">
+          <h2>Agents</h2>
+          <div id="agents"></div>
+          <div id="coWrap">
+            <button type="button" class="link" id="coBtn">Add co-agent</button>
+            <div id="coSearch" hidden><input id="coInput" placeholder="Search the roster by name" autocomplete="off"><ul class="hits" id="coHits"></ul></div>
+          </div>
+        </div>
+
+        <!-- Property blasts -->
+        <div id="property">
+          <div class="card">
+            <h2>The listing</h2>
+            <div id="seRow" class="row"><input id="seUrl" type="url" placeholder="https://streeteasy.com/building/…"><button type="button" id="readBtn">Fill from StreetEasy</button></div>
+            <p class="small muted" id="readMsg" style="margin-top:6px"></p>
+            <div class="grid" style="margin-top:8px">
+              <label class="wide">Address<input data-f="listing.address" placeholder="65-60 Wetherole St"></label>
+              <label>Unit<input data-f="listing.unit" placeholder="4L"></label>
+              <label>Neighborhood<input data-f="listing.neighborhood"></label>
+              <label>Borough<select data-f="listing.borough"><option></option><option>Manhattan</option><option>Brooklyn</option><option>Queens</option><option>Bronx</option><option>Staten Island</option></select></label>
+              <label id="oldPriceWrap">Old price<input data-f="listing.oldPrice" inputmode="numeric" placeholder="$299,000"></label>
+              <label>Price<input data-f="listing.price" inputmode="numeric" placeholder="$275,000"></label>
+              <label>Beds<input data-f="listing.beds" placeholder="1 or Studio"></label>
+              <label>Baths<input data-f="listing.baths"></label>
+              <label>Square feet<input data-f="listing.sqft"></label>
+              <label>Type<input data-f="listing.propertyType" placeholder="Co-op, Condo…"></label>
+              <label>Monthlies<input data-f="listing.monthlies"></label>
+              <label class="wide">Listing description (for the writer; the email uses the short one below)<textarea data-f="listing.description" rows="4"></textarea></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Photos</h2>
+            <p class="small muted" id="photoHelp">Click a photo to make it the hero; click again to add it as an extra, again to leave it out. Two or more extras show as pairs.</p>
+            <div id="uploadRow" class="row" hidden>
+              <input type="file" id="files" accept="image/*" multiple>
+              <span class="small muted">Uploaded photos go to Mailchimp’s file storage, where anyone with the link can open them.</span>
+            </div>
+            <div class="photos" id="photos"></div>
+          </div>
+
+          <div class="card" id="ohCard">
+            <h2>Open house <span class="small muted" id="ohReq" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
+            <div id="ohs"></div>
+            <button type="button" class="link" id="ohAdd">Add a date</button>
+          </div>
+
+          <div class="card">
+            <h2>The words</h2>
+            <div class="row" style="margin-bottom:8px"><button type="button" id="writeBtn">Write it with Claude</button><span class="small muted">Optional note for the writer:</span><input data-f="listing.agentNote" placeholder="e.g. mention the new kitchen" style="flex:1"></div>
+            <div class="grid">
+              <label class="wide">Subject line<input data-f="copy.subject"><span class="count" data-count="copy.subject"></span></label>
+              <label class="wide">Preview text<input data-f="copy.preview"></label>
+              <label class="wide">Headline<input data-f="copy.headline"></label>
+              <label class="wide">Description (2 short paragraphs)<textarea data-f="copy.body" rows="6"></textarea></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ISO blasts: the Google Form's two paths -->
+        <div id="iso">
+          <div class="card">
+            <h2>Your ISO request</h2>
+            <div class="kinds" id="isoMode" style="margin-bottom:10px">
+              <button type="button" data-mode="freeform">Write it myself</button>
+              <button type="button" data-mode="form">Fill out the form</button>
+            </div>
+            <div id="isoFree"><label>Write or paste your ISO request<textarea data-f="iso.input.freeform" rows="8" placeholder="I have a well-qualified buyer seeking…"></textarea></label></div>
+            <div id="isoForm" class="grid">
+              <label>Client type<select data-f="iso.input.clientType"><option></option><option>Buyer</option><option>Renter</option></select></label>
+              <label>Qualifiers<input data-f="iso.input.qualifiers" placeholder="Well Qualified, All Cash, Investor"></label>
+              <label>Budget<input data-f="iso.input.budget"></label>
+              <label>Property type<input data-f="iso.input.propertyType" placeholder="Co-op, Condo, Townhouse"></label>
+              <label>Off-market only?<select data-f="iso.input.offMarket"><option></option><option>Yes</option><option>No</option></select></label>
+              <label>Timing / move-in<input data-f="iso.input.timing"></label>
+              <label class="wide">Neighborhoods<input data-f="iso.input.neighborhoods"></label>
+              <label class="wide">Any other location criteria?<input data-f="iso.input.otherLocation"></label>
+              <label>Square footage<input data-f="iso.input.sqft"></label>
+              <label>Bedrooms<input data-f="iso.input.beds"></label>
+              <label>Bathrooms<input data-f="iso.input.baths"></label>
+              <label class="wide">Unit amenities<input data-f="iso.input.unitAmenities" placeholder="Washer/Dryer, Lots of Natural Light…"></label>
+              <label class="wide">Building amenities<input data-f="iso.input.buildingAmenities" placeholder="Doorman, Elevator…"></label>
+              <label class="wide">Deal breakers?<input data-f="iso.input.dealBreakers"></label>
+              <label class="wide">Email subject line (optional)<input data-f="iso.input.subject" placeholder="ISO: …"></label>
+              <label class="wide">Anything else?<textarea data-f="iso.input.anythingElse" rows="2"></textarea></label>
+              <label class="wide">Tone<select data-f="iso.input.tone" id="toneSel"></select></label>
+            </div>
+            <div class="row" style="margin-top:10px"><button type="button" class="primary" id="isoWriteBtn">Write it up</button><span class="small muted">You can change every line after.</span></div>
+          </div>
+          <div class="card">
+            <h2>The email</h2>
+            <div class="grid">
+              <label class="wide">Subject line<input data-f="copy.subject"><span class="count" data-count="copy.subject"></span></label>
+              <label class="wide">Preview text<input data-f="copy.preview"></label>
+              <label class="wide">Intro<textarea data-f="iso.intro" rows="2"></textarea></label>
+            </div>
+            <p class="small muted" style="margin:10px 0 4px">Criteria</p>
+            <div id="crits"></div>
+            <button type="button" class="link" id="critAdd">Add a line</button>
+            <div class="grid" style="margin-top:10px">
+              <label class="wide">Closing<input data-f="iso.closing"></label>
+              <label class="wide">Sign-off<textarea data-f="iso.signoff" rows="2"></textarea></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom requests -->
+        <div id="custom" class="card">
+          <h2>What do you need?</h2>
+          <p class="small muted">For a blast that doesn’t fit a template. Fill in whatever you have above and describe it here; Kimani gets it by email and builds it with you.</p>
+          <label>Describe the blast<textarea data-f="custom.description" rows="6"></textarea></label>
+        </div>
+
+        <!-- Admins only: the audience override and the settings (brief §7). -->
+        <div class="card admin" id="adminCard" hidden>
+          <h2>Audience (admins)</h2>
+          <p class="small muted" id="audAuto"></p>
+          <div class="grid">
+            <label class="wide">Send to a different segment instead<select id="ovSeg"><option value="">The usual audience</option></select></label>
+            <label class="wide">Leave these people out (emails)<textarea id="ovEx" rows="2"></textarea></label>
+            <label class="wide">Add these people (emails; they must be on the list)<textarea id="ovAdd" rows="2"></textarea></label>
+          </div>
+          <p class="small muted">Saved with the blast and recorded in its history.</p>
+        </div>
+
+        <div class="card" id="histCard" hidden><details><summary>History</summary><ol class="hist" id="hist"></ol></details></div>
+      </div>
+
+      <aside class="preview">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Preview</h2><span class="small muted">What Mailchimp gets</span></div>
+        <div class="blocks" id="blocks"></div>
+        <iframe id="frame" title="Email preview" sandbox="allow-same-origin"></iframe>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Admins: settings -->
+  <section id="settingsSec" hidden>
+    <div class="card admin" style="max-width:880px">
+      <h2>Settings (admins)</h2>
+      <form id="setForm" class="grid">
+        <label>Mailchimp audience (list) id<input name="listId"></label>
+        <label>Internal + External agents segment id<input name="agentsSeg" inputmode="numeric"></label>
+        <label>Premium agents segment id<input name="premiumSeg" inputmode="numeric" placeholder="not set yet"></label>
+        <label>Premium from this price<input name="premiumThreshold" inputmode="numeric"></label>
+        <label>ISO campaigns folder id<input name="isoFolder"></label>
+        <label>Property campaigns folder id<input name="propFolder"></label>
+        <label>Fallback From address<input name="fallbackReplyTo" type="email"></label>
+        <label>Notify (emails)<input name="notifyTo"></label>
+        <label>Default send time (New York)<select name="sendTime"><option>09:00</option><option>09:15</option><option>09:30</option><option>09:45</option><option>10:00</option></select></label>
+        <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" name="requireTest" style="width:auto"> Agents must test before scheduling</label>
+        <div class="wide row"><button type="submit" class="primary">Save settings</button><button type="button" id="segBtn">Show Mailchimp’s segments</button><span class="small muted" id="setMsg"></span></div>
+      </form>
+      <pre id="segList" class="small" hidden style="white-space:pre-wrap"></pre>
+      <h2 style="margin-top:18px">Notices</h2>
+      <ol class="hist" id="notices"></ol>
+    </div>
+  </section>
+</main>
+
+<div class="actions" id="actions" hidden>
+  <div class="status"><span class="pill" id="statusPill">Draft</span> <span id="statusText" class="muted"></span></div>
+  <button type="button" id="saveBtn">Save</button>
+  <button type="button" class="primary" id="draftBtn">Make the draft and send me a test</button>
+  <button type="button" id="testBtn" hidden>Send another test</button>
+  <button type="button" class="primary" id="schedBtn" hidden>Schedule…</button>
+  <button type="button" class="primary" id="customBtn" hidden>Send to Kimani</button>
+  <button type="button" id="unschedBtn" hidden>Unschedule</button>
+  <button type="button" id="dupBtn" hidden>Copy to a new blast</button>
+  <button type="button" class="danger" id="cancelBtn" hidden>Cancel blast</button>
+</div>
+<div id="probWrap" hidden style="position:fixed;left:var(--gutter);bottom:70px;max-width:560px;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.12);border-radius:10px"><ul class="problems" id="problems"></ul></div>
+
+<div class="modal" id="confirm" hidden>
+  <div class="box">
+    <iframe id="confirmFrame" title="Final preview" sandbox="allow-same-origin"></iframe>
+    <div>
+      <h2>Ready to schedule</h2>
+      <div class="facts" id="confirmFacts"></div>
+      <label style="margin-top:12px">Send at (New York time)<input type="datetime-local" id="sendAt" step="900"></label>
+      <p class="small muted">Mailchimp sends on the quarter hour. You can edit or cancel until then.</p>
+      <div class="row" style="margin-top:14px"><button type="button" class="primary" id="confirmBtn">Schedule</button><button type="button" id="confirmCancel">Back</button></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { KINDS, renderBlast, blocksShown, checkBlast, campaignTitle, SUBJECT_MAX, nyToUtc, nyOffsetMinutes, priceNumber } from '/assets/blast-render.mjs';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TONES = [
+  ':-| Concise & straightforward (default) — no fluff, just the facts, signs off with "Best,"',
+  ':-) Polished & professional — clean and direct, signs off with "Thanks,"',
+  ':^) Warm & welcoming — conversational, friendly opener, signs off with "Thank you!"',
+  ':^D Enthusiastic — upbeat energy, uses exclamation points, signs off with "Looking forward to connecting!"',
+  'Surprise me.',
+];
+const STATUS = { draft: 'Draft', tested: 'Draft in Mailchimp', scheduled: 'Scheduled', sent: 'Sent', cancelled: 'Cancelled', requested: 'Sent to Kimani' };
+
+let me = null;
+let blast = null;
+let problemsFromServer = [];
+let busy = false;
+
+/* ───── the server ───── */
+async function api(q, body) {
+  const t = await CBStudio.token();
+  const r = await fetch('/api/blasts' + (q || ''), {
+    method: body ? 'POST' : 'GET', cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.message || 'The server answered ' + r.status + '.'); e.status = r.status; e.body = j; throw e; }
+  return j;
+}
+function notice(m) { $('notice').textContent = m || ''; $('notice').hidden = !m; if (m) $('okMsg').hidden = true; }
+function ok(m) { $('okMsg').textContent = m || ''; $('okMsg').hidden = !m; if (m) setTimeout(() => { if ($('okMsg').textContent === m) $('okMsg').hidden = true; }, 6000); }
+
+/* ───── a new record ───── */
+function emptyBlast(kind) {
+  const a = me?.agent;
+  return {
+    kind, status: 'draft',
+    agents: a ? [{ name: a.name || '', title: a.title || '', email: a.email || me.you.email, phone: a.phone || '', photo: a.photo ? new URL(a.photo, location.origin).href : '' }]
+      : [{ name: me?.you.name || '', title: '', email: me?.you.email || '', phone: '', photo: '' }],
+    listing: {}, photos: [], copy: { subject: '', preview: '', headline: '', body: '' }, openHouses: [],
+    iso: { input: { mode: 'freeform', tone: TONES[0] }, intro: '', criteria: [], closing: '', signoff: '' },
+    custom: { description: '' }, audience: { override: null }, mailchimp: {}, history: [],
+  };
+}
+
+/* ───── fields: data-f="a.b.c" binds to the record ───── */
+const getPath = (o, p) => p.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
+function setPath(o, p, v) { const ks = p.split('.'); let x = o; for (const k of ks.slice(0, -1)) { x[k] = x[k] ?? {}; x = x[k]; } x[ks.at(-1)] = v; }
+
+document.addEventListener('input', (e) => {
+  const f = e.target.dataset?.f;
+  if (!f || !blast) return;
+  setPath(blast, f, e.target.value);
+  if (f === 'iso.input.freeform' || f.startsWith('copy.subject')) syncTwins(f, e.target);
+  dirty();
+});
+document.addEventListener('change', (e) => { const f = e.target.dataset?.f; if (f && blast) { setPath(blast, f, e.target.value); dirty(); } });
+// The subject and preview fields appear in both the property and ISO cards: keep the twins in step.
+function syncTwins(f, from) { document.querySelectorAll(`[data-f="${f}"]`).forEach((el) => { if (el !== from) el.value = from.value; }); }
+
+function fillFields() {
+  document.querySelectorAll('[data-f]').forEach((el) => { const v = getPath(blast, el.dataset.f); el.value = v ?? ''; });
+}
+
+let timer = 0;
+let unsaved = false;
+function dirty() { unsaved = true; problemsFromServer = []; clearTimeout(timer); timer = setTimeout(paint, 120); }
+
+/* ───── the preview, from the same renderer the server uses ───── */
+function paint() {
+  if (!blast) return;
+  const html = renderBlast(blast);
+  $('frame').srcdoc = html;
+  $('blocks').innerHTML = blocksShown(blast).map((b) => `<span class="${b.shown ? 'on' : ''}">${esc(b.name)}</span>`).join('');
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const n = (getPath(blast, el.dataset.count) || '').length;
+    el.textContent = `${n} / ${SUBJECT_MAX}`; el.classList.toggle('over', n > SUBJECT_MAX);
+  });
+  showProblems();
+  paintAudience();
+}
+
+function showProblems() {
+  const list = blast.kind === 'custom' ? [] : checkBlast(blast, Date.now());
+  const wrap = $('probWrap');
+  const show = (problemsFromServer.length ? problemsFromServer : list);
+  wrap.hidden = !(show.length && (problemsFromServer.length || blast.status !== 'draft' || attempted));
+  $('problems').innerHTML = show.map((p) => `<li>${esc(p.message)}</li>`).join('');
+}
+let attempted = false;
+
+/* ───── painting the editor ───── */
+function paintEditor() {
+  const k = blast.kind;
+  const prop = KINDS[k].property;
+  $('kinds').innerHTML = Object.entries(KINDS).map(([key, v]) => `<button type="button" data-kind="${key}" aria-pressed="${key === k}" ${blast.mailchimp?.campaignId && key !== k ? 'disabled' : ''}>${esc(v.label)}</button>`).join('');
+  $('property').hidden = !prop;
+  $('iso').hidden = k !== 'iso';
+  $('custom').hidden = k !== 'custom';
+  $('oldPriceWrap').hidden = k !== 'pricedrop';
+  $('seRow').hidden = k === 'offmarket';
+  $('uploadRow').hidden = k !== 'offmarket';
+  $('ohReq').textContent = k === 'openhouse' ? '(at least one date)' : '(optional)';
+  const mode = blast.iso.input.mode || 'freeform';
+  document.querySelectorAll('#isoMode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $('isoFree').hidden = mode !== 'freeform';
+  $('isoForm').hidden = mode !== 'form';
+  $('seUrl').value = blast.listing.url || '';
+  fillFields();
+  paintAgents(); paintPhotos(); paintOh(); paintCrits(); paintActions(); paintHistory(); paintAdmin();
+  paint();
+}
+
+function paintAgents() {
+  $('agents').innerHTML = blast.agents.map((a, i) => `
+    <div class="agent">
+      ${a.photo ? `<img src="${esc(a.photo)}" alt="">` : '<div class="noimg">No headshot</div>'}
+      <div class="who"><b>${esc(a.name)}</b><span class="small muted">${esc(a.email)}${a.title ? ' · ' + esc(a.title) : ''}</span>
+        ${a.photo ? '' : '<div class="small" style="color:var(--bad)">No headshot in the Studio yet. Contact Kimani to add one; the blast can’t go out without it.</div>'}
+      </div>
+      <input data-agent-phone="${i}" value="${esc(a.phone)}" placeholder="Phone" style="width:140px">
+      ${i ? `<button type="button" class="link" data-agent-remove="${i}">Remove</button>` : ''}
+    </div>`).join('');
+  $('coWrap').hidden = blast.agents.length >= 2;
+}
+$('agents').addEventListener('input', (e) => {
+  const i = e.target.dataset.agentPhone;
+  if (i == null) return;
+  blast.agents[i].phone = e.target.value; dirty();
+});
+$('agents').addEventListener('change', (e) => {
+  // Remember your own number for next time (brief §6).
+  if (e.target.dataset.agentPhone === '0' && blast.agents[0].email === me.you.email && e.target.value.replace(/\D/g, '').length >= 10) {
+    api('', { action: 'phone', phone: e.target.value }).then(() => { if (me.agent) me.agent.phone = e.target.value; }).catch(() => {});
+  }
+});
+$('agents').addEventListener('click', (e) => {
+  const i = e.target.dataset.agentRemove;
+  if (i == null) return;
+  blast.agents.splice(Number(i), 1); paintAgents(); dirty();
+});
+$('coBtn').onclick = () => { $('coSearch').hidden = false; $('coInput').focus(); };
+let coTimer = 0;
+$('coInput').addEventListener('input', () => {
+  clearTimeout(coTimer);
+  const q = $('coInput').value.trim();
+  if (q.length < 2) { $('coHits').innerHTML = ''; return; }
+  coTimer = setTimeout(async () => {
+    const j = await api('?agents=' + encodeURIComponent(q)).catch(() => ({ agents: [] }));
+    $('coHits').innerHTML = j.agents.filter((a) => !blast.agents.some((b) => b.email === a.email))
+      .map((a) => `<li><button type="button" data-email="${esc(a.email)}">${esc(a.name)} <span class="muted small">${esc(a.email)}</span></button></li>`).join('') || '<li class="small muted" style="padding:6px 10px">Nobody by that name.</li>';
+  }, 200);
+});
+$('coHits').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-email]');
+  if (!btn) return;
+  try {
+    const { agent } = await api('?agent=' + encodeURIComponent(btn.dataset.email));
+    blast.agents.push({ name: agent.name, title: agent.title, email: agent.email, phone: agent.phone, photo: agent.photo });
+    $('coSearch').hidden = true; $('coInput').value = ''; $('coHits').innerHTML = '';
+    paintAgents(); dirty();
+  } catch (err) { notice(err.message); }
+});
+
+/* photos: click cycles hero → extra → out */
+function paintPhotos() {
+  const k = blast.kind;
+  $('photoHelp').textContent = k === 'offmarket'
+    ? 'Upload photos, then click one to make it the hero; click again to add it as an extra, again to leave it out.'
+    : 'Fill from StreetEasy, then click a photo to make it the hero; click again to add it as an extra, again to leave it out. Two or more extras show as pairs.';
+  $('photos').innerHTML = blast.photos.map((p, i) => `
+    <div class="ph" data-i="${i}" data-role="${p.role || ''}">
+      <img src="${esc(p.url)}" alt="" loading="lazy">
+      ${p.role ? `<span class="tag">${p.role === 'hero' ? 'Hero' : 'Extra'}</span>` : ''}
+      <label class="staged" title="Has StreetEasy's Virtually Staged mark"><input type="checkbox" data-staged="${i}" ${p.staged ? 'checked' : ''}> staged</label>
+    </div>`).join('') || '<p class="small muted">No photos yet.</p>';
+}
+$('photos').addEventListener('click', (e) => {
+  if (e.target.dataset.staged != null || e.target.closest('.staged')) return;
+  const el = e.target.closest('.ph');
+  if (!el) return;
+  const p = blast.photos[Number(el.dataset.i)];
+  if (!p.role) {
+    if (blast.photos.some((x) => x.role === 'hero')) p.role = 'extra';
+    else p.role = 'hero';
+  } else if (p.role === 'hero') p.role = 'extra';
+  else p.role = '';
+  paintPhotos(); dirty();
+});
+$('photos').addEventListener('change', (e) => {
+  const i = e.target.dataset.staged;
+  if (i == null) return;
+  blast.photos[Number(i)].staged = e.target.checked; dirty();
+});
+$('files').addEventListener('change', async () => {
+  const files = [...$('files').files];
+  $('files').value = '';
+  for (const f of files) {
+    try {
+      ok(`Uploading ${f.name}…`);
+      const data = await resize(f, 1200);
+      const { url } = await api('', { action: 'upload', name: f.name, data });
+      blast.photos.push({ url, role: blast.photos.some((x) => x.role === 'hero') ? 'extra' : 'hero', staged: false });
+      paintPhotos(); dirty();
+    } catch (err) { notice(`${f.name}: ${err.message}`); }
+  }
+  ok('');
+});
+async function resize(file, width) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, width / bmp.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.86);
+}
+
+/* open houses */
+function paintOh() {
+  $('ohs').innerHTML = blast.openHouses.map((o, i) => `
+    <div class="oh">
+      <label>Date<input type="date" data-oh="${i}" data-k="date" value="${esc(o.date)}"></label>
+      <label>Start<input type="time" step="900" data-oh="${i}" data-k="start" value="${esc(o.start)}"></label>
+      <label>End<input type="time" step="900" data-oh="${i}" data-k="end" value="${esc(o.end)}"></label>
+      <label>Note<input data-oh="${i}" data-k="note" value="${esc(o.note)}" placeholder="By appointment"></label>
+      <button type="button" class="link" data-oh-remove="${i}">Remove</button>
+    </div>`).join('');
+}
+$('ohs').addEventListener('input', (e) => { const i = e.target.dataset.oh; if (i != null) { blast.openHouses[i][e.target.dataset.k] = e.target.value; dirty(); } });
+$('ohs').addEventListener('click', (e) => { const i = e.target.dataset.ohRemove; if (i != null) { blast.openHouses.splice(Number(i), 1); paintOh(); dirty(); } });
+$('ohAdd').onclick = () => { blast.openHouses.push({ date: '', start: '', end: '', note: '' }); paintOh(); dirty(); };
+
+/* ISO criteria */
+function paintCrits() {
+  $('crits').innerHTML = blast.iso.criteria.map((c, i) => `
+    <div class="crit"><input data-crit="${i}" data-k="label" value="${esc(c.label)}" placeholder="Budget"><input data-crit="${i}" data-k="value" value="${esc(c.value)}"><button type="button" class="link" data-crit-remove="${i}">Remove</button></div>`).join('');
+}
+$('crits').addEventListener('input', (e) => { const i = e.target.dataset.crit; if (i != null) { blast.iso.criteria[i][e.target.dataset.k] = e.target.value; dirty(); } });
+$('crits').addEventListener('click', (e) => { const i = e.target.dataset.critRemove; if (i != null) { blast.iso.criteria.splice(Number(i), 1); paintCrits(); dirty(); } });
+$('critAdd').onclick = () => { blast.iso.criteria.push({ label: '', value: '' }); paintCrits(); };
+$('toneSel').innerHTML = TONES.map((t) => `<option>${esc(t)}</option>`).join('');
+$('isoMode').addEventListener('click', (e) => { const m = e.target.dataset.mode; if (m) { blast.iso.input.mode = m; paintEditor(); } });
+
+$('kinds').addEventListener('click', (e) => {
+  const k = e.target.dataset.kind;
+  if (!k || k === blast.kind) return;
+  blast.kind = k; problemsFromServer = []; unsaved = true; paintEditor();
+});
+
+/* ───── StreetEasy ───── */
+$('readBtn').onclick = async () => {
+  const url = $('seUrl').value.trim();
+  if (!/^https:\/\/(www\.)?streeteasy\.com\//i.test(url)) { $('readMsg').textContent = 'Paste a StreetEasy listing link.'; return; }
+  blast.listing.url = url;
+  const job = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  $('readBtn').disabled = true;
+  $('readMsg').textContent = 'Reading the listing… this takes up to a minute or two. You can keep filling in the rest.';
+  try {
+    const t = await CBStudio.token();
+    await fetch('/.netlify/functions/blasts-read-background', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ url, job }) });
+    const started = Date.now();
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const j = await api('?read=' + job);
+      if (j.status === 'done') { applyRead(j.listing); $('readMsg').textContent = `Read ${j.listing.photos.length} photos. Pick the hero and extras below.`; break; }
+      if (j.status === 'error') { $('readMsg').textContent = j.message; break; }
+      if (Date.now() - started > 240000) { $('readMsg').textContent = 'The read is taking too long. Try again, or fill it in by hand.'; break; }
+    }
+  } catch (err) { $('readMsg').textContent = err.message; }
+  $('readBtn').disabled = false;
+};
+function applyRead(l) {
+  for (const k of ['address', 'unit', 'neighborhood', 'borough', 'price', 'beds', 'baths', 'sqft', 'propertyType', 'monthlies', 'description']) {
+    if (l[k] && !blast.listing[k]) blast.listing[k] = k === 'price' && priceNumber(l[k]) ? '$' + priceNumber(l[k]).toLocaleString('en-US') : l[k];
+  }
+  const have = new Set(blast.photos.map((p) => p.url));
+  for (const u of l.photos) if (!have.has(u)) blast.photos.push({ url: u, role: '', staged: Boolean(l.stagedOnPage) });
+  if (!blast.photos.some((p) => p.role === 'hero') && blast.photos[0]) blast.photos[0].role = 'hero';
+  if (l.stagedOnPage) ok('This listing says some photos are virtually staged. Untick “staged” on the ones that aren’t.');
+  paintEditor(); dirty();
+}
+
+/* ───── Claude ───── */
+async function write(btn) {
+  btn.disabled = true; const label = btn.textContent; btn.textContent = 'Writing…';
+  try {
+    const j = await api('', { action: 'write', blast });
+    if (j.copy) Object.assign(blast.copy, Object.fromEntries(Object.entries(j.copy).filter(([, v]) => v)));
+    if (j.iso) Object.assign(blast.iso, j.iso);
+    paintEditor(); dirty();
+  } catch (err) { notice(err.message); }
+  btn.disabled = false; btn.textContent = label;
+}
+$('writeBtn').onclick = () => write($('writeBtn'));
+$('isoWriteBtn').onclick = () => write($('isoWriteBtn'));
+
+/* ───── admin: the audience ───── */
+function paintAdmin() {
+  const admin = me?.you.admin;
+  $('adminCard').hidden = !admin || blast.kind === 'custom';
+  if (!admin) return;
+  const o = blast.audience?.override;
+  $('ovSeg').value = o?.segmentId ? String(o.segmentId) : '';
+  $('ovEx').value = (o?.exclude || []).join(', ');
+  $('ovAdd').value = (o?.add || []).join(', ');
+}
+function paintAudience() {
+  if (!me?.you.admin || !blast) return;
+  const s = me.settings;
+  const lux = blast.kind === 'lux' || (KINDS[blast.kind].property && (priceNumber(blast.listing.price) || 0) >= s.premiumThreshold);
+  const premiumSet = Boolean(s.segments?.premium?.id);
+  $('audAuto').textContent = `Usual audience: ${(s.kindAudience[blast.kind] || ['agents']).map((k) => s.segments[k]?.label || k).join(' + ')}`
+    + (KINDS[blast.kind].property ? (lux ? (premiumSet ? ' + Premium agents (Lux or at the price threshold).' : '. Premium agents would be added, but their segment isn’t set yet.') : '.') : '.')
+    + (blast.audience?.count != null ? ` Last count: ${blast.audience.count}.` : '');
+}
+['ovSeg', 'ovEx', 'ovAdd'].forEach((id) => $(id).addEventListener('change', () => {
+  const seg = $('ovSeg').value;
+  const ex = $('ovEx').value.split(/[\s,;]+/).filter(Boolean);
+  const add = $('ovAdd').value.split(/[\s,;]+/).filter(Boolean);
+  blast.audience = blast.audience || {};
+  blast.audience.override = seg || ex.length || add.length ? { segmentId: seg ? Number(seg) : null, exclude: ex, add } : null;
+  blast.audienceTouched = true; dirty();
+}));
+async function loadSegments() {
+  try {
+    const { segments } = await api('?segments');
+    $('ovSeg').innerHTML = '<option value="">The usual audience</option>' + segments.map((s) => `<option value="${s.id}">${esc(s.name)} (${s.member_count})</option>`).join('');
+    if (blast) paintAdmin();
+    return segments;
+  } catch { return []; }
+}
+
+/* ───── actions ───── */
+function paintActions() {
+  const st = blast.status || 'draft';
+  const inMc = Boolean(blast.mailchimp?.campaignId);
+  const closed = st === 'sent' || st === 'cancelled' || st === 'requested';
+  const custom = blast.kind === 'custom';
+  $('actions').hidden = false;
+  $('statusPill').textContent = STATUS[st] || st;
+  $('statusPill').className = 'pill ' + st;
+  $('statusText').textContent = st === 'scheduled' ? `Goes out ${nyLabel(blast.sendAt)} (New York) to ${blast.audience?.count ?? '?'} people.`
+    : st === 'tested' ? `Test sent ${blast.mailchimp?.testedAt ? 'at ' + nyLabel(blast.mailchimp.testedAt) : ''}. Check your inbox, then schedule.`
+    : st === 'sent' ? `Went out ${nyLabel(blast.sendAt)}.` : '';
+  $('saveBtn').hidden = closed || custom;
+  $('saveBtn').textContent = inMc ? 'Save changes' : 'Save';
+  $('draftBtn').hidden = inMc || closed || custom;
+  $('customBtn').hidden = !custom || closed;
+  $('testBtn').hidden = !inMc || closed;
+  $('schedBtn').hidden = !inMc || closed;
+  $('schedBtn').textContent = st === 'scheduled' ? 'Change send time…' : 'Schedule…';
+  $('unschedBtn').hidden = st !== 'scheduled';
+  $('cancelBtn').hidden = closed || !blast.id;
+  $('dupBtn').hidden = !closed || !blast.id;
+  $('notConfigured').hidden = Boolean(me?.configured.mailchimp);
+  [$('draftBtn'), $('schedBtn'), $('testBtn')].forEach((b) => { b.disabled = !me?.configured.mailchimp; });
+  document.querySelectorAll('#editor input, #editor textarea, #editor select').forEach((el) => { el.disabled = closed; });
+}
+function paintHistory() {
+  $('histCard').hidden = !blast.history?.length;
+  $('hist').innerHTML = (blast.history || []).slice().reverse().map((h) => `<li>${esc(nyLabel(h.at))}: ${esc(h.what)} <span class="small">(${esc(h.by)})</span></li>`).join('');
+}
+const nyLabel = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+
+function payload() {
+  const b = structuredClone(blast);
+  if (!b.audienceTouched) delete b.audience; else b.audience = { override: blast.audience?.override ?? null };
+  delete b.audienceTouched;
+  return b;
+}
+async function run(btn, fn) {
+  if (busy) return;
+  busy = true; const label = btn.textContent; btn.disabled = true; btn.textContent = 'Working…';
+  notice(''); problemsFromServer = [];
+  try { await fn(); } catch (err) {
+    if (err.body?.problems) { problemsFromServer = err.body.problems; attempted = true; notice('A few things to fix first.'); }
+    else notice(err.message);
+    showProblems();
+  }
+  busy = false; btn.disabled = false; btn.textContent = label;
+  paintActions();
+}
+function take(j) {
+  $('readMsg').textContent = '';
+  blast = j.blast; unsaved = false; attempted = false; problemsFromServer = [];
+  if (blast.id) history.replaceState(null, '', '?id=' + blast.id);
+  paintEditor();
+}
+$('saveBtn').onclick = () => run($('saveBtn'), async () => {
+  const j = await api('', { action: 'save', blast: payload() });
+  take(j); ok(blast.mailchimp?.campaignId ? 'Saved, pushed to Mailchimp, and a fresh test is on its way to you.' : 'Saved.');
+});
+$('draftBtn').onclick = () => run($('draftBtn'), async () => {
+  attempted = true;
+  const j = await api('', { action: 'draft', blast: payload() });
+  take(j);
+  ok(`Draft ready in Mailchimp, and a test is on its way to you. It will go to ${j.count} people.` + (j.note ? ' ' + j.note : ''));
+});
+$('testBtn').onclick = () => run($('testBtn'), async () => {
+  if (unsaved) { const j = await api('', { action: 'save', blast: payload() }); take(j); ok('Saved, and a test of this version is on its way.'); return; }
+  take(await api('', { action: 'test', id: blast.id })); ok('Test sent.');
+});
+$('customBtn').onclick = () => run($('customBtn'), async () => { take(await api('', { action: 'custom', blast: payload() })); ok('Sent to Kimani. He’ll be in touch.'); });
+$('unschedBtn').onclick = () => run($('unschedBtn'), async () => { take(await api('', { action: 'unschedule', id: blast.id })); ok('Unscheduled. It stays as a draft in Mailchimp.'); });
+$('dupBtn').onclick = () => run($('dupBtn'), async () => { take(await api('', { action: 'duplicate', id: blast.id })); ok('Copied to a new draft.'); });
+$('cancelBtn').onclick = () => {
+  if (!confirm(blast.mailchimp?.campaignId ? 'Cancel this blast? Its Mailchimp draft is deleted.' : 'Cancel this blast?')) return;
+  run($('cancelBtn'), async () => { take(await api('', { action: 'cancel', id: blast.id })); ok('Cancelled.'); });
+};
+
+/* the confirmation screen (brief §8.3) */
+const toLocalInput = (ms) => { const d = new Date(ms + nyOffsetMinutes(ms) * 60000); return d.toISOString().slice(0, 16); };
+$('schedBtn').onclick = async () => {
+  if (unsaved) {
+    await run($('schedBtn'), async () => { take(await api('', { action: 'save', blast: payload() })); });
+    if (unsaved || problemsFromServer.length) return;
+  }
+  $('confirmFrame').srcdoc = renderBlast(blast);
+  const a = blast.audience || {};
+  $('confirmFacts').innerHTML = `
+    <div><b>Subject:</b> ${esc(blast.copy.subject)}</div>
+    <div><b>From:</b> ${esc(blast.agents.map((x) => x.name).join(' & '))} - Casa Blanca</div>
+    <div><b>Recipients:</b> ${a.count != null ? a.count.toLocaleString('en-US') + ' people' : 'counted when it’s scheduled'}${a.premium ? ', Premium agents included' : ''}</div>
+    <div class="small muted" style="margin-top:6px">${esc(campaignTitle(blast))}</div>`;
+  $('sendAt').value = toLocalInput(blast.sendAt ? Date.parse(blast.sendAt) : Date.parse(me.defaultSendAt));
+  $('confirm').hidden = false;
+};
+$('confirmCancel').onclick = () => { $('confirm').hidden = true; };
+$('confirmBtn').onclick = () => run($('confirmBtn'), async () => {
+  const [d, t] = $('sendAt').value.split('T');
+  const at = new Date(nyToUtc(d, t)).toISOString();
+  const j = await api('', { action: 'schedule', id: blast.id, sendAt: at, confirm: true });
+  $('confirm').hidden = true;
+  take(j); ok(`Scheduled for ${nyLabel(blast.sendAt)}. You can still edit or cancel it until then.`);
+});
+
+/* ───── the list ───── */
+async function loadList() {
+  const all = me?.you.admin && $('showAll').checked;
+  const { blasts } = await api(all ? '?all=1' : '');
+  $('list').innerHTML = blasts.map((b) => `
+    <li><button type="button" data-open="${esc(b.id)}">
+      ${b.hero ? `<img src="${esc(b.hero)}" alt="">` : '<span class="noph"></span>'}
+      <span style="min-width:0;flex:1"><b>${esc(b.title)}</b><span class="small muted">${esc(KINDS[b.kind]?.label || b.kind)} · ${esc(b.agents.join(' & '))}${b.sendAt && b.status === 'scheduled' ? ' · ' + esc(nyLabel(b.sendAt)) : ''}</span></span>
+      <span class="pill ${esc(b.status)}">${esc(STATUS[b.status] || b.status)}</span>
+    </button></li>`).join('') || '<li class="muted">No blasts yet.</li>';
+}
+$('list').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) open(b.dataset.open); });
+$('showAll').onchange = loadList;
+
+async function open(id) {
+  try {
+    const j = await api('?id=' + encodeURIComponent(id));
+    showEditor(); take(j);
+  } catch (err) { notice(err.message); }
+}
+function showEditor() { $('home').hidden = true; $('settingsSec').hidden = true; $('editor').hidden = false; }
+function showHome() {
+  if (unsaved && !confirm('Leave without saving?')) return;
+  blast = null; unsaved = false;
+  history.replaceState(null, '', location.pathname);
+  $('editor').hidden = true; $('actions').hidden = true; $('probWrap').hidden = true; $('home').hidden = false;
+  $('settingsSec').hidden = !me?.you.admin;
+  loadList().catch((e) => notice(e.message));
+}
+function start(kind = 'listed') {
+  blast = emptyBlast(kind); unsaved = false; attempted = false; problemsFromServer = [];
+  notice(''); ok(''); $('readMsg').textContent = ''; $('coSearch').hidden = true;
+  showEditor(); paintEditor();
+}
+$('startBtn').onclick = () => start();
+$('newBtn').onclick = () => { if (unsaved && !confirm('Leave without saving?')) return; unsaved = false; start(); };
+document.querySelector('header a').addEventListener('click', (e) => { if (!$('editor').hidden) { e.preventDefault(); showHome(); } });
+window.addEventListener('beforeunload', (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ───── admin settings ───── */
+function paintSettings() {
+  const s = me.settings; const f = $('setForm');
+  f.listId.value = s.listId; f.agentsSeg.value = s.segments.agents?.id ?? ''; f.premiumSeg.value = s.segments.premium?.id ?? '';
+  f.premiumThreshold.value = s.premiumThreshold; f.isoFolder.value = s.folders.iso; f.propFolder.value = s.folders.property;
+  f.fallbackReplyTo.value = s.fallbackReplyTo; f.notifyTo.value = s.notifyTo.join(', '); f.sendTime.value = s.sendTime; f.requireTest.checked = s.requireTest;
+}
+$('setForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const { settings } = await api('', { action: 'settings', settings: {
+      listId: f.listId.value, premiumThreshold: f.premiumThreshold.value.replace(/\D/g, ''),
+      segments: { agents: { id: f.agentsSeg.value, label: 'Internal + External agents' }, premium: { id: f.premiumSeg.value, label: 'Premium agents' } },
+      folders: { iso: f.isoFolder.value, property: f.propFolder.value }, fallbackReplyTo: f.fallbackReplyTo.value,
+      notifyTo: f.notifyTo.value, sendTime: f.sendTime.value, requireTest: f.requireTest.checked,
+    } });
+    me.settings = settings; paintSettings(); $('setMsg').textContent = 'Saved.';
+  } catch (err) { $('setMsg').textContent = err.message; }
+};
+$('segBtn').onclick = async () => {
+  const segs = await loadSegments();
+  $('segList').hidden = false;
+  $('segList').textContent = segs.length ? segs.map((s) => `${s.id}  ${s.name}  (${s.type}, ${s.member_count})`).join('\n') : 'No segments came back (is Mailchimp connected?).';
+};
+async function loadNotices() {
+  const { notices } = await api('?notices').catch(() => ({ notices: [] }));
+  $('notices').innerHTML = notices.map((n) => `<li>${esc(nyLabel(n.at))}: <b>${esc(n.subject)}</b>${n.sent ? '' : ' <span class="small">(not emailed: no notify webhook set)</span>'}<br><span class="small">${esc(n.text)}</span></li>`).join('') || '<li>None yet.</li>';
+}
+
+/* ───── start ───── */
+(async () => {
+  await CBStudio.ready;
+  try {
+    me = await api('?me');
+  } catch (err) { notice(err.message); return; }
+  if (me.you.admin) { $('allWrap').hidden = false; $('settingsSec').hidden = false; paintSettings(); loadNotices(); if (me.configured.mailchimp) loadSegments(); }
+  $('notConfigured').hidden = Boolean(me.configured.mailchimp);
+  const id = new URLSearchParams(location.search).get('id');
+  if (id) open(id); else showHome();
+})();
+</script>
+</body>
+</html>
