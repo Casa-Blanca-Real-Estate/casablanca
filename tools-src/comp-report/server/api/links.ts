@@ -49,6 +49,15 @@ const STALE_MINUTES = 4;
 /** A read that died this many times isn't started again: it fails as too long. */
 export const MAX_READ_ATTEMPTS = 2;
 
+/**
+ * CR-10 (Kimani, answered A on the sheet, 11-11): StreetEasy's "verify you're human" wall usually passes on
+ * its own, so a walled read waits a minute and tries once more, saying so, before it fails. The wait and the
+ * second read fit inside STALE_MINUTES: the read's start is reset for the second try.
+ */
+export const BLOCKED_RETRY_MS = 60_000;
+export const RETRYING = 'StreetEasy asked for a “verify you’re human” check. Trying once more on its own in a minute…';
+const BLOCKED_TWICE = 'StreetEasy asked for a “verify you’re human” check twice, so the page couldn’t be read. Try the link again later, or type it in.';
+
 export function handleLinks(req: Request, deps: AuthDeps & { env?: Record<string, string | undefined> }): Promise<Response> {
   return respond(async () => {
     allowMethods(req, 'GET', 'POST', 'PATCH');
@@ -190,6 +199,8 @@ export interface LinkReadDeps extends AuthDeps {
   today?: () => string;
   /** The decision layer's switch and its kick (Dispatch 10). Tests pass their own; production reads CR_JEV_MODE. */
   decide?: { config?: DecideConfig; fetchImpl?: typeof fetch };
+  /** The wait before a walled read's one retry (CR-10): BLOCKED_RETRY_MS. Tests pass 0. */
+  retryWaitMs?: number;
 }
 
 type Outcome =
@@ -260,7 +271,22 @@ export async function runLinkRead(req: Request, deps: LinkReadDeps): Promise<Res
     const readStarted = Date.now();
     let outcome: Outcome;
     try {
-      const page = await deps.reader.read(claimed.url);
+      let page = await deps.reader.read(claimed.url);
+      if (!page.ok && page.code === 'blocked') {
+        // CR-10: say so on the read (the reading notice shows it), wait, and try once more from a fresh start.
+        console.log('comp-report: link read walled, retrying once', { readId });
+        await withActor(pool, asUser(user), (tx) => tx.query(
+          `update comp_report.link_reads set error = 'retrying', error_message = $2 where id = $1 and status = 'running'`,
+          [readId, RETRYING],
+        ));
+        await new Promise((r) => setTimeout(r, deps.retryWaitMs ?? BLOCKED_RETRY_MS));
+        await withActor(pool, asUser(user), (tx) => tx.query(
+          `update comp_report.link_reads set started_at = now() where id = $1 and status = 'running'`,
+          [readId],
+        ));
+        page = await deps.reader.read(claimed.url);
+        if (!page.ok && page.code === 'blocked') page = { ...page, message: BLOCKED_TWICE };
+      }
       if (!page.ok) {
         outcome = { status: 'failed', error: page.code, message: page.message, asOf: null, extract: null, warnings: [] };
       } else {
