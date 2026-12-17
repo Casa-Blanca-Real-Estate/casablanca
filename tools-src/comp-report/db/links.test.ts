@@ -34,6 +34,7 @@ const LINK = {
   pine: 'https://streeteasy.com/building/20-pine-street-new_york/617',
   fulton309: 'https://streeteasy.com/building/111-fulton-street-new_york/309',
   wall: 'https://streeteasy.com/building/blocked-street-new_york/1a',
+  wallOnce: 'https://streeteasy.com/building/twenty-pine-street-new_york/617',
   rental: 'https://streeteasy.com/building/9-rental-street-new_york/2b',
   noAddress: 'https://streeteasy.com/sale/1234567',
   home: 'https://streeteasy.com/building/100-barclay-street-new_york/17l',
@@ -70,6 +71,9 @@ describe('StreetEasy links and typed-in comps', { skip: skipWithoutDatabase }, (
   let deps: AuthDeps & { env: Record<string, string | undefined> };
   let readDeps: LinkReadDeps;
   const calls: string[] = [];
+  /** What the read said while it waited to retry (CR-10), seen from the second try. */
+  let duringRetry: { error: string | null; error_message: string | null } | undefined;
+  let wallReport = '';
 
   before(async () => {
     db = await createTestDatabase();
@@ -90,10 +94,17 @@ describe('StreetEasy links and typed-in comps', { skip: skipWithoutDatabase }, (
       async read(url) {
         calls.push(url);
         await new Promise((r) => setTimeout(r, 20));
+        // CR-10: walled the first time, read the second.
+        if (url === LINK.wallOnce) {
+          if (calls.filter((u) => u === url).length % 2 === 1) return PAGES[LINK.wall]!;
+          const seen = (await workspace('tok-kimani-000000', wallReport)).reads.find((r) => r.url === url);
+          duringRetry = seen && { error: seen.error, error_message: seen.errorMessage };
+          return PAGES[LINK.pine]!;
+        }
         return PAGES[url] ?? { ok: false, code: 'not_found', message: 'No such page.' };
       },
     };
-    readDeps = { ...deps, reader, today: () => '2026-09-30' };
+    readDeps = { ...deps, reader, today: () => '2026-09-30', retryWaitMs: 0 };
   });
   after(async () => {
     await pool.end();
@@ -223,12 +234,25 @@ describe('StreetEasy links and typed-in comps', { skip: skipWithoutDatabase }, (
     assert.deepEqual([status('111 fulton st|315'), status('20 pine st|617'), status('111 fulton st|309')], ['in_contract', 'active', 'off_market']);
   });
 
+  test('a read StreetEasy walls says it’s retrying, tries once more on its own, and lands (CR-10)', async () => {
+    const own = wallReport = await createReport('tok-kimani-000000', 'Walled once');
+    const { body } = await links('tok-kimani-000000', 'POST', { reportId: own, urls: [LINK.wallOnce] });
+    assert.equal((await run('tok-kimani-000000', own, body.queued[0]!)).body.status, 'done');
+    assert.equal(duringRetry?.error, 'retrying', JSON.stringify(duringRetry));
+    assert.match(duringRetry?.error_message ?? '', /Trying once more/);
+    const read = await readOf('tok-kimani-000000', own, body.queued[0]!);
+    assert.deepEqual([read.status, read.error, read.errorMessage], ['done', null, null]);
+  });
+
   test('a read that fails says why, keeps what the page said, can be cleared, and the link can be tried again', async () => {
     const { body } = await links('tok-ana-000000000', 'POST', { reportId: report, urls: [LINK.wall, LINK.rental, LINK.noAddress] });
     for (const id of body.queued) assert.equal((await run('tok-ana-000000000', report, id)).body.status, 'failed');
     const ws = await workspace('tok-ana-000000000', report);
     const byUrl = (u: string) => ws.reads.find((r) => r.url === u)!;
     assert.deepEqual([byUrl(LINK.wall).status, byUrl(LINK.wall).error, byUrl(LINK.wall).extract], ['failed', 'blocked', null]);
+    // CR-10: walled, it tried once more on its own before failing, and says it was twice.
+    assert.equal(calls.filter((u) => u === LINK.wall).length, 2);
+    assert.match(byUrl(LINK.wall).errorMessage ?? '', /twice/);
     assert.equal(byUrl(LINK.rental).error, 'rental');
     assert.equal(byUrl(LINK.noAddress).error, 'no_address');
     assert.deepEqual(byUrl(LINK.noAddress).extract, (PAGES[LINK.noAddress] as { extract: unknown }).extract, '“type it in” starts from what the page said');

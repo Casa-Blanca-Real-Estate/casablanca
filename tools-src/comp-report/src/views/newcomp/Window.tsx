@@ -19,7 +19,7 @@ import { linksApi, type LinkReadView } from '../../api.ts';
 import { HubertOpenTab, HubertPanel, useHubWidth } from '../shell/HubertPanel.tsx';
 import type { ScreenId } from '../workspace/screens.ts';
 import type { Workspace } from '../workspace/model.ts';
-import { useElapsed } from '../workspace/ReadingNotice.tsx';
+import { RETRY_LINE, retrying, useElapsed } from '../workspace/ReadingNotice.tsx';
 import { inFlight } from '../workspace/reads.ts';
 import { endNewReport, GuardContext, isNewReport } from './Frame.tsx';
 import { TYPE_LABEL, typeFromPageKey } from './Home.tsx';
@@ -70,7 +70,7 @@ function HomeRow({ ws, home, refused }: { ws: Workspace; home: LinkReadView | nu
   const kind = i.kind?.value ? KIND_LABEL[i.kind.value] : TYPE_LABEL[ws.propertyType];
   const read = home?.status === 'done';
   const sub = reading
-    ? 'Reading its StreetEasy page…'
+    ? home && retrying([home]) ? RETRY_LINE : 'Reading its StreetEasy page…'
     : home?.status === 'failed'
       ? (home.errorMessage ? forHome(home.errorMessage) : 'Its StreetEasy page couldn’t be read. Try the link again, or fill the fields in yourself.')
       : !home && refused

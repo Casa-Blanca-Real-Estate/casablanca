@@ -10,6 +10,10 @@ import type { LinkReadView } from '../../api.ts';
 import { Info } from '../newcomp/Frame.tsx';
 import '../../styles/reading.css';
 
+/** CR-10: a read StreetEasy walled is waiting a minute to try once more (server/api/links.ts RETRYING). */
+export const RETRY_LINE = 'StreetEasy asked for a “verify you’re human” check. Trying once more on its own…';
+export const retrying = (reads: LinkReadView[]) => reads.some((r) => r.error === 'retrying');
+
 /** About how long a read takes, for the bar: it never fills before the read lands. */
 const USUAL_MS = 60_000;
 /** Past this, it says it's slow, and when it stops. */
@@ -77,7 +81,7 @@ export function ReadingNotice({ reads, what }: { reads: LinkReadView[]; what: 'h
       </div>
       <ReadBar elapsed={elapsed} />
       <div className="rd-foot">
-        <span className="rd-stage">{stageAt(elapsed)}…</span>
+        <span className="rd-stage">{retrying(reads) ? RETRY_LINE : `${stageAt(elapsed)}…`}</span>
         <span className="rd-hint">
           {slow ? 'Slower than usual' : 'Takes 1–2 min'}
           <Info
