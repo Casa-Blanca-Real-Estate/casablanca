@@ -246,6 +246,26 @@
   .pic-facts{font-size:12.5px;color:var(--body);line-height:1.5}
   .pic-facts .sep{color:var(--wireline);padding:0 6px}
   .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+  /* Adding photos (2026-12-17): the drop box and the list it makes */
+  .updrop{margin:14px 0 18px}
+  .updrop-zone{border:1.5px dashed var(--wireline);background:var(--soft);padding:16px 18px;display:grid;gap:6px}
+  .updrop-zone.over{border-color:var(--accent);background:var(--panel)}
+  .updrop-t{font-weight:800;font-size:13px;color:var(--ink)}
+  .updrop-n{font-size:11.5px;color:var(--muted);line-height:1.5;max-width:80ch}
+  .updrop-acts{display:flex;gap:8px;margin-top:6px}
+  .uplist{border:1px solid var(--line);border-top:0;background:var(--panel);max-height:420px;overflow:auto}
+  .upl{display:grid;grid-template-columns:minmax(0,1fr) 200px 210px 150px;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--hair);font-size:12px}
+  .updrop .upl{grid-template-columns:minmax(0,1fr) 210px 150px}
+  #center > .updrop .upl{grid-template-columns:minmax(0,1fr) 200px 210px 150px}
+  .upl-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--body)}
+  .upl-name b{color:var(--ink);font-weight:400}
+  .upl select{font:inherit;font-size:12px;padding:5px 6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:0}
+  .upl-st{font-size:11px;color:var(--muted);text-align:right}
+  .upl.off{opacity:.5} .upl.ok .upl-st{color:#2f7a45} .upl.bad .upl-st{color:var(--danger)}
+  .upl-foot{display:flex;gap:8px;align-items:center;padding:10px 12px;position:sticky;bottom:0;background:var(--panel)}
+  .raws{margin-top:16px;display:grid;gap:4px}
+  .raw-row{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--hair);padding:4px 0}
+  .raw-row a{color:var(--ink)}
   .pic{display:flex;flex-direction:column;gap:6px;min-width:0}
   .pic-img{aspect-ratio:1;background:var(--wire);border:1px solid var(--wireline);display:flex;align-items:center;
     justify-content:center;overflow:hidden;transition:border-color .15s}
@@ -867,6 +887,7 @@ function renderRosterSide(){
   w.appendChild(note);
 }
 
+var rosterDrop=null;
 function renderRoster(){
   renderRosterSide();
   var c=$('center'); c.innerHTML='';
@@ -880,6 +901,9 @@ function renderRoster(){
   head.appendChild(ht);
   head.appendChild(el('div','count',rows.length+' '+(rows.length===1?'agent':'agents')));
   c.appendChild(head);
+  // Kept across re-renders (a search, a filter), so a list being checked or uploading isn't lost.
+  if(!rosterDrop)rosterDrop=photoDrop(null,function(){ loadRoster(); });
+  c.appendChild(rosterDrop);
 
   if(!rows.length){
     c.appendChild(el('div','empty',S.roster.length
@@ -1205,10 +1229,10 @@ function photosEl(){
   var raws=(pic.raws||[]).length;
   var sec=el('section','sect'); sec.id='sect-photos';
   var hd=el('div','sect-hd'), hl=el('div');
-  hl.appendChild(el('div','eyebrow','From the profile pic generator'));
+  hl.appendChild(el('div','eyebrow','Profile pics and originals'));
   hl.appendChild(el('h3',null,'Photos'));
   hd.appendChild(hl);
-  hd.appendChild(el('div','sect-note','The set saved in the generator. It stays off the site: the page shows the hero photo URL above.'));
+  hd.appendChild(el('div','sect-note','The set saved in the generator or added here, and the originals. It stays off the site: the page shows the hero photo URL above.'));
   sec.appendChild(hd);
   var bd=el('div','sect-bd');
 
@@ -1254,6 +1278,8 @@ function photosEl(){
     bd.appendChild(grid);
     bd.appendChild(el('div','sect-note','Click a photo to download it.'));
   }
+  if((pic.raws||[]).length)bd.appendChild(rawsEl(slug,pic.raws));
+  bd.appendChild(photoDrop({slug:slug,name:get(S.draft,'identity.name')||slug},reloadAgent));
   sec.appendChild(bd);
   return sec;
 }
@@ -1262,6 +1288,248 @@ function photosEl(){
    Built from this page's name, title, email and phone (as typed, saved or not) and the headshot from the
    generator, in the house template (assets/email-sig/signature.js), copied for Gmail, and saved on the agent
    through /api/email-signatures (the Studio sign-in; one saved signature per agent, the latest wins). */
+/* ───────── adding photos straight to the CMS (Kimani's notebook, 2026-12-17) ─────────
+   "I need to be able to add photos … directly to the agent CMS … and based on the file names or
+   folder names … it can just route it or create new agents." Drop files on an agent's Photos
+   section, or files and whole folders on the roster: each one is routed to an agent by its
+   folder or file name, and sorted by kind. A name with a profile-pic variant in it (SQ1, R2,
+   SQ2_Clean…) goes in as that profile pic, replacing the old one; anything else, a camera file
+   (NEF) or a JPEG or PNG, is kept as an original. Nothing reaches the public site.
+   The files go to agent-pics with the roster's token (CB_PICS_TOKEN), which the team's Studio
+   sign-in hands out, in the parts and the steps the profile pic generator uses. */
+var PICS_KEY='cb_pics_token';
+function picsTok(){
+  var t='';try{t=localStorage.getItem(PICS_KEY)||'';}catch(e){}
+  if(t)return Promise.resolve(t);
+  if(!window.CBStudio||!CBStudio.keys)return Promise.reject(new Error('Sign in to the Studio as the team to add photos.'));
+  return CBStudio.keys().then(function(k){if(k&&k.pics)return k.pics;throw new Error('Sign in to the Studio as the team to add photos.');});
+}
+function picsApi(body,query){
+  return picsTok().then(function(t){
+    return fetch(PICS+(query?'?'+query:''),{method:'POST',cache:'no-store',
+      headers:{'Content-Type':body instanceof Blob?'application/octet-stream':'application/json','Authorization':'Bearer '+t},
+      body:body instanceof Blob?body:JSON.stringify(body)});
+  }).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(d){
+      if(!r.ok){var e=new Error(d.message||d.error||('The photo store answered '+r.status));e.status=r.status;e.data=d;throw e;}
+      return d;
+    });
+  });
+}
+var ARCHIVE_RE=/\.(nef|nrw|dng|cr2|cr3|arw|raf|orf|rw2)$/i, WORKING_RE=/\.(jpe?g|png)$/i;
+/** The profile-pic variant a name carries (SQ1, sq-2, R3_Blank…), or ''. */
+function variantIn(name){
+  var n=String(name).replace(/\.[a-z0-9]+$/i,'');
+  for(var i=0;i<VARIANT_ORDER.length;i++){ if(n.toLowerCase().indexOf(VARIANT_ORDER[i].toLowerCase())>=0)return VARIANT_ORDER[i]; }
+  var m=/(?:^|[^a-z0-9])(sq|r)[\s_-]?([1-6])(?![0-9])/i.exec(n);
+  if(!m)return '';
+  var pre=(m[1].toUpperCase()==='SQ'?'SQ':'R')+m[2]+'_';
+  return VARIANT_ORDER.filter(function(v){return v.indexOf(pre)===0;})[0]||'';
+}
+/** What a file goes in as: {role, variant}, or null for a file the store doesn't take. */
+function kindOfFile(name){
+  if(ARCHIVE_RE.test(name))return {role:'raw',variant:''};
+  if(!WORKING_RE.test(name))return null;
+  var v=variantIn(name);
+  return v?{role:'output',variant:v}:{role:'raw',variant:''};
+}
+var JUNK=/^(img|dsc|dscf|dji|photo|photos|pic|pics|image|final|finals|edit|edited|export|raw|raws|headshot|headshots|hs|copy|selects?|retouched|web|hi|hires|lo|lores|jpg|jpeg|png|nef|sq|r|clean|logo|gray|grey|color|colour|name|blank|round|square|profile|agent|agents|new|casa|blanca|cb|of|and|the|by|v|ver)$/;
+function words(s){return (String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]+/g)||[]);}
+/** The agent a file's path names: a slug in it, or every word of an agent's name (or a former name). */
+function routeOf(path){
+  var segs=String(path).split('/'),low=String(path).toLowerCase(),pw={};
+  words(segs.join(' ')).forEach(function(w){pw[w]=1;});
+  var hits=S.roster.filter(function(r){
+    if(r.status==='archived')return false;
+    if(new RegExp('(^|[^a-z0-9-])'+r.slug.replace(/[-]/g,'\\-')+'([^a-z0-9-]|$)').test(low))return true;
+    return [r.name].concat(r.formerNames||[]).some(function(n){var w=words(n);return w.length>1&&w.every(function(x){return pw[x];});});
+  });
+  // The longest name wins ("Ana Maria Ruiz" over "Ana Ruiz"); two of the same length is a tie, left to Kimani.
+  hits.sort(function(a,b){return words(b.name).length-words(a.name).length;});
+  if(hits.length>1&&words(hits[0].name).length===words(hits[1].name).length)return {slug:'',guess:'',tie:hits.slice(0,3)};
+  if(hits.length)return {slug:hits[0].slug,guess:''};
+  // No one: a name to start a new agent with, from the nearest folder, else the file name.
+  var cands=segs.slice(0,-1).reverse().concat([segs[segs.length-1].replace(/\.[a-z0-9]+$/i,'')]);
+  for(var i=0;i<cands.length;i++){
+    var w=words(cands[i]).filter(function(x){return x.length>1&&!JUNK.test(x);});
+    // A folder named for a person is a new agent; a loose file's words only offer one (it starts on Skip).
+    if(w.length>=2&&w.length<=4)return {slug:'',guess:w.map(function(x){return x[0].toUpperCase()+x.slice(1);}).join(' '),folder:i<segs.length-1};
+  }
+  return {slug:'',guess:''};
+}
+function newSlugFor(name){
+  var base=nameSlug(name)||slugify(name),s=base,n=2,taken={};
+  S.roster.forEach(function(r){taken[r.slug]=1;});
+  while(taken[s])s=base+'-'+(n++);
+  return s;
+}
+/** Every file under a drop, folders opened (webkitGetAsEntry), each with the path it came from. */
+function droppedFiles(dt){
+  var items=dt.items&&dt.items.length&&dt.items[0].webkitGetAsEntry?[].slice.call(dt.items):null;
+  if(!items)return Promise.resolve([].slice.call(dt.files||[]).map(function(f){return {file:f,path:f.name};}));
+  var out=[];
+  function walk(entry,prefix){
+    if(!entry)return Promise.resolve();
+    if(entry.isFile)return new Promise(function(res){entry.file(function(f){out.push({file:f,path:prefix+f.name});res();},function(){res();});});
+    var reader=entry.createReader(),all=[];
+    return new Promise(function(res){
+      (function more(){reader.readEntries(function(es){if(!es.length)return res();all=all.concat(es);more();},function(){res();});})();
+    }).then(function(){return all.reduce(function(p,e){return p.then(function(){return walk(e,prefix+entry.name+'/');});},Promise.resolve());});
+  }
+  var entries=items.map(function(i){return i.webkitGetAsEntry();});
+  return entries.reduce(function(p,e){return p.then(function(){return walk(e,'');});},Promise.resolve()).then(function(){return out;});
+}
+function picked(input){return [].slice.call(input.files||[]).map(function(f){return {file:f,path:f.webkitRelativePath||f.name};});}
+function mbOf(n){return (n/1048576).toFixed(n>=10485760?0:1)+' MB';}
+function imageSize(file){
+  if(!WORKING_RE.test(file.name)||!window.createImageBitmap)return Promise.resolve({});
+  return createImageBitmap(file).then(function(b){var d={width:b.width,height:b.height};b.close&&b.close();return d;},function(){return {};});
+}
+/** One file into the store: start, its parts (retried), finish. */
+function sendFile(slug,file,kind,progress){
+  return imageSize(file).then(function(dim){
+    return picsApi({action:'upload-start',slug:slug,role:kind.role,variant:kind.variant||undefined,filename:file.name,bytes:file.size,
+      width:dim.width||undefined,height:dim.height||undefined,by:whoami()||studioName()||undefined});
+  }).then(function(d){
+    var up=d.upload,n=0,done=0;
+    function part(i,tries){
+      return picsApi(file.slice(i*up.partSize,Math.min(file.size,(i+1)*up.partSize)),'slug='+encodeURIComponent(slug)+'&upload='+up.id+'&part='+i)
+        .catch(function(e){if(tries<2&&!(e.status>=400&&e.status<500))return new Promise(function(r){setTimeout(r,1500*(tries+1));}).then(function(){return part(i,tries+1);});throw e;});
+    }
+    function worker(){if(n>=up.parts)return Promise.resolve();var i=n++;return part(i,0).then(function(){done++;if(progress)progress(done/up.parts);return worker();});}
+    return Promise.all([worker(),worker(),worker()]).then(function(){
+      return picsApi({action:'upload-finish',slug:slug,upload:up.id,by:whoami()||studioName()||undefined});
+    });
+  });
+}
+
+/** The drop box and the list of what's about to go in. fixed: one agent (its page), or null (the roster, routed by name). */
+function photoDrop(fixed,onDone){
+  var box=el('div','updrop'), zone=el('div','updrop-zone');
+  var t=el('div','updrop-t',fixed?'Add photos for '+fixed.name:'Add photos for any agent');
+  zone.appendChild(t);
+  zone.appendChild(el('div','updrop-n',fixed
+    ?'Drop headshots, profile pics or originals here. A file named with a variant (SQ1, R2, SQ2_Clean…) goes in as that profile pic and replaces the old one; anything else is kept as an original.'
+    :'Drop files or whole folders. Each file goes to the agent its folder or file name names (“Ana Ruiz/IMG_2041.jpg”, “ana-r SQ1.png”). A name that isn’t on the roster can start a new draft agent. You check the list before anything uploads.'));
+  var acts=el('div','updrop-acts');
+  var pf=el('input');pf.type='file';pf.multiple=true;pf.hidden=true;pf.accept='image/jpeg,image/png,.nef,.nrw,.dng,.cr2,.cr3,.arw,.raf,.orf,.rw2';
+  var pick=el('button','btn','Choose files');pick.type='button';pick.onclick=function(){pf.click();};
+  acts.appendChild(pick);acts.appendChild(pf);
+  if(!fixed){
+    var pd=el('input');pd.type='file';pd.hidden=true;pd.setAttribute('webkitdirectory','');
+    var pdb=el('button','btn','Choose a folder');pdb.type='button';pdb.onclick=function(){pd.click();};
+    pd.onchange=function(){add(picked(pd));pd.value='';};
+    acts.appendChild(pdb);acts.appendChild(pd);
+  }
+  zone.appendChild(acts);
+  box.appendChild(zone);
+  var list=el('div','uplist');list.hidden=true;box.appendChild(list);
+  var rows=[];
+  pf.onchange=function(){add(picked(pf));pf.value='';};
+  zone.addEventListener('dragover',function(e){e.preventDefault();zone.classList.add('over');});
+  zone.addEventListener('dragleave',function(){zone.classList.remove('over');});
+  zone.addEventListener('drop',function(e){e.preventDefault();zone.classList.remove('over');droppedFiles(e.dataTransfer).then(add);});
+
+  function agentSelect(row){
+    var s=el('select');
+    var o=el('option',null,'Skip this file');o.value='';s.appendChild(o);
+    if(row.route.guess){var nw=el('option',null,'New agent: '+row.route.guess);nw.value='new:'+row.route.guess;s.appendChild(nw);}
+    S.roster.filter(function(r){return r.status!=='archived';}).slice().sort(function(a,b){return a.name.localeCompare(b.name);}).forEach(function(r){
+      var x=el('option',null,r.name);x.value=r.slug;s.appendChild(x);});
+    s.value=row.route.slug||(row.route.guess&&row.route.folder?'new:'+row.route.guess:'');
+    return s;
+  }
+  function kindSelect(kind){
+    var s=el('select'),o=el('option',null,'Original');o.value='raw';s.appendChild(o);
+    VARIANT_ORDER.forEach(function(v){var x=el('option',null,'Profile pic · '+VARIANT_LABEL[v]);x.value=v;s.appendChild(x);});
+    s.value=kind.role==='output'?kind.variant:'raw';
+    return s;
+  }
+  function add(files){
+    files.forEach(function(f){
+      if(/^\./.test(f.file.name))return; // .DS_Store and friends
+      var kind=kindOfFile(f.file.name);
+      var row={f:f,kind:kind,route:fixed?{slug:fixed.slug,guess:''}:routeOf(f.path),state:kind?'ready':'skip'};
+      var line=el('div','upl');
+      var nm=el('div','upl-name');nm.appendChild(el('b',null,f.path));nm.appendChild(el('span',null,' '+mbOf(f.file.size)));
+      line.appendChild(nm);
+      if(!kind){line.appendChild(el('div','upl-st','Not a photo the store takes'));line.classList.add('off');}
+      else{
+        if(!fixed){row.agent=agentSelect(row);line.appendChild(row.agent);
+          if(row.route.tie)line.title='More than one agent fits: '+row.route.tie.map(function(r){return r.name;}).join(', ');}
+        row.kindSel=kindSelect(kind);line.appendChild(row.kindSel);
+        if(!WORKING_RE.test(f.file.name))row.kindSel.disabled=true; // a camera file is only ever an original
+        row.st=el('div','upl-st',row.route.tie?'Pick the agent':'');line.appendChild(row.st);
+      }
+      row.line=line;rows.push(row);list.appendChild(line);
+    });
+    paint();
+  }
+  var foot=el('div','upl-foot'),go=el('button','btn btn--go','Upload'),clear=el('button','btn','Clear');
+  go.type=clear.type='button';foot.appendChild(go);foot.appendChild(clear);var sum=el('span','upl-sum');foot.appendChild(sum);
+  function todo(){return rows.filter(function(r){return r.state==='ready'&&(fixed||r.agent.value);});}
+  function paint(){
+    list.hidden=!rows.length;
+    if(rows.length&&!foot.parentNode)list.appendChild(foot); else if(foot.parentNode)list.appendChild(foot);
+    var n=todo().length,bytes=todo().reduce(function(t,r){return t+r.f.file.size;},0);
+    go.textContent=n?'Upload '+n+' file'+(n===1?'':'s')+' ('+mbOf(bytes)+')':'Upload';go.disabled=!n||busy;
+  }
+  list.addEventListener('change',paint);
+  clear.onclick=function(){if(busy)return;rows=[];list.innerHTML='';paint();};
+  var busy=false;
+  go.onclick=function(){
+    var work=todo();if(!work.length)return;busy=true;paint();
+    var created={},ok=0,bad=0;
+    function slugFor(r){
+      if(fixed)return Promise.resolve(fixed.slug);
+      var v=r.agent.value;if(v.indexOf('new:')!==0)return Promise.resolve(v);
+      var name=v.slice(4);
+      if(created[name])return created[name];
+      var slug=newSlugFor(name);
+      return created[name]=picsApi({action:'create',slug:slug,name:name,title:'Licensed Real Estate Agent',by:whoami()||undefined}).then(function(){
+        S.roster.push({slug:slug,name:name,status:'draft'});return slug;});
+    }
+    var i=0;
+    function one(){
+      if(i>=work.length)return Promise.resolve();
+      var r=work[i++],v=r.kindSel.value,kind=v==='raw'?{role:'raw',variant:''}:{role:'output',variant:v};
+      r.state='sending';r.st.textContent='Uploading';
+      return slugFor(r).then(function(slug){
+        return sendFile(slug,r.f.file,kind,function(p){r.st.textContent='Uploading '+Math.round(p*100)+'%';});
+      }).then(function(){r.state='done';r.st.textContent='Added';r.line.classList.add('ok');ok++;},
+        function(e){r.state='ready';r.st.textContent=e.message;r.line.classList.add('bad');bad++;}).then(one);
+    }
+    Promise.all([one(),one()]).then(function(){
+      busy=false;paint();
+      toast(ok+' photo'+(ok===1?'':'s')+' added'+(bad?', '+bad+' failed (they stay in the list to retry)':'')+'.',!!bad);
+      if(onDone)onDone();
+    });
+  };
+  return box;
+}
+
+/** The originals stored for this agent: name, size, and a download. */
+function rawsEl(slug,raws){
+  var wrap=el('div','raws');
+  wrap.appendChild(el('div','eyebrow','Originals stored'));
+  raws.slice().sort(function(a,b){return String(b.uploadedAt).localeCompare(String(a.uploadedAt));}).forEach(function(f){
+    var row=el('div','raw-row'),a=el('a',null,f.filename);a.href='#';
+    a.onclick=function(e){e.preventDefault();toast('Downloading '+f.filename+'…');
+      picURL(slug,f).then(function(u){var d=document.createElement('a');d.href=u;d.download=f.filename;d.click();},function(err){toast(err.message,true);});};
+    row.appendChild(a);row.appendChild(el('span',null,mbOf(f.bytes)+(f.capturedAt?' · taken '+fmtDay(f.capturedAt):'')));
+    wrap.appendChild(row);
+  });
+  return wrap;
+}
+function reloadAgent(){
+  var slug=S.slug;
+  return api(STORE+'?slug='+encodeURIComponent(slug)).then(function(d){
+    if(S.view!=='agent'||S.slug!==slug)return;
+    S.record.pic=d.record.pic;S.record.placements=d.record.placements;
+    var old=$('sect-photos');if(old)old.parentNode.replaceChild(photosEl(),old);
+  }).catch(function(e){toast(e.message,true);});
+}
+
 function sigEl(){
   var slug=S.record.slug;
   var sec=el('section','sect'); sec.id='sect-sig';
