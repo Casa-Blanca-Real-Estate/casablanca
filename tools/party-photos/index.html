@@ -290,7 +290,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--cb-lav
       fillNames();
       $('tabs').hidden=!S.team;
       if(!S.albums.length){
-        if(S.team){ showTab('album'); msg('No album yet. Make one below, then upload.', 'ok'); }
+        if(S.team){ showTab('album'); msg('No album yet. Make one below, or just drop the photos on Upload and one is made for you.', 'ok'); }
         else { $('find').hidden=true; msg('No photos are up yet. Check back soon.','ok'); }
         return;
       }
@@ -550,6 +550,20 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--cb-lav
   $('drop').addEventListener('drop',function(ev){addFiles(ev.dataTransfer.files);});
   window.addEventListener('beforeunload',function(ev){if(running||queue.some(function(q){return q.state==='waiting';})){ev.preventDefault();ev.returnValue='';}});
 
+  /* No album yet (the first upload of an event): make one, rather than fail every photo. Kimani renames it on Album. */
+  var albumP=null;
+  function ensureAlbum(){
+    if(S.album) return Promise.resolve(S.album);
+    if(albumP) return albumP;
+    var d=new Date(),title='Holiday party '+d.getFullYear();
+    $('upProgress').textContent='Making the album “'+title+'” first…';
+    return albumP=post({action:'album',title:title}).then(function(r){
+      S.albums.push(r.album);
+      $('albumSel').innerHTML=S.albums.map(function(a){return '<option value="'+a.id+'">'+esc(a.title)+'</option>';}).join('');
+      $('find').hidden=false;
+      return openAlbum(r.album.id).then(function(){return S.album;});
+    }).catch(function(e){albumP=null;throw new Error('Making the album failed: '+e.message);});
+  }
   function addFiles(files){
     var have={};S.photos.forEach(function(p){if(p.done)have[p.name+'|'+p.bytes]=1;});
     var list=[].slice.call(files).filter(function(f){return /^image\//.test(f.type);}).sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});
@@ -598,10 +612,10 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--cb-lav
   /* Uploading only saves the photo: the original in parts, a gallery copy and a thumbnail. Faces are a separate
      step afterwards (Find faces), so the matcher can never hold up or lose an upload. */
   function uploadOne(it){
-    var f=it.file,photo,step='Opening the photo';
+    var f=it.file,photo,step='Getting the album';
     function fail(e){var x=new Error(step+' failed: '+((e&&e.message)||e||'unknown error'));x.item=it;throw x;}
     setRow(it,0.02,'Opening');
-    return decode(f).then(function(bmp){
+    return ensureAlbum().then(function(){step='Opening the photo';return decode(f);}).then(function(bmp){
       var w=bmp.naturalWidth||bmp.width,h=bmp.naturalHeight||bmp.height;
       var web=canvasOf(bmp,WEB_EDGE),thumb=canvasOf(bmp,THUMB_EDGE);
       bmp.close&&bmp.close();
