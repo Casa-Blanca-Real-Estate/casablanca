@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { accessConfig } from './access.ts';
-import { handleStudioTools, type ToolBlobs } from './api/studio-tools.ts';
+import { handleStudioTools, toolLevel, userMayReach, type ToolBlobs } from './api/studio-tools.ts';
 import type { IdentityUser } from './identity.ts';
 import type { AuthDeps } from './session.ts';
 
@@ -78,5 +78,20 @@ describe('the Studio tools levels', () => {
     assert.equal((await handleStudioTools(req('PUT', 'token-agent-00000', { key: 'closed', level: 'admin' }), d)).status, 403);
     assert.equal((await handleStudioTools(req('PUT', undefined, { key: 'closed', level: 'admin' }), d)).status, 401);
     assert.equal((await levels(await handleStudioTools(req('GET'), d))).closed, 'everyone');
+  });
+
+  test('email blasts start admins only, and the API holds to whatever level is set', async () => {
+    const d = deps();
+    assert.equal((await levels(await handleStudioTools(req('GET'), d))).blasts, 'admin');
+    assert.equal(await toolLevel(d.toolStore, 'blasts'), 'admin');
+    assert.equal(userMayReach({ role: 'agent', team: true }, 'admin'), false);
+    assert.equal(userMayReach({ role: 'admin' }, 'admin'), true);
+    await handleStudioTools(req('PUT', 'token-admin-00000', { key: 'blasts', level: 'team' }), d);
+    assert.equal(await toolLevel(d.toolStore, 'blasts'), 'team');
+    assert.equal(userMayReach({ role: 'agent', team: true }, 'team'), true);
+    assert.equal(userMayReach({ role: 'agent' }, 'team'), false);
+    assert.equal(userMayReach({ role: 'mentor' }, 'mentor'), true);
+    assert.equal(userMayReach({ role: 'agent' }, 'everyone'), true);
+    assert.equal(await toolLevel(d.toolStore, 'nope'), 'admin');
   });
 });

@@ -43,6 +43,9 @@ export const STUDIO_TOOLS: readonly StudioTool[] = [
   { key: 'agentcms', name: 'Agent CMS', default: 'team', floor: 'team' },
   { key: 'agentsites', name: 'Agent sites', default: 'team', floor: 'everyone' },
   { key: 'leadaccept', name: 'Lead auto-accept', default: 'team', floor: 'team' },
+  // The Blast Builder sends real Mailchimp campaigns, and hadn't met real Mailchimp when it shipped (2026-12-23):
+  // admins only until an admin opens it here. /api/blasts holds to this level too (userMayReach).
+  { key: 'blasts', name: 'Email blasts', default: 'admin', floor: 'everyone' },
 ];
 
 export const TOOLS_STORE = 'cb-studio-tools';
@@ -68,6 +71,22 @@ export function levelOf(tool: StudioTool, saved: Record<string, unknown>): Level
   const l = saved[tool.key];
   if (typeof l !== 'string' || !(LEVELS as readonly string[]).includes(l)) return tool.default;
   return rank(l as Level) < rank(tool.floor) ? tool.floor : (l as Level);
+}
+
+/** One tool's level as an admin left it, for a function that holds its own door to it. */
+export async function toolLevel(store: ToolBlobs, key: string): Promise<Level> {
+  const tool = STUDIO_TOOLS.find((t) => t.key === key);
+  if (!tool) return 'admin';
+  return levelOf(tool, (await readSaved(store)).levels);
+}
+
+/** Whether a signed-in user reaches a tool at this level: mentor takes the team and admins too. */
+export function userMayReach(user: { role: string; team?: boolean }, level: Level): boolean {
+  if (level === 'everyone') return true;
+  if (user.role === 'admin') return true;
+  if (level === 'admin') return false;
+  if (level === 'team') return user.team === true;
+  return user.team === true || user.role === 'mentor';
 }
 
 function listing(saved: Saved) {
