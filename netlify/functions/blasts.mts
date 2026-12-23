@@ -3,13 +3,14 @@
 //      BLAST_NOTIFY_WEBHOOK (optional: a Make webhook that emails Kimani; without it, notices stay on the page).
 import Anthropic from '@comp-report/anthropic-sdk';
 import { getStore } from '@netlify/blobs';
-import { handleBlasts, recordNotice, BLASTS_STORE, type BlastBlobs, type Notice } from '../../tools-src/blasts/api.ts';
+import { handleBlasts, recordNotice, BlastError, BLASTS_STORE, type BlastBlobs, type Notice } from '../../tools-src/blasts/api.ts';
 import { mailchimpClient, mailchimpConfig } from '../../tools-src/blasts/mailchimp.ts';
 import type { CopyModel } from '../../tools-src/blasts/copy.ts';
 import { agentCard } from '../../tools-src/comp-report/server/agent-card.ts';
 import { productionAgentRoster, productionAuthDeps, productionEmailPhotoStore } from '../../tools-src/comp-report/server/deps.ts';
 import { requireUser } from '../../tools-src/comp-report/server/session.ts';
 import { readRoster } from '../../tools-src/property-signs/api.ts';
+import { TOOLS_STORE, toolLevel, userMayReach, type ToolBlobs } from '../../tools-src/comp-report/server/api/studio-tools.ts';
 
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const SITE = process.env.URL || 'https://casa-blanca-creative-studio.netlify.app';
@@ -19,7 +20,13 @@ export default (req: Request) => {
   const mc = mailchimpConfig(process.env);
   const roster = productionAgentRoster();
   return handleBlasts(req, {
-    user: (r) => requireUser(r, productionAuthDeps(r)),
+    // Held to the Access panel's level for "Email blasts" (admins only until an admin opens it).
+    user: async (r) => {
+      const u = await requireUser(r, productionAuthDeps(r));
+      const level = await toolLevel(getStore({ name: TOOLS_STORE, consistency: 'strong' }) as unknown as ToolBlobs, 'blasts');
+      if (!userMayReach(u, level)) throw new BlastError(403, 'not_open', 'Email blasts aren’t open to you yet.');
+      return u;
+    },
     store,
     now: () => Date.now(),
     mailchimp: mc ? mailchimpClient(mc) : null,
