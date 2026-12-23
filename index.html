@@ -769,6 +769,11 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       caption:'Live or observe · every run with screenshots',sample:null,phLabel:'Opens with your Studio sign-in'},
     /* Team on the dashboard; the page also admits the claimers list (the VA), who reach it by its link.
        StreetEasy deals waiting to be claimed by hand, through /api/claim-deals. See docs/claim-deals/README.md. */
+    /* The Blast Builder (docs/blasts/README.md): Mailchimp blasts for listings and ISO requests, through /api/blasts.
+       Team by default while it's new; the Access panel opens it to everyone. */
+    blasts:{name:'Email blasts',icon:'auto',href:'tools/blasts/',badge:'Beta',team:true,
+      blurb:'Listing and ISO blasts to Casa’s agents through Mailchimp: preview, test, schedule.',
+      caption:'Listed · Lux · Open House · Price Drop · Off-Market · ISO',sample:null,phLabel:'Opens with your Studio sign-in'},
     claimdeals:{name:'Claim Deals',icon:'auto',href:'tools/claim-deals/',badge:'Team',team:true,
       blurb:'Closed StreetEasy deals waiting to be claimed, who claimed them, and whether the claim stuck.',
       caption:'Ready · claimed · verified · with history',sample:null,phLabel:'Opens with your Studio sign-in'},
@@ -778,7 +783,7 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       blurb:'Who can sign in, who’s on the Studio team or an admin, and who sees each tool.',
       caption:'People · team · admins · tool levels',sample:null,phLabel:'Opens the Access panel'}
   };
-  var ALL_KEYS=['editorial','closed','forsale','incontract','watermarker','bizcard','showsheet','propertysign','emailsig','guide','partyphotos','profilepic','agentcms','agentsites','leadaccept','claimdeals','access'];
+  var ALL_KEYS=['editorial','closed','forsale','incontract','watermarker','bizcard','showsheet','propertysign','emailsig','guide','partyphotos','profilepic','agentcms','agentsites','leadaccept','claimdeals','blasts','access'];
 
   /* Abstract slide sketches. Drawn at full size, then scaled by half — see buildMotif. */
   var MOTIF={
@@ -818,6 +823,8 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       {w:68,h:86,rows:[{h:5,c:'bar'},{h:26,hatch:1},{h:4,w:'72%',c:'soft'},{h:3,w:'40%',c:'accent'}]}]},
     leadaccept:{frames:[
       {w:68,h:86,rows:[{h:5,w:'50%',c:'bar'},{h:6,c:'wl'},{h:6,c:'wl'},{h:6,w:'80%',c:'wl'},{h:6,c:'wl'},{h:4,w:'40%',c:'accent',push:1}]}]},
+    blasts:{frames:[
+      {w:68,h:86,rows:[{h:4,w:'40%',c:'bar',self:'center'},{h:6,w:'70%',c:'bar',self:'center'},{h:30,hatch:1},{h:4,c:'wl'},{h:4,w:'80%',c:'wl'},{h:5,w:'44%',c:'accent',self:'center',push:1}]}]},
     claimdeals:{frames:[
       {w:68,h:86,rows:[{h:5,w:'50%',c:'bar'},{h:9,c:'wl'},{h:9,c:'wl'},{h:9,w:'80%',c:'wl'},{h:4,w:'44%',c:'accent',push:1}]}]},
     access:{frames:[
@@ -829,7 +836,7 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     {id:'home',heading:'Most used',sub:'The tools the studio opens most. Everything else sits in the tabs above.',
       keys:['partyphotos','editorial','closed','forsale','bizcard','profilepic'],next:true},
     {id:'instagram',heading:'Instagram & content',sub:'A listing goes in, a ready-to-post set comes out.',
-      keys:['editorial','closed','forsale','incontract'],next:true},
+      keys:['editorial','closed','forsale','incontract','blasts'],next:true},
     {id:'print',heading:'Print & forms',sub:'Cards, show sheets, signs and email signatures, and requests that reach the studio.',
       keys:['bizcard','showsheet','propertysign','emailsig','guide']},
     {id:'photos',heading:'Photos & headshots',sub:'Watermarks on or off, and headshots cut to the house standard.',
