@@ -20,6 +20,8 @@
 //   POST {action:'start', album, name, type, bytes, width, height, takenAt?}   team → {photo}: its id and parts
 //   PUT  ?album=&photo=&kind=orig|web|thumb&part=<n>   team: one part's bytes (the web and thumb copies are one part)
 //   POST {action:'finish', album, photo, faces:[{box, d, slug?, status, dist?}]}   team: the photo goes up
+//   POST {action:'faces', album, photo, faces:[…]}   team: the faces found after the photo went up (a
+//                                           separate step, so matching can never hold up or lose an upload)
 //   POST {action:'tag', album, photo, face?, slug?, person?, status}   team: a face confirmed, renamed or set aside
 //   POST {action:'add', album, photo, slug?|person?}    team: someone in the photo with no face found
 //   POST {action:'remove', album, photo, tag}           team: a hand-added name off the photo
@@ -101,6 +103,8 @@ export interface Photo {
   by: string;
   /** false until every part is in and `finish` says so. */
   done: boolean;
+  /** true once the faces were looked for (at `finish`, or later with `faces`). A photo goes up without it. */
+  matched?: boolean;
   faces: Face[];
   tags: Tag[];
 }
@@ -379,6 +383,7 @@ async function route(req: Request, deps: PhotoDeps): Promise<Response> {
     }
     case 'start': return start(deps, b, by);
     case 'finish': return finish(deps, b);
+    case 'faces': return setFaces(deps, b);
     case 'tag': return tag(deps, b);
     case 'add': case 'remove': return addRemove(deps, b);
     case 'rematch': return rematch(deps, b);
@@ -432,7 +437,7 @@ async function listing(deps: PhotoDeps, a: Album, team: boolean) {
       orig: await Promise.all(Array.from({ length: p.parts }, async (_, n) => link(await t('orig', n)))),
       people: peopleIn(p),
     };
-    return team ? { ...base, faces: p.faces, tags: p.tags, uploadedAt: p.uploadedAt } : base;
+    return team ? { ...base, faces: p.faces, tags: p.tags, uploadedAt: p.uploadedAt, matched: p.matched ?? p.faces.length > 0 } : base;
   }));
 }
 
@@ -525,17 +530,33 @@ async function finish(deps: PhotoDeps, b: Record<string, unknown>): Promise<Resp
     partKey(p.album, p.id, 'web', 0), partKey(p.album, p.id, 'thumb', 0),
   ].filter((k) => !have.has(k));
   if (missing.length) throw new PhotoError(409, 'parts_missing', `${missing.length} part${missing.length === 1 ? '' : 's'} of this photo didn’t arrive.`);
-  const raw = Array.isArray(b.faces) ? b.faces.slice(0, MAX_FACES) : [];
+  if (Array.isArray(b.faces)) await saveFaces(deps, p, b.faces);
+  p.done = true;
+  await writePhoto(deps.store, p);
+  return json({ photo: p });
+}
+
+/** The faces on a photo, from the team's browser: replaces what was found before, keeps hand-added names. */
+async function saveFaces(deps: PhotoDeps, p: Photo, list: unknown[]): Promise<void> {
   const desc: (string | null)[] = [];
-  p.faces = raw.filter(isObject).map((f) => {
+  p.faces = list.slice(0, MAX_FACES).filter(isObject).map((f) => {
     const d = typeof f.d === 'string' && f.d.length < 1000 && B64_RE.test(f.d) ? f.d : null;
     desc.push(d);
     const slug = typeof f.slug === 'string' && SLUG_RE.test(f.slug) ? f.slug : null;
     const status = STATUSES.includes(f.status as FaceStatus) ? (f.status as FaceStatus) : 'unknown';
     return { box: cleanBox(f.box), slug, person: null, status: slug ? status : status === 'ignored' ? 'ignored' : 'unknown', dist: num(f.dist) };
   });
-  p.done = true;
+  p.matched = true;
   await deps.store.set(descKey(p.album, p.id), JSON.stringify(desc));
+}
+
+async function setFaces(deps: PhotoDeps, b: Record<string, unknown>): Promise<Response> {
+  const p = await readPhoto(deps.store, str(b.album, 40), str(b.photo, 40));
+  if (!p.done) throw new PhotoError(409, 'not_up', 'That photo hasn’t finished uploading.');
+  if (p.faces.some((f) => f.status === 'confirmed' || f.status === 'ignored')) {
+    throw new PhotoError(409, 'reviewed', 'Faces on this photo were already reviewed; use Re-match instead.');
+  }
+  await saveFaces(deps, p, Array.isArray(b.faces) ? b.faces : []);
   await writePhoto(deps.store, p);
   return json({ photo: p });
 }
