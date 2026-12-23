@@ -173,3 +173,26 @@ test('a part of the wrong size, and a too-large photo, are refused', async () =>
   const r = await call(d, { method: 'PUT', body: new Uint8Array(99) }, `?album=${a.id}&photo=${ph.id}&kind=orig&part=0`);
   assert.equal(r.status, 400);
 });
+
+test('a photo goes up with no faces looked for, and the faces come after as their own step', async () => {
+  const d = deps(KIMANI);
+  const a = (await post(d, { action: 'album', title: 'Party' })).body!.album;
+  const ph = (await post(d, { action: 'start', album: a.id, name: 'IMG_2.jpg', type: 'image/jpeg', bytes: 10, width: 10, height: 10 })).body!.photo;
+  const put = (kind: string) => call(d, { method: 'PUT', body: new Uint8Array(10) }, `?album=${a.id}&photo=${ph.id}&kind=${kind}&part=0`);
+  // Faces on an unfinished photo are refused.
+  assert.equal((await post(d, { action: 'faces', album: a.id, photo: ph.id, faces: [] })).status, 409);
+  await put('orig'); await put('web'); await put('thumb');
+  assert.equal((await post(d, { action: 'finish', album: a.id, photo: ph.id })).status, 200);
+  let got = (await call(d, {}, `?album=${a.id}`)).body!.photos[0];
+  assert.equal(got.done, true);
+  assert.equal(got.matched, false);
+  const f = await post(d, { action: 'faces', album: a.id, photo: ph.id, faces: [{ box: [0.1, 0.1, 0.2, 0.2], d: 'AAAA', slug: 'ana-r', status: 'auto', dist: 0.4 }] });
+  assert.equal(f.status, 200);
+  got = (await call(d, {}, `?album=${a.id}`)).body!.photos[0];
+  assert.equal(got.matched, true);
+  assert.deepEqual(got.people, ['ana-r']);
+  // Once a face is reviewed, this step won't overwrite it.
+  await post(d, { action: 'tag', album: a.id, photo: ph.id, face: 0, slug: 'bo-k', status: 'confirmed' });
+  assert.equal((await post(d, { action: 'faces', album: a.id, photo: ph.id, faces: [] })).status, 409);
+  assert.equal((await post(deps(AGENT, d.store), { action: 'faces', album: a.id, photo: ph.id, faces: [] })).status, 403);
+});

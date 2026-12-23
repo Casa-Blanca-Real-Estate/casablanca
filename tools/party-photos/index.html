@@ -150,11 +150,17 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--cb-lav
       <div class="panel-title">Add photos to <span id="upAlbum"></span></div>
       <div class="drop" id="drop" tabindex="0">
         <strong>Drop the photos here, or click to choose</strong>
-        <span class="hint">JPEGs at full size. Each one goes up in pieces, and the original is kept for download. Your browser finds the faces and matches them against the headshots in the CMS, so keep this tab open until the list finishes.</span>
+        <span class="hint">JPEGs at full size. Each one goes up in pieces and the original is kept for download. Keep this tab open until the list finishes. Faces are found afterwards, as their own step.</span>
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
       </div>
       <div class="progress" id="upProgress"></div>
       <div class="queue" id="queue"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Find faces</div>
+      <p class="hint">Matches each saved photo’s faces against the agents’ headshots in the CMS, in this browser. It never touches the photos themselves; a photo it can’t read is listed and left as it is.</p>
+      <div class="tools"><button class="btn" id="findFaces" disabled>Find faces</button></div>
+      <div class="progress" id="faceProgress"></div>
     </div>
   </section>
 
@@ -313,7 +319,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--cb-lav
       S.photos=b.photos;
       // Names typed on faces since the page opened join the search.
       S.photos.forEach(function(p){p.people.forEach(function(k){if(k.indexOf('x:')===0&&S.extras.indexOf(k.slice(2))<0)S.extras.push(k.slice(2));});});
-      fillNames(); updateReviewCount();
+      fillNames(); updateReviewCount(); showFaceWaiting();
     });
   }
 
@@ -563,14 +569,14 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--cb-lav
     if(cls) it.row.classList.add(cls);
     var done=queue.filter(function(q){return q.state==='done';}).length,err=queue.filter(function(q){return q.state==='error';}).length,
         left=queue.filter(function(q){return q.state==='waiting'||q.state==='working';}).length;
-    $('upProgress').textContent=left?('Uploading: '+done+' done, '+left+' to go'+(err?', '+err+' failed':'')+'. Keep this tab open.'):(done?done+' uploaded'+(err?', '+err+' failed (drop them in again to retry)':'')+'. Faces to check are on Review faces.':'');
+    $('upProgress').textContent=left?('Uploading: '+done+' done, '+left+' to go'+(err?', '+err+' failed':'')+'. Keep this tab open.'):(done?done+' saved'+(err?', '+err+' failed (drop them in again to retry; the saved ones are skipped)':'')+'. Next: Find faces below, whenever you like.':'');
   }
   function pump(){
     while(running<2){
       var it=queue.filter(function(q){return q.state==='waiting';})[0]; if(!it) break;
       it.state='working';running++;
       uploadOne(it).then(function(x){x.state='done';setRow(x,1,x.summary||'Done','done');},function(e){var x=e.item;x.state='error';setRow(x,1,e.message||'Failed','err');})
-        .then(function(){running--;pump();if(!running&&!queue.some(function(q){return q.state==='waiting';}))reload().then(render);});
+        .then(function(){running--;pump();if(!running&&!queue.some(function(q){return q.state==='waiting';}))reload().then(function(){render();showFaceWaiting();});});
     }
   }
   function canvasOf(bmp,edge){
@@ -578,48 +584,93 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--cb-lav
     c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c;
   }
   function jpeg(c,q){return new Promise(function(res){c.toBlob(res,'image/jpeg',q);});}
+  /** The photo, decoded and turned upright: createImageBitmap where it can, else a plain <img> (older Safari). */
+  function decode(f){
+    return createImageBitmap(f,{imageOrientation:'from-image'}).catch(function(){return createImageBitmap(f);}).catch(function(){
+      return new Promise(function(res,rej){
+        var u=URL.createObjectURL(f),im=new Image();
+        im.onload=function(){res(im);};
+        im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('This browser can’t open this file. Is it a JPEG?'));};
+        im.src=u;
+      });
+    });
+  }
+  /* Uploading only saves the photo: the original in parts, a gallery copy and a thumbnail. Faces are a separate
+     step afterwards (Find faces), so the matcher can never hold up or lose an upload. */
   function uploadOne(it){
-    var f=it.file,photo,web,faces=[];
-    function fail(e){var x=e instanceof Error?e:new Error(String(e));x.item=it;throw x;}
-    setRow(it,0.02,'Finding faces');
-    var status=function(t){$('upProgress').textContent=t;};
-    return Promise.all([createImageBitmap(f,{imageOrientation:'from-image'}),gallery(status)]).then(function(r){
-      var bmp=r[0],g=withConfirmed(r[1]);
-      web=canvasOf(bmp,WEB_EDGE);
-      var thumb=canvasOf(bmp,THUMB_EDGE),w=bmp.width,h=bmp.height;
+    var f=it.file,photo,step='Opening the photo';
+    function fail(e){var x=new Error(step+' failed: '+((e&&e.message)||e||'unknown error'));x.item=it;throw x;}
+    setRow(it,0.02,'Opening');
+    return decode(f).then(function(bmp){
+      var w=bmp.naturalWidth||bmp.width,h=bmp.naturalHeight||bmp.height;
+      var web=canvasOf(bmp,WEB_EDGE),thumb=canvasOf(bmp,THUMB_EDGE);
       bmp.close&&bmp.close();
-      return faceapi.detectAllFaces(web,new faceapi.SsdMobilenetv1Options({minConfidence:DETECT_MIN,maxResults:60})).withFaceLandmarks().withFaceDescriptors().then(function(found){
-        faces=found.map(function(d){
-          var b=d.detection.box,m=match(d.descriptor,g);
-          return {box:[b.x/web.width,b.y/web.height,b.width/web.width,b.height/web.height],d:toB64(d.descriptor),slug:m.slug,status:m.status,dist:m.dist};
-        });
-        return Promise.all([jpeg(web,0.86),jpeg(thumb,0.8)]);
-      }).then(function(copies){
-        setRow(it,0.08,'Uploading');
+      step='Making the gallery copy';
+      return Promise.all([jpeg(web,0.86),jpeg(thumb,0.8)]).then(function(copies){
+        step='Starting the upload';
+        setRow(it,0.06,'Uploading');
         return post({action:'start',album:S.album.id,name:f.name,type:f.type||'image/jpeg',bytes:f.size,width:w,height:h}).then(function(b){
           photo=b.photo;var size=photo.partSize,sent=0,n=0;
+          step='Uploading';
           function put(kind,part,body){
             var tries=0;
-            function go(){return api('?album='+S.album.id+'&photo='+photo.id+'&kind='+kind+'&part='+part,{method:'PUT',body:body}).catch(function(e){if(++tries<3&&!(e.status>=400&&e.status<500))return new Promise(function(r){setTimeout(r,1500*tries);}).then(go);throw e;});}
+            function go(){return api('?album='+S.album.id+'&photo='+photo.id+'&kind='+kind+'&part='+part,{method:'PUT',body:body}).catch(function(e){if(++tries<4&&!(e.status>=400&&e.status<500))return new Promise(function(r){setTimeout(r,1500*tries);}).then(go);throw e;});}
             return go();
           }
           function worker(){
             if(n>=photo.parts) return Promise.resolve();
             var part=n++;
-            return put('orig',part,f.slice(part*size,Math.min(f.size,(part+1)*size))).then(function(){sent++;setRow(it,0.08+0.85*sent/photo.parts,'Uploading '+Math.round(sent/photo.parts*100)+'%');return worker();});
+            return put('orig',part,f.slice(part*size,Math.min(f.size,(part+1)*size))).then(function(){sent++;setRow(it,0.06+0.88*sent/photo.parts,'Uploading '+Math.round(sent/photo.parts*100)+'%');return worker();});
           }
           return Promise.all([worker(),worker(),worker(),put('web',0,copies[0]),put('thumb',0,copies[1])]);
         });
-      }).then(function(){
-        return post({action:'finish',album:S.album.id,photo:photo.id,faces:faces});
-      }).then(function(){
-        var sure=faces.filter(function(x){return x.status==='auto';}).length,check=faces.length-sure;
-        it.summary=faces.length?(sure+' matched'+(check?', '+check+' to check':'')):'No faces found';
-        S.descs=null;
-        return it;
       });
-    }).catch(fail);
+    }).then(function(){
+      step='Saving';
+      return post({action:'finish',album:S.album.id,photo:photo.id});
+    }).then(function(){it.summary='Saved';return it;}).catch(fail);
   }
+
+  /* ───────── find faces: its own step, after the photos are up ───────── */
+  var finding=false;
+  function faceStatus(t){$('faceProgress').textContent=t;}
+  function waitingForFaces(){return S.photos.filter(function(p){return p.done&&!p.matched;});}
+  function showFaceWaiting(){
+    if(!S.team||finding) return;
+    var n=waitingForFaces().length;
+    $('findFaces').disabled=!n;
+    faceStatus(n?(n+' photo'+(n===1?'':'s')+' waiting for faces. The photos are saved and can be browsed and downloaded already.'):'Every photo has had its faces looked for.');
+  }
+  function findFaces(){
+    if(finding) return;
+    var todo=waitingForFaces(); if(!todo.length){showFaceWaiting();return;}
+    finding=true;$('findFaces').disabled=true;
+    var done=0,failed=[],found=0;
+    gallery(faceStatus).then(function(g0){
+      var g=withConfirmed(g0),i=0;
+      function one(p){
+        return fetch(p.web).then(function(r){if(!r.ok)throw new Error('the gallery copy didn’t load ('+r.status+')');return r.blob();})
+          .then(function(blob){return createImageBitmap(blob);})
+          .then(function(bmp){var c=canvasOf(bmp,WEB_EDGE);bmp.close&&bmp.close();
+            return faceapi.detectAllFaces(c,new faceapi.SsdMobilenetv1Options({minConfidence:DETECT_MIN,maxResults:60})).withFaceLandmarks().withFaceDescriptors().then(function(list){
+              var faces=list.map(function(d){var b=d.detection.box,m=match(d.descriptor,g);
+                return {box:[b.x/c.width,b.y/c.height,b.width/c.width,b.height/c.height],d:toB64(d.descriptor),slug:m.slug,status:m.status,dist:m.dist};});
+              found+=faces.length;
+              return post({action:'faces',album:S.album.id,photo:p.id,faces:faces});
+            });})
+          .catch(function(e){failed.push(p.name+': '+(e.message||e));})
+          .then(function(){done++;faceStatus('Finding faces: '+done+' of '+todo.length+' photos, '+found+' faces so far'+(failed.length?', '+failed.length+' failed':'')+'. Keep this tab open.');});
+      }
+      function worker(){if(i>=todo.length)return Promise.resolve();return one(todo[i++]).then(worker);}
+      return worker();
+    }).then(function(){
+      return reload().then(function(){render();updateReviewCount();
+        faceStatus('Done: '+found+' faces in '+(done-failed.length)+' photos.'+(failed.length?' '+failed.length+' failed: '+failed.slice(0,5).join('; ')+(failed.length>5?'…':'')+'. Press Find faces again to retry them.':' Check the unsure ones on Review faces.'));});
+    },function(e){
+      faceStatus('The face finder couldn’t start: '+(e.message||e)+'. The photos are saved; try again in a minute.');
+    }).then(function(){finding=false;$('findFaces').disabled=!waitingForFaces().length;});
+  }
+  $('findFaces').addEventListener('click',findFaces);
 
   /* ───────── review ───────── */
   function updateReviewCount(){
