@@ -35,6 +35,8 @@ jobs:
         run: npm run test:lead-accept
       - name: the Blast Builder's tests (the renderer, the checks, never the whole list, the Mailchimp steps)
         run: npm run test:blasts
+      - name: Party photos tests
+        run: npm run test:party-photos
       - name: the Netlify build
         run: npm run build
       - name: the build wrote nothing outside its gitignored output

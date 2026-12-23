@@ -36,6 +36,9 @@ export const STUDIO_TOOLS: readonly StudioTool[] = [
   { key: 'showsheet', name: 'Show sheet', default: 'everyone', floor: 'everyone' },
   { key: 'guide', name: 'Ordering guide', default: 'everyone', floor: 'everyone' },
   { key: 'propertysign', name: 'Property sign', default: 'team', floor: 'everyone' },
+  // Party photos (2026-12-17): anyone signed in finds their photos in an album the team opened; the page
+  // sends a signed-out visit to sign in, and uploads and tagging stay the team's (/api/party-photos).
+  { key: 'partyphotos', name: 'Party photos', default: 'everyone', floor: 'everyone' },
   { key: 'profilepic', name: 'Profile pic', default: 'team', floor: 'team' },
   { key: 'agentcms', name: 'Agent CMS', default: 'team', floor: 'team' },
   { key: 'agentsites', name: 'Agent sites', default: 'team', floor: 'everyone' },

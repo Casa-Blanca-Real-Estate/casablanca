@@ -744,6 +744,11 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     guide:{name:'Ordering guide',icon:'print',href:'assets/biz-card-ordering-guide.pdf',badge:'PDF',ext:true,
       blurb:'How to order printed cards — specs and vendor steps.',
       caption:'PDF · specs and vendor steps',sample:null,phLabel:'Opens the PDF'},
+    /* Anyone signed in: an event's photos, found by name (faces matched to the roster's headshots in the
+       team's browser), downloaded full size. Uploads and tagging are the team's. /api/party-photos. */
+    partyphotos:{name:'Party photos',icon:'photo',href:'tools/party-photos/',badge:'New',
+      blurb:'Type your name, see every photo of you from the party, download them full size.',
+      caption:'Find by name · full-size downloads',sample:null,phLabel:'Opens with your Studio sign-in'},
     profilepic:{name:'Profile pic',icon:'photo',href:'tools/profile-pic/',badge:'Team',team:true,
       blurb:'Branded agent headshots, background removed in-browser.',
       caption:'Headshot cut to the taupe standard',sample:'assets/outputs/profilepic.png'},
@@ -778,7 +783,7 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       blurb:'Who can sign in, who’s on the Studio team or an admin, and who sees each tool.',
       caption:'People · team · admins · tool levels',sample:null,phLabel:'Opens the Access panel'}
   };
-  var ALL_KEYS=['editorial','closed','forsale','incontract','watermarker','bizcard','showsheet','propertysign','emailsig','guide','profilepic','agentcms','agentsites','leadaccept','claimdeals','blasts','access'];
+  var ALL_KEYS=['editorial','closed','forsale','incontract','watermarker','bizcard','showsheet','propertysign','emailsig','guide','partyphotos','profilepic','agentcms','agentsites','leadaccept','claimdeals','blasts','access'];
 
   /* Abstract slide sketches. Drawn at full size, then scaled by half — see buildMotif. */
   var MOTIF={
@@ -808,6 +813,8 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       {w:68,h:86,rows:[{h:6,w:'60%',c:'bar'},{h:3,c:'soft'},{h:3,c:'soft'},{h:3,w:'80%',c:'soft'},{h:3,c:'soft'},{h:3,w:'62%',c:'soft'}]}]},
     profilepic:{frames:[
       {w:68,h:86,rows:[{h:24,w:'24px',c:'soft',self:'center',mt:8,round:1},{h:30,w:'60%',c:'wl',self:'center',push:1}]}]},
+    partyphotos:{frames:[
+      {w:68,h:86,rows:[{h:26,hatch:1},{h:26,hatch:1},{h:4,w:'50%',c:'bar'},{h:4,w:'34%',c:'accent',push:1}]}]},
     agentcms:{frames:[
       {w:68,h:86,rows:[{h:5,w:'52%',c:'bar'},{h:9,c:'wl'},{h:9,c:'wl'},{h:9,c:'wl'},{h:9,w:'74%',c:'accent',push:1}]},
       {w:68,h:86,rows:[{h:5,c:'bar'},{h:26,hatch:1},{h:4,w:'72%',c:'soft'},{h:3,w:'44%',c:'accent'}]}]},
@@ -827,13 +834,13 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
 
   var TABS=[
     {id:'home',heading:'Most used',sub:'The tools the studio opens most. Everything else sits in the tabs above.',
-      keys:['editorial','closed','forsale','bizcard','profilepic'],next:true},
+      keys:['partyphotos','editorial','closed','forsale','bizcard','profilepic'],next:true},
     {id:'instagram',heading:'Instagram & content',sub:'A listing goes in, a ready-to-post set comes out.',
       keys:['editorial','closed','forsale','incontract','blasts'],next:true},
     {id:'print',heading:'Print & forms',sub:'Cards, show sheets, signs and email signatures, and requests that reach the studio.',
       keys:['bizcard','showsheet','propertysign','emailsig','guide']},
     {id:'photos',heading:'Photos & headshots',sub:'Watermarks on or off, and headshots cut to the house standard.',
-      keys:['watermarker','profilepic'],
+      keys:['partyphotos','watermarker','profilepic'],
       note:'Team badge means sign-in only. Everyone else never sees that card.'},
     {id:'web',heading:'Agent CMS',sub:'Individual agent pages, built from one template.',
       keys:['agentcms','agentsites'],
