@@ -721,6 +721,12 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     incontract:{name:'In contract',icon:'ig',href:'tools/incontract-carousel/',
       blurb:'Deals in contract, single or co-broker credit.',
       caption:'Two listings · single or co-broker',sample:null},
+    /* Team by default while it's new (Access panel key "seamless"): event photos in, one long strip cut into slides
+       that read as one image when swiped. Photos stay in the browser; the layout is kept per person at
+       /api/seamless-carousel. Ported 2026-12-24 from Kimani's artifact; docs/seamless-carousel/README.md. */
+    seamless:{name:'Seamless carousel',icon:'ig',href:'tools/seamless-carousel/',badge:'Beta',team:true,
+      blurb:'A folder of event photos in, one swipe-through strip out: photos cross the slide edges so the post reads as one image.',
+      caption:'Event photos · 1080×1440 slides + full strip',sample:null,phLabel:'Opens the strip editor'},
     watermarker:{name:'Watermarker',icon:'photo',href:'tools/watermarker/',
       blurb:'Put the house watermark on a photo — or take one back off.',
       caption:'Watermark on, or watermark off',sample:'assets/outputs/watermarker.png'},
@@ -783,7 +789,7 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       blurb:'Who can sign in, who’s on the Studio team or an admin, and who sees each tool.',
       caption:'People · team · admins · tool levels',sample:null,phLabel:'Opens the Access panel'}
   };
-  var ALL_KEYS=['editorial','closed','forsale','incontract','watermarker','bizcard','showsheet','propertysign','emailsig','guide','partyphotos','profilepic','agentcms','agentsites','leadaccept','claimdeals','blasts','access'];
+  var ALL_KEYS=['editorial','closed','forsale','incontract','seamless','watermarker','bizcard','showsheet','propertysign','emailsig','guide','partyphotos','profilepic','agentcms','agentsites','leadaccept','claimdeals','blasts','access'];
 
   /* Abstract slide sketches. Drawn at full size, then scaled by half — see buildMotif. */
   var MOTIF={
@@ -829,6 +835,9 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
       {w:68,h:86,rows:[{h:5,w:'50%',c:'bar'},{h:9,c:'wl'},{h:9,c:'wl'},{h:9,w:'80%',c:'wl'},{h:4,w:'44%',c:'accent',push:1}]}]},
     access:{frames:[
       {w:68,h:86,rows:[{h:5,w:'50%',c:'bar'},{h:7,c:'wl'},{h:7,c:'wl'},{h:7,w:'86%',c:'wl'},{h:7,c:'wl'},{h:4,w:'34%',c:'accent',push:1}]}]},
+    seamless:{frames:[
+      {w:68,h:86,rows:[{h:44,hatch:1,mt:8},{h:4,w:'46%',c:'bar',push:1}]},
+      {w:68,h:86,rows:[{h:22,w:'50%',c:'wl',self:'flex-start'},{h:30,w:'70%',hatch:1,self:'flex-end'}]}]},
     watermarker:{wmk:1}
   };
 
@@ -836,7 +845,7 @@ try{var dn=JSON.parse(localStorage.getItem('cb.devNotebook')||'null');if(localSt
     {id:'home',heading:'Most used',sub:'The tools the studio opens most. Everything else sits in the tabs above.',
       keys:['partyphotos','editorial','closed','forsale','bizcard','profilepic'],next:true},
     {id:'instagram',heading:'Instagram & content',sub:'A listing goes in, a ready-to-post set comes out.',
-      keys:['editorial','closed','forsale','incontract','blasts'],next:true},
+      keys:['editorial','closed','forsale','incontract','seamless','blasts'],next:true},
     {id:'print',heading:'Print & forms',sub:'Cards, show sheets, signs and email signatures, and requests that reach the studio.',
       keys:['bizcard','showsheet','propertysign','emailsig','guide']},
     {id:'photos',heading:'Photos & headshots',sub:'Watermarks on or off, and headshots cut to the house standard.',

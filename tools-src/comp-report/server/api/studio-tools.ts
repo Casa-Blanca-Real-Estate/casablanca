@@ -39,6 +39,9 @@ export const STUDIO_TOOLS: readonly StudioTool[] = [
   // Party photos (2026-12-17): anyone signed in finds their photos in an album the team opened; the page
   // sends a signed-out visit to sign in, and uploads and tagging stay the team's (/api/party-photos).
   { key: 'partyphotos', name: 'Party photos', default: 'everyone', floor: 'everyone' },
+  // Seamless carousel maker (2026-12-24, ported from Kimani's artifact): new and not yet walked by Kimani, so the
+  // team's until an admin opens it. /api/seamless-carousel holds to this level too.
+  { key: 'seamless', name: 'Seamless carousel', default: 'team', floor: 'everyone' },
   { key: 'profilepic', name: 'Profile pic', default: 'team', floor: 'team' },
   { key: 'agentcms', name: 'Agent CMS', default: 'team', floor: 'team' },
   { key: 'agentsites', name: 'Agent sites', default: 'team', floor: 'everyone' },
