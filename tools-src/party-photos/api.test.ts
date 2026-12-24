@@ -52,6 +52,8 @@ const call = async (d: PhotoDeps, init: RequestInit = {}, q = '') => {
   const r = await handlePhotos(new Request(U + q, init), d);
   return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() as Record<string, any> : null, r };
 };
+/** One character changed well inside the link (the last base64 character can carry only padding bits). */
+const tamper = (u: string) => { const i = u.length - 6; return u.slice(0, i) + (u[i] === 'A' ? 'B' : 'A') + u.slice(i + 1); };
 const post = (d: PhotoDeps, body: unknown) => call(d, { method: 'POST', body: JSON.stringify(body) });
 
 beforeEach(() => { forgetPhotos(); forgetRoster(); forgetSecret(); });
@@ -112,7 +114,7 @@ test('opened, an agent sees who’s in each photo but not the faces, and the lin
   assert.equal(img.status, 200);
   assert.equal((await img.arrayBuffer()).byteLength, 10);
   // A tampered link, and a stale one, are refused.
-  const bad = await handlePhotos(new Request('https://studio.test' + ph.thumb.replace(/.$/, (c: string) => (c === 'A' ? 'B' : 'A'))), deps(null, d.store));
+  const bad = await handlePhotos(new Request('https://studio.test' + tamper(ph.thumb)), deps(null, d.store));
   assert.equal(bad.status, 403);
   clock += 2 * 24 * 3600 * 1000;
   assert.equal((await handlePhotos(new Request('https://studio.test' + ph.thumb), deps(null, d.store))).status, 403);
@@ -146,8 +148,8 @@ test('a rematch redoes the matcher’s faces and never Kimani’s', async () => 
   assert.equal(f[0].slug, 'ana-r');
   assert.equal(f[1].slug, 'bo-k');
   assert.equal(f[1].status, 'unsure');
-  // Unsure isn't in the search until Kimani says yes.
-  assert.deepEqual(peopleIn({ faces: f, tags: [] } as never), ['ana-r']);
+  // A best guess is in the search too; Kimani corrects the wrong ones.
+  assert.deepEqual(peopleIn({ faces: f, tags: [] } as never), ['ana-r', 'bo-k']);
 });
 
 test('the descriptors and the headshot links are the team’s; a delete takes every part', async () => {

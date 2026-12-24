@@ -445,7 +445,8 @@ async function listing(deps: PhotoDeps, a: Album, team: boolean) {
 export function peopleIn(p: Photo): string[] {
   const out = new Set<string>();
   for (const f of p.faces) {
-    if (f.status !== 'auto' && f.status !== 'confirmed') continue;
+    // A best guess counts too (Kimani, 2026-12-23: he corrects the wrong ones rather than approving each face).
+    if (f.status !== 'auto' && f.status !== 'confirmed' && f.status !== 'unsure') continue;
     if (f.slug) out.add(f.slug);
     else if (f.person) out.add(`x:${f.person}`);
   }
