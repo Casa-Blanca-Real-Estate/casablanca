@@ -31,8 +31,9 @@
 //   POST {action:'delete', album, photo}                team: the photo and every part of it
 //
 // SECURITY
-//   Every request but ?img= needs the Studio sign-in. Uploads, tags and the faces are the team's.
-//   Anyone signed in sees the albums opened to agents, and only who's in each photo, not the
+//   Reading needs no sign-in (Kimani, 2026-12-23: the album goes out as a link). Signed out sees only
+//   open albums and the names of people in them, never the roster. Uploads, tags and faces are the team's.
+//   Anyone sees the albums opened to agents, and only who's in each photo, not the
 //   face data. An ?img= link is an HMAC over exactly one file part and its expiry; the key is a
 //   random secret kept in this store, made on first use.
 import { readPic, type StoredFile } from '../agent-pics/record.ts';
@@ -320,8 +321,12 @@ async function route(req: Request, deps: PhotoDeps): Promise<Response> {
   // The one door without a sign-in: a signed link to one file part.
   if (req.method === 'GET' && q.has('img')) return serveImage(deps, q.get('img') || '');
 
-  const user = await deps.user(req);
-  const team = isTeam(user);
+  // Signed out is allowed to look (Kimani, 2026-12-23: the album goes out as a link, no sign-in): GET only,
+  // open albums only, and only the names of people in them. Everything that changes anything needs the team.
+  const signed = await deps.user(req).catch((e) => { if ((e as { status?: number }).status === 401) return null; throw e; });
+  if (!signed && req.method !== 'GET') throw new PhotoError(401, 'signed_out', 'Sign in to the Studio to do that.');
+  const user: PhotoUser = signed ?? { email: '', role: 'agent', guest: false, name: null };
+  const team = signed ? isTeam(signed) : false;
   const by = user.email;
 
   if (req.method === 'GET') {
@@ -338,17 +343,21 @@ async function route(req: Request, deps: PhotoDeps): Promise<Response> {
       return json({ album: a, photos: await listing(deps, a, team) });
     }
     const albums = (await readAlbums(deps.store)).filter((a) => team || a.open);
-    const people = await readPeople(deps.roster, deps.now());
-    const me = people.find((p) => p.email && p.email === user.email.trim().toLowerCase());
+    let people = await readPeople(deps.roster, deps.now());
+    const me = signed ? people.find((p) => p.email && p.email === user.email.trim().toLowerCase()) : undefined;
     // Names typed by hand on an album's photos, so a guest can be searched too.
     const extras = new Set<string>();
+    const inAlbums = new Set<string>();
     for (const a of albums) for (const p of await readPhotos(deps.store, a.id)) {
       for (const f of p.faces) if (f.person && f.status === 'confirmed') extras.add(f.person);
       for (const t of p.tags) if (t.startsWith('x:')) extras.add(t.slice(2));
+      if (p.done) for (const k of peopleIn(p)) inAlbums.add(k);
     }
+    // Signed out, the roster isn't listed: only the people who are in an open album's photos.
+    if (!signed) people = people.filter((p) => inAlbums.has(p.slug));
     return json({
       team,
-      you: { email: user.email, slug: me?.slug ?? null, name: me?.name ?? user.name ?? null },
+      you: signed ? { email: user.email, slug: me?.slug ?? null, name: me?.name ?? user.name ?? null } : null,
       albums,
       people: people.map((p) => ({ slug: p.slug, name: p.name })),
       extras: [...extras].sort(),

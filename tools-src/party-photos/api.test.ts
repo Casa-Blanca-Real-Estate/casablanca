@@ -88,9 +88,26 @@ test('the roster: names, emails lower-cased, the clean headshot first, archived 
   assert.equal(personOf('old-x', ROSTER['old-x']), null);
 });
 
-test('signed out is refused; an agent sees no closed album and can’t upload', async () => {
-  assert.equal((await call(deps(null))).status, 401);
+test('signed out can only look at open albums; an agent sees no closed album and can’t upload', async () => {
   const { d, album } = await seed();
+  const out = deps(null, d.store);
+  const none = await call(out);
+  assert.equal(none.status, 200);
+  assert.equal(none.body!.albums.length, 0);
+  assert.equal(none.body!.you, null);
+  assert.equal(none.body!.people.length, 0);
+  assert.equal((await call(out, {}, `?album=${album.id}`)).status, 404);
+  assert.equal((await post(out, { action: 'album', title: 'x' })).status, 401);
+  await post(d, { action: 'album-edit', album: album.id, open: true });
+  const open = await call(out);
+  assert.equal(open.body!.albums.length, 1);
+  assert.deepEqual(open.body!.people.map((p: { slug: string }) => p.slug), ['ana-r']);
+  const got = await call(out, {}, `?album=${album.id}`);
+  assert.equal(got.status, 200);
+  assert.equal(got.body!.photos[0].faces, undefined);
+  assert.equal((await call(out, {}, '?refs=1')).status, 403);
+  assert.equal((await call(out, { method: 'PUT', body: new Uint8Array(1) }, `?album=${album.id}&photo=x&kind=orig&part=0`)).status, 401);
+  await post(d, { action: 'album-edit', album: album.id, open: false });
   const agent = deps(AGENT, d.store);
   const list = await call(agent);
   assert.equal(list.body!.albums.length, 0);
