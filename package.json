@@ -17,7 +17,7 @@
     "build": "node agents/build.js && npm run build:comp-report",
     "build:comp-report": "vite build --config tools-src/comp-report/vite.config.ts",
     "dev:comp-report": "vite --config tools-src/comp-report/vite.config.ts",
-    "typecheck": "tsc -p tools-src/comp-report && tsc -p tools-src/dev-notebook && tsc -p tools-src/agent-pics && tsc -p tools-src/property-signs && tsc -p tools-src/email-signatures && tsc -p tools-src/lead-accept && tsc -p tools-src/claim-deals && tsc -p tools-src/floorplans && tsc -p tools-src/blasts && tsc -p tools-src/party-photos",
+    "typecheck": "tsc -p tools-src/comp-report && tsc -p tools-src/dev-notebook && tsc -p tools-src/agent-pics && tsc -p tools-src/property-signs && tsc -p tools-src/email-signatures && tsc -p tools-src/lead-accept && tsc -p tools-src/claim-deals && tsc -p tools-src/floorplans && tsc -p tools-src/blasts && tsc -p tools-src/party-photos && tsc -p tools-src/seamless-carousel",
     "check": "node agents/build.js --check",
     "test": "node --test agents/build.test.js",
     "test:comp-report": "node --test --test-concurrency=1 \"tools-src/comp-report/server/**/*.test.ts\" \"tools-src/comp-report/src/**/*.test.ts\" \"tools-src/comp-report/workspace/**/*.test.ts\" \"tools-src/comp-report/db/**/*.test.ts\"",
@@ -37,6 +37,7 @@
     "typecheck:engine": "tsc -p tools-src/comp-report/engine && tsc -p tools-src/comp-report/engine/test",
     "test:blasts": "node --test \"tools-src/blasts/**/*.test.ts\"",
     "test:party-photos": "node --test \"tools-src/party-photos/**/*.test.ts\"",
+    "test:seamless-carousel": "node --test \"tools-src/seamless-carousel/**/*.test.ts\"",
     "test:agent-info": "node --test \"tools-src/agent-info/**/*.test.ts\""
   },
   "devDependencies": {
