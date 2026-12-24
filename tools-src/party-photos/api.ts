@@ -436,6 +436,8 @@ async function listing(deps: PhotoDeps, a: Album, team: boolean) {
       thumb: link(await t('thumb')), web: link(await t('web')),
       orig: await Promise.all(Array.from({ length: p.parts }, async (_, n) => link(await t('orig', n)))),
       people: peopleIn(p),
+      // How many faces are in it (named or not): the page leads with the group photos (Kimani, 2026-12-23).
+      faceCount: p.faces.filter((f) => f.status !== 'ignored').length,
     };
     return team ? { ...base, faces: p.faces, tags: p.tags, uploadedAt: p.uploadedAt, matched: p.matched ?? p.faces.length > 0 } : base;
   }));
