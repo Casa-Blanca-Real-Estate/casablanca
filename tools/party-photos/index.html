@@ -75,6 +75,13 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
 .tile { position:relative; aspect-ratio:3/2; background:var(--stage); overflow:hidden; cursor:zoom-in; border:0; padding:0; }
 .tile img { width:100%; height:100%; object-fit:cover; object-position:50% 30%; display:block; transition:transform .5s ease, opacity .3s; }
 .tile:hover img { transform:scale(1.03); }
+.tile .tick { position:absolute; top:10px; left:10px; width:28px; height:28px; border-radius:50%; border:2px solid rgba(255,255,255,.85); background:rgba(0,0,0,.35); color:transparent; font-size:15px; font-weight:800; line-height:24px; text-align:center; opacity:0; transition:opacity .15s; cursor:pointer; }
+.tile:hover .tick, .grid.selecting .tick { opacity:1; }
+.tile.sel .tick { opacity:1; background:var(--fg); border-color:var(--fg); color:#000; }
+.tile.sel img { opacity:.72; transform:scale(.94); }
+.tile.sel { outline:2px solid var(--fg); outline-offset:-2px; }
+.selbar { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:20; display:flex; align-items:center; gap:12px; background:#1c1c1c; border:1px solid #333; border-radius:999px; padding:10px 12px 10px 20px; box-shadow:0 10px 40px rgba(0,0,0,.6); font-size:14px; }
+.selbar b { font-weight:800; }
 .tile .badge { position:absolute; left:8px; bottom:8px; font-size:10px; font-weight:800; letter-spacing:.08em; background:rgba(0,0,0,.72); color:#fff; padding:4px 6px; border-radius:3px; }
 .tile .badge.warn { background:#b45f00; }
 .empty { padding:80px var(--gutter); text-align:center; color:var(--mid); font-size:15px; }
@@ -131,7 +138,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
     <div>
       <div class="eyebrow" id="eyebrow">Casa Blanca</div>
       <h1 id="heroTitle">Party photos</h1>
-      <p id="lede">Type your name to find every photo you’re in. Open one to download it at full size, or download them all at once.</p>
+      <p id="lede">Type your name to find every photo you’re in. Open one to download it at full size, tick the corners of a few to download those, or download them all at once.</p>
     </div>
     <div class="albums" id="albumBar" hidden>
       <select id="albumSel" aria-label="Album"></select>
@@ -160,6 +167,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
           <h2 id="resultTitle"></h2>
           <span class="hint" id="resultHint"></span>
           <button class="btn ghost small" id="allBtn" hidden>Show all photos</button>
+          <button class="btn ghost small" id="selBtn" hidden>Select</button>
           <button class="btn small" id="dlAll" hidden>Download all</button>
         </div>
       </div>
@@ -167,6 +175,12 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
       <div class="chips" id="suggest"></div>
     </div>
     <div class="grid" id="grid"></div>
+    <div class="selbar" id="selBar" hidden>
+      <span><b id="selN">0</b> selected</span>
+      <button class="btn small" id="dlSel">Download selected</button>
+      <button class="btn ghost small" id="selAll">Select all</button>
+      <button class="btn ghost small" id="selClear">Clear</button>
+    </div>
     <div class="empty" id="empty" hidden></div>
   </section>
 
@@ -265,7 +279,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
   var WEB_EDGE=2048, THUMB_EDGE=600, DETECT_MIN=0.45;
 
   var $=function(id){return document.getElementById(id);};
-  var S={user:null,team:false,you:null,albums:[],album:null,photos:[],people:[],extras:[],byKey:{},
+  var S={sel:{},selecting:false,user:null,team:false,you:null,albums:[],album:null,photos:[],people:[],extras:[],byKey:{},
     filter:null,shown:[],lb:-1,tab:'find',gallery:null,descs:null};
 
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -364,6 +378,8 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
     var key=S.filter;
     var list=S.photos.filter(function(p){return S.team||p.done;});
     if(key) list=list.filter(function(p){return p.people.indexOf(key)>=0;});
+    // Group photos first, so no one person leads the page; then in the order they were taken.
+    list=list.slice().sort(function(a,b){return ((b.faceCount||0)-(a.faceCount||0))||a.name.localeCompare(b.name,undefined,{numeric:true});});
     S.shown=list;
     var title=key?(label(key)+(S.you&&key===S.you.slug?' (you)':'')):'All photos';
     $('resultTitle').textContent=title;
@@ -378,13 +394,40 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
         if(!p.done) flag='<span class="badge warn">Unfinished upload</span>';
         else { var open=(p.faces||[]).filter(function(f){return f.status==='unsure'||f.status==='unknown';}).length; if(open) flag='<span class="badge warn">'+open+' to review</span>'; }
       }
-      return '<button class="tile" data-i="'+i+'"><img loading="lazy" src="'+p.thumb+'" alt="">'+flag+'</button>';
+      return '<div class="tile'+(S.sel[p.id]?' sel':'')+'" data-i="'+i+'" role="button" tabindex="0"><img loading="lazy" src="'+p.thumb+'" alt=""><span class="tick" role="checkbox" aria-checked="'+(S.sel[p.id]?'true':'false')+'" aria-label="Select this photo">✓</span>'+flag+'</div>';
     }).join('');
+    $('selBtn').hidden=!list.length;
+    drawSel();
     var e=$('empty');
     e.hidden=!!list.length;
     e.textContent=key?('No photos of '+label(key)+' yet. If you were there, the review may not have reached you: tell Kimani.'):'No photos in this album yet.';
   }
-  $('grid').addEventListener('click',function(ev){var t=ev.target.closest('.tile');if(t)openLb(+t.getAttribute('data-i'));});
+  /* Select several, then download those: tick a photo's corner, or press Select and click photos. */
+  function selCount(){return Object.keys(S.sel).length;}
+  function drawSel(){
+    var n=selCount();
+    $('selBar').hidden=!n&&!S.selecting; $('selN').textContent=n; $('dlSel').disabled=!n;
+    $('grid').classList.toggle('selecting',S.selecting||n>0);
+    $('selBtn').textContent=S.selecting?'Done':'Select';
+  }
+  function toggleSel(t){
+    var p=S.shown[+t.getAttribute('data-i')]; if(!p) return;
+    if(S.sel[p.id]) delete S.sel[p.id]; else S.sel[p.id]=1;
+    t.classList.toggle('sel',!!S.sel[p.id]); t.querySelector('.tick').setAttribute('aria-checked',S.sel[p.id]?'true':'false');
+    drawSel();
+  }
+  $('grid').addEventListener('click',function(ev){
+    var t=ev.target.closest('.tile'); if(!t) return;
+    if(ev.target.closest('.tick')||S.selecting||selCount()) toggleSel(t); else openLb(+t.getAttribute('data-i'));
+  });
+  $('grid').addEventListener('keydown',function(ev){var t=ev.target.closest('.tile');if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();t.click();}});
+  $('selBtn').addEventListener('click',function(){S.selecting=!S.selecting;if(!S.selecting)S.sel={};render();});
+  $('selClear').addEventListener('click',function(){S.sel={};S.selecting=false;render();});
+  $('selAll').addEventListener('click',function(){S.shown.forEach(function(p){S.sel[p.id]=1;});S.selecting=true;render();});
+  $('dlSel').addEventListener('click',function(){
+    var list=S.photos.filter(function(p){return S.sel[p.id];});
+    zipDownload(list,'Selected',this,'Download selected');
+  });
   $('allBtn').addEventListener('click',function(){setFilter(null);});
   $('qClear').addEventListener('click',function(){setFilter(null);$('q').focus();});
   $('q').addEventListener('input',function(){
@@ -420,8 +463,9 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
     original(p,function(i,n){b.textContent='Downloading '+Math.round(i/n*100)+'%';}).then(function(blob){save(blob,p.name);})
       .catch(function(e){msg(e.message);}).then(function(){b.disabled=false;b.textContent='Download full size';});
   });
-  $('dlAll').addEventListener('click',function(){
-    var list=S.shown.slice(),b=this;if(!list.length)return;
+  function zipDownload(list,who,b,label){
+    if(!list.length) return;
+    if(list.length===1){ b.disabled=true; return original(list[0]).then(function(blob){save(blob,list[0].name);}).catch(function(e){msg(e.message);}).then(function(){b.disabled=false;}); }
     b.disabled=true;b.textContent='Getting ready…';
     var total=list.reduce(function(t,p){return t+p.bytes;},0),got=0;
     (window.JSZip?Promise.resolve():loadScript(JSZIP)).then(function(){
@@ -434,10 +478,12 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
       }
       return next();
     }).then(function(blob){
-      var who=S.filter?label(S.filter):'All photos';
       save(blob,(S.album.title+' - '+who).replace(/[\\/:*?"<>|]/g,'')+'.zip');
     }).catch(function(e){msg(e.message||'The download stopped. Try again, or download the photos one at a time.');})
-      .then(function(){b.disabled=false;b.textContent='Download all '+list.length;});
+      .then(function(){b.disabled=false;b.textContent=label;});
+  }
+  $('dlAll').addEventListener('click',function(){
+    zipDownload(S.shown.slice(),S.filter?label(S.filter):'All photos',this,'Download all '+S.shown.length);
   });
 
   /* ───────── lightbox ───────── */
