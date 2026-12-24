@@ -404,12 +404,17 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
     $('suggest').innerHTML='';
     render();
   }
+  /* What the grid shows, in the grid's order. The grid, the photo view (next, previous, swipe), select and the
+     downloads all read this one list, so a tile always opens the photo on it. */
+  function visible(key,keep){
+    var list=S.photos.filter(function(p){return S.team||p.done;});
+    if(key) list=list.filter(function(p){return p.people.indexOf(key)>=0||p.id===keep;});
+    // Group photos first, so no one person leads the page; then in the order they were taken.
+    return list.slice().sort(function(a,b){return ((b.faceCount||0)-(a.faceCount||0))||a.name.localeCompare(b.name,undefined,{numeric:true});});
+  }
   function render(){
     var key=S.filter;
-    var list=S.photos.filter(function(p){return S.team||p.done;});
-    if(key) list=list.filter(function(p){return p.people.indexOf(key)>=0;});
-    // Group photos first, so no one person leads the page; then in the order they were taken.
-    list=list.slice().sort(function(a,b){return ((b.faceCount||0)-(a.faceCount||0))||a.name.localeCompare(b.name,undefined,{numeric:true});});
+    var list=visible(key);
     S.shown=list;
     var title=key?(label(key)+(S.you&&key===S.you.slug?' (you)':'')):'All photos';
     var all=S.photos.filter(function(p){return S.team||p.done;}).length;
@@ -424,7 +429,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
         if(!p.done) flag='<span class="badge warn">Unfinished upload</span>';
         else { var open=(p.faces||[]).filter(function(f){return f.status==='unsure'||f.status==='unknown';}).length; if(open) flag='<span class="badge warn">'+open+' to review</span>'; }
       }
-      return '<div class="tile'+(S.sel[p.id]?' sel':'')+'" data-i="'+i+'" role="button" tabindex="0"><img loading="lazy" src="'+p.thumb+'" alt=""><span class="tick" role="checkbox" aria-checked="'+(S.sel[p.id]?'true':'false')+'" aria-label="Select this photo">✓</span>'+flag+'</div>';
+      return '<div class="tile'+(S.sel[p.id]?' sel':'')+'" data-id="'+esc(p.id)+'" role="button" tabindex="0"><img loading="lazy" decoding="async" src="'+p.thumb+'" alt=""><span class="tick" role="checkbox" aria-checked="'+(S.sel[p.id]?'true':'false')+'" aria-label="Select this photo">✓</span>'+flag+'</div>';
     }).join('');
     $('selBtn').hidden=!list.length;
     drawSel();
@@ -441,14 +446,14 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
     $('selBtn').textContent=S.selecting?'Done':'Select';
   }
   function toggleSel(t){
-    var p=S.shown[+t.getAttribute('data-i')]; if(!p) return;
+    var p=byId(t.getAttribute('data-id')); if(!p) return;
     if(S.sel[p.id]) delete S.sel[p.id]; else S.sel[p.id]=1;
     t.classList.toggle('sel',!!S.sel[p.id]); t.querySelector('.tick').setAttribute('aria-checked',S.sel[p.id]?'true':'false');
     drawSel();
   }
   $('grid').addEventListener('click',function(ev){
     var t=ev.target.closest('.tile'); if(!t) return;
-    if(ev.target.closest('.tick')||S.selecting||selCount()) toggleSel(t); else openLb(+t.getAttribute('data-i'));
+    if(ev.target.closest('.tick')||S.selecting||selCount()) toggleSel(t); else openLbId(t.getAttribute('data-id'));
   });
   $('grid').addEventListener('keydown',function(ev){var t=ev.target.closest('.tile');if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();t.click();}});
   $('selBtn').addEventListener('click',function(){S.selecting=!S.selecting;if(!S.selecting)S.sel={};render();});
@@ -516,8 +521,10 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
   });
 
   /* ───────── lightbox ───────── */
+  function byId(id){return S.photos.filter(function(p){return p.id===id;})[0];}
+  function openLbId(id){var i=S.shown.findIndex(function(p){return p.id===id;});if(i>=0)openLb(i);}
   function openLb(i){S.lb=i;$('lb').hidden=false;document.body.style.overflow='hidden';drawLb();}
-  function closeLb(){$('lb').hidden=true;document.body.style.overflow='';S.lb=-1;}
+  function closeLb(){var was=!$('lb').hidden;$('lb').hidden=true;document.body.style.overflow='';S.lb=-1;if(was&&S.stale){S.stale=false;render();}}
   function drawLb(){
     var p=S.shown[S.lb];if(!p)return closeLb();
     var img=$('lbImg');img.src=p.web;
@@ -537,6 +544,8 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
     }).join('');
     $('lbNames').innerHTML=names||'<span class="hint">No one named yet.</span>';
     $('lbTeam').hidden=!S.team;
+    // Fetch the next and previous photos now, so a tap or swipe shows them without a wait.
+    [S.lb+1,S.lb-1].forEach(function(j){var q=S.shown[j];if(q){var im=new Image();im.src=q.web;}});
   }
   $('lbClose').addEventListener('click',closeLb);
   $('lbPrev').addEventListener('click',function(){if(S.lb>0){S.lb--;drawLb();}});
@@ -576,9 +585,8 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
   function refreshPhoto(id){
     return reload().then(function(){
       var keep=S.shown[S.lb]&&S.shown[S.lb].id;
-      var list=S.photos.filter(function(p){return S.team||p.done;});
-      if(S.filter) list=list.filter(function(p){return p.people.indexOf(S.filter)>=0||p.id===keep;});
-      S.shown=list; S.lb=Math.max(0,list.findIndex(function(p){return p.id===(keep||id);}));
+      var list=visible(S.filter,keep);
+      S.shown=list; S.stale=true; S.lb=Math.max(0,list.findIndex(function(p){return p.id===(keep||id);}));
       if(!$('lb').hidden) drawLb();
     });
   }
@@ -847,7 +855,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
   $('faces').addEventListener('click',function(ev){
     var card=ev.target.closest('.face');if(!card)return;
     var p=S.photos.filter(function(x){return x.id===card.getAttribute('data-p');})[0],i=+card.getAttribute('data-i'),f=p.faces[i];
-    if(ev.target.classList.contains('crop')){S.filter=null;S.shown=S.photos.slice();openLb(S.shown.indexOf(p));return;}
+    if(ev.target.classList.contains('crop')){S.filter=null;$('q').value='';render();openLbId(p.id);return;}
     var a=ev.target.getAttribute('data-a');if(!a)return;
     var body={action:'tag',album:S.album.id,photo:p.id,face:i};
     if(a==='yes'){body.slug=f.slug;}
