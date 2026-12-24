@@ -176,3 +176,16 @@
   for = "/tools/comp-report/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# The installable app (assets/studio-app.js). The service worker and the manifest are always asked
+# for fresh, so a release reaches the installed app on its next load.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"

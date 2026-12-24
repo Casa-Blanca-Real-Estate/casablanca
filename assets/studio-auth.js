@@ -50,6 +50,12 @@
    removed. */
 (function () {
   if (window.CBStudio) return;
+  // The installable app's tags and service worker (assets/studio-app.js), on every Studio page.
+  (function () {
+    var app = document.createElement('script');
+    app.src = '/assets/studio-app.js';
+    (document.head || document.documentElement).appendChild(app);
+  })();
   // Identity's links (an invitation, a reset, a refused Google sign-in) belong to the sign-in screen.
   if (/^#(access_token|confirmation_token|recovery_token|invite_token|email_change_token|error)=/.test(location.hash)) {
     location.replace('/sign-in/' + location.hash);
