@@ -980,7 +980,11 @@ function rosterRow(r){
   }else if(r.status==='suspended'){
     var res=el('button','btn','Restore'); res.type='button';
     res.onclick=function(){ setStatus(r.slug,'live'); };
-    acts.appendChild(res);
+    acts.appendChild(res);  }else if(r.status==='archived'){
+    /* Back to a draft: they're on the roster again (party photos, signatures), their site stays down until published. */
+    var un=el('button','btn','Restore'); un.type='button';
+    un.onclick=function(){ setStatus(r.slug,'draft'); };
+    acts.appendChild(un);
   }
   right.appendChild(acts);
   row.appendChild(right);
@@ -995,7 +999,7 @@ function confirmSuspend(r){
 function setStatus(slug,status){
   api(STORE,{method:'POST',body:{action:'status',slug:slug,status:status,by:whoami()}})
     .then(function(d){
-      toast(status==='live'?'Restored — '+buildWord(d.build):'Suspended — '+buildWord(d.build));
+      toast(status==='draft'?'Restored as a draft — back on the roster; their site stays down until you publish':status==='live'?'Restored — '+buildWord(d.build):'Suspended — '+buildWord(d.build));
       if(S.view==='agent'&&S.slug===slug){S.record=d.record;renderAgent();}
       return loadRoster();
     })
@@ -1055,7 +1059,10 @@ function renderAgentSide(){
   }else if(r.status==='suspended'){
     var res=el('button','btn','Restore'); res.type='button';
     res.onclick=function(){setStatus(r.slug,'live');};
-    acts.appendChild(res);
+    acts.appendChild(res);  }else if(r.status==='archived'){
+    var un=el('button','btn','Restore'); un.type='button';
+    un.onclick=function(){setStatus(r.slug,'draft');};
+    acts.appendChild(un);
   }
   if(r.live){
     var rev=el('button','btn','Revert to published'); rev.type='button';
