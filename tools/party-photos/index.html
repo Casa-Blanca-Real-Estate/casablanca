@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- The Studio sign-in (assets/studio-auth.js): first. Party photos need a sign-in to see; signed out, the page sends the visit to sign in. -->
+<!-- The Studio sign-in (assets/studio-auth.js): first. Looking needs no sign-in (an open album goes out as a link); the team signs in to upload and tag. -->
 <script src="/assets/studio-auth.js" data-tool="partyphotos"></script>
 <script src="../../assets/studio-header.js" defer></script>
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Party Photos</title>
 <style>
@@ -126,6 +127,32 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
 .albums { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
 .pill { font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; padding:5px 8px; border-radius:3px; background:var(--warn-bg); color:var(--warn-fg); border:1px solid var(--warn-line); }
 .pill.open { background:var(--ok-bg); color:var(--ok-fg); border-color:var(--ok-line); }
+/* Phones and small tablets: this page goes out as a link, so it's built for a phone too (Kimani, 2026-12-23). */
+@media (max-width:760px){
+  header.mast { padding:14px 16px; }
+  header.mast .stax { display:none; }
+  .hero { padding:28px 16px 18px; }
+  .hero h1 { font-size:clamp(34px,11vw,56px); }
+  .eyebrow { margin-bottom:10px; letter-spacing:.22em; }
+  .findbar { padding:10px 12px; }
+  .search { gap:8px; }
+  .qbox { flex:1 1 100%; max-width:none; }
+  .qbox input { font-size:16px; padding:12px 44px 12px 16px; }
+  .result-meta { margin-left:0; width:100%; gap:8px; }
+  .result-meta h2 { font-size:14px; flex:1 1 auto; }
+  #allBtn { display:none !important; }
+  .grid { grid-template-columns:repeat(2, 1fr); gap:2px; padding-top:2px; }
+  .tile .tick { opacity:1; width:26px; height:26px; top:8px; left:8px; line-height:22px; }
+  .lb { flex-direction:column; }
+  .lb-stage { padding:8px; flex:1 1 auto; min-height:0; }
+  .lb-stage img { max-height:calc(100vh - 230px); }
+  .lb-nav { width:40px; height:56px; font-size:24px; }
+  .lb-side { width:100%; border-left:0; border-top:1px solid var(--line); padding:14px 16px; gap:10px; max-height:220px; }
+  .lb-close { position:absolute; top:10px; right:10px; }
+  .selbar { left:10px; right:10px; transform:none; bottom:12px; padding:8px 8px 8px 14px; gap:8px; justify-content:space-between; flex-wrap:wrap; border-radius:14px; }
+  .tabs { margin:0 12px 14px; overflow-x:auto; }
+  .notice { margin:0 12px 12px; }
+}
 </style>
 </head>
 <body>
@@ -138,7 +165,6 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
     <div>
       <div class="eyebrow" id="eyebrow">Casa Blanca</div>
       <h1 id="heroTitle">Party photos</h1>
-      <p id="lede">Type your name to find every photo you’re in. Open one to download it at full size, tick the corners of a few to download those, or download them all at once.</p>
     </div>
     <div class="albums" id="albumBar" hidden>
       <select id="albumSel" aria-label="Album"></select>
@@ -225,7 +251,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
         <input type="date" id="alDate">
         <button class="btn ghost" id="alSave">Save</button>
       </div>
-      <label class="switch"><input type="checkbox" id="alOpen"> Open to agents: anyone signed in to the Studio can find their photos</label>
+      <label class="switch"><input type="checkbox" id="alOpen"> Open to agents: anyone with the link can find their photos, no sign-in needed</label>
       <p class="hint" style="margin-top:8px">Closed, only the Studio team sees it. Open it when the review is done.</p>
       <p class="hint" style="margin-top:8px" id="alLink"></p>
     </div>
@@ -289,7 +315,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
   function api(q,init){
     return CBStudio.token().then(function(t){
       init=init||{};
-      init.headers=Object.assign({Authorization:'Bearer '+t},init.body&&!(init.body instanceof ArrayBuffer)&&!(init.body instanceof Blob)?{'Content-Type':'application/json'}:{},init.headers||{});
+      init.headers=Object.assign(t?{Authorization:'Bearer '+t}:{},init.body&&!(init.body instanceof ArrayBuffer)&&!(init.body instanceof Blob)?{'Content-Type':'application/json'}:{},init.headers||{});
       init.cache='no-store';
       return fetch('/api/party-photos'+(q||''),init);
     }).then(function(r){
@@ -854,7 +880,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
   });
   $('alOpen').addEventListener('change',function(){
     var open=this.checked;
-    post({action:'album-edit',album:S.album.id,open:open}).then(function(r){Object.assign(S.album,r.album);openAlbum(S.album.id);msg(open?'Open: anyone signed in to the Studio can find their photos now.':'Closed: only the Studio team sees it.','ok');}).catch(function(e){msg(e.message);});
+    post({action:'album-edit',album:S.album.id,open:open}).then(function(r){Object.assign(S.album,r.album);openAlbum(S.album.id);msg(open?'Open: anyone with the link can find their photos now, no sign-in needed.':'Closed: only the Studio team sees it.','ok');}).catch(function(e){msg(e.message);});
   });
   $('newAlbum').addEventListener('click',function(){
     var t=$('newTitle').value.trim();if(!t)return;
@@ -865,8 +891,7 @@ input:focus, button:focus-visible, select:focus { outline:2px solid var(--accent
 
   /* ───────── start ───────── */
   window.CBStudio.ready.then(function(user){
-    if(!user){ location.replace('/sign-in/?next='+encodeURIComponent(location.pathname+location.search)); return; }
-    S.user=user;
+    S.user=user||null;
 
     boot().catch(function(e){msg(e.status===401?'Sign in again to see the photos.':e.message);});
   });
