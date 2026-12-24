@@ -6,10 +6,15 @@
 <meta name="robots" content="noindex">
 <title>Casa Blanca — Comp Report</title>
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<!-- The installable app (assets/studio-app.js): the sign-in page is often where the Studio is first opened on a phone. -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="theme-color" content="#0f0f0f">
 <link rel="preload" href="/assets/fonts/ObjectSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/ObjectSans-Heavy.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Shared studio chrome: the "‹ Studio" button and Feedback, same as every tool. -->
 <script src="/assets/studio-header.js" defer vite-ignore></script>
+<script src="/assets/studio-app.js" defer vite-ignore></script>
 </head>
 <body>
 <div id="root"></div>
